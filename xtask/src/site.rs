@@ -31,6 +31,23 @@ fn github_token() -> Option<String> {
     std::env::var("GITHUB_TOKEN").ok().filter(|s| !s.is_empty())
 }
 
+/// Bounded GET of `https://api.github.com/<path>`; non-success statuses are errors.
+pub fn github_api(client: &Client, token: Option<&str>, path: &str) -> Result<Vec<u8>> {
+    let mut request = client
+        .get(format!("https://api.github.com/{path}"))
+        .header("Accept", "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28");
+    if let Some(token) = token {
+        request = request.bearer_auth(token);
+    }
+    let response = request
+        .send()
+        .with_context(|| format!("fetching {path}"))?
+        .error_for_status()
+        .with_context(|| format!("fetching {path}"))?;
+    crate::snapshot::read_bounded(response, 1024 * 1024)
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Prepared {
@@ -49,15 +66,6 @@ pub fn sources(out: &Path) -> Result<()> {
     let client = http_client()?;
     let token = github_token();
     let resolve = |repo: &str| -> Result<String> {
-        let url =
-            format!("https://api.github.com/repos/Project-Shinkirou/{repo}/git/ref/heads/main");
-        let mut request = client
-            .get(url)
-            .header("Accept", "application/vnd.github+json")
-            .header("X-GitHub-Api-Version", "2022-11-28");
-        if let Some(token) = &token {
-            request = request.bearer_auth(token);
-        }
         #[derive(Deserialize)]
         struct GitRef {
             object: GitObject,
@@ -68,8 +76,11 @@ pub fn sources(out: &Path) -> Result<()> {
             #[serde(rename = "type")]
             kind: String,
         }
-        let bytes =
-            crate::snapshot::read_bounded(request.send()?.error_for_status()?, 1024 * 1024)?;
+        let bytes = github_api(
+            &client,
+            token.as_deref(),
+            &format!("repos/Project-Shinkirou/{repo}/git/ref/heads/main"),
+        )?;
         let reference: GitRef = serde_json::from_slice(&bytes)?;
         ensure!(
             reference.object.kind == "commit" && crate::snapshot::is_commit(&reference.object.sha),
@@ -178,15 +189,22 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, out: &Path) -> Result<()> {
         let token = github_token();
         let inventory = fs::read_to_string(data.join("build-cores.toml"))
             .context("reading build/cores.toml")?;
+        let producers = fs::read_to_string(shinkiemu.join("build/core-producers.toml"))
+            .context("reading build/core-producers.toml")?;
+        // The newest catalog the snapshot publishes; v3 is indexed only when it
+        // carries owner-repository releases.
+        let catalog = ["cores-v3.json", "cores-v2.json", "cores.json"]
+            .into_iter()
+            .map(|name| data.join(name))
+            .find(|path| path.is_file())
+            .context("metadata snapshot has no core catalog")?;
+        let catalog =
+            fs::read(&catalog).with_context(|| format!("reading {}", catalog.display()))?;
         write_json(
             &data.join("core-versions.json"),
-            &crate::versions::core_versions(
-                &shinkiemu,
-                &shinkiemu_commit,
-                &inventory,
-                &client,
-                token.as_deref(),
-            )?,
+            &crate::versions::core_versions(&inventory, &producers, &catalog, &mut |repo, tag| {
+                crate::versions::tag_commit(&client, token.as_deref(), repo, tag)
+            })?,
         )?;
         let release = crate::external::latest_manager_release(&client, token.as_deref())?;
         let manager_release_tag = release.as_ref().map(|release| release.tag.clone());

@@ -1,32 +1,19 @@
-# Single authoritative core build and release inventory.
-schema = "shinki.emu.build_cores.v1"
+# Single authoritative core build and release inventory (synthetic).
+schema = "shinki.emu.build_cores.v2"
 
 [[cores]]
 id = "rfvp"
+family_id = "fvp"
 display_name = "RFVP"
 family_name = "FVP"
 license = "MPL-2.0"
-manifest = "ThirdParty/rfvp/crates/shinki-emu-rfvp/Cargo.toml"
-package = "shinki-emu-rfvp"
-features = ["dynamic-plugin-export"]
-dependencies = ["subtitle", "gstreamer"]
-artifact_kind = "rust-cdylib"
 resources = []
-licenses = ["ThirdParty/rfvp/LICENSE", "ThirdParty/rfvp/crates/shinki-emu-rfvp/THIRD_PARTY_NOTICES.md", "ThirdParty/rfvp/crates/shinki-emu-rfvp/MODIFICATIONS.md"]
 supported_targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"]
-static_manager_targets = ["aarch64-linux-android", "x86_64-linux-android", "aarch64-apple-ios", "aarch64-apple-ios-sim", "x86_64-apple-ios"]
-publish_blocked = ""
-[cores.source]
-repo = "https://github.com/Project-Shinkirou/rfvp"
-branch = "shinki"
-rev = "7c241b477fb10efd981b20af67b1fb9745ec97fe"
-upstream = "https://github.com/xmoezzz/rfvp"
-release_sequence = 2
-[cores.source.upstream_identity]
-repo = "https://github.com/xmoezzz/rfvp"
-ref_kind = "tag"
-ref_name = "v0.2.0"
-commit = "1111111111111111111111111111111111111111"
+ios_framework = true
+[cores.attribution]
+adapter_branch = "shinki"
+release_sequence = 3
+upstream_identity = { repo = "https://github.com/xmoezzz/rfvp", ref_kind = "tag", ref_name = "v0.2.0", commit = "1111111111111111111111111111111111111111" }
 [[cores.blocked]]
 target = "aarch64-linux-android"
 reason = "Only the existing rfvp static-in-Manager integration is adapted; no standalone dynamic-core Android packaging path."
@@ -48,30 +35,17 @@ reason = "Native OpenHarmony host and core adapter are not implemented; OHOS_SDK
 
 [[cores]]
 id = "siglus_rs"
+family_id = "siglusengine"
 display_name = "siglus-rs"
 family_name = "SiglusEngine"
 license = "MPL-2.0"
-manifest = "ThirdParty/siglus_rs/shinki/shinki-emu-siglus_rs/Cargo.toml"
-package = "shinki-emu-siglus_rs"
-features = ["dynamic"]
-dependencies = []
-artifact_kind = "rust-cdylib"
 resources = []
-licenses = ["ThirdParty/siglus_rs/LICENSE-MPL-2.0", "ThirdParty/siglus_rs/shinki/THIRD_PARTY_NOTICES.md", "ThirdParty/siglus_rs/shinki/MODIFICATIONS.md", "ThirdParty/siglus_rs/vendor/kira/LICENSE-MIT", "ThirdParty/siglus_rs/vendor/kira/LICENSE-APACHE"]
 supported_targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"]
-static_manager_targets = ["aarch64-apple-ios", "aarch64-apple-ios-sim", "x86_64-apple-ios"]
-publish_blocked = ""
-[cores.source]
-repo = "https://github.com/Project-Shinkirou/siglus_rs"
-branch = "shinki"
-rev = "2436c25fc966306e03cdada833b507eec97b51c4"
-upstream = "https://github.com/xmoezzz/siglus_rs"
+ios_framework = true
+[cores.attribution]
+adapter_branch = "shinki"
 release_sequence = 7
-[cores.source.upstream_identity]
-repo = "https://github.com/xmoezzz/siglus_rs"
-ref_kind = "branch"
-ref_name = "feature/save-load"
-commit = "2222222222222222222222222222222222222222"
+upstream_identity = { repo = "https://github.com/xmoezzz/siglus_rs", ref_kind = "branch", ref_name = "feature/save-load", commit = "2222222222222222222222222222222222222222" }
 [[cores.blocked]]
 target = "aarch64-linux-android"
 reason = "Only the existing rfvp static-in-Manager integration is adapted; no standalone dynamic-core Android packaging path."
@@ -93,23 +67,16 @@ reason = "Native OpenHarmony host and core adapter are not implemented; OHOS_SDK
 
 [[cores]]
 id = "art3m1s-core"
+family_id = "artemis"
 display_name = "Art3m1s"
 family_name = "Artemis"
 license = "MPL-2.0"
-manifest = "ThirdParty/art3m1s-core/crates/shinki-emu-art3m1s-core/Cargo.toml"
-package = "shinki-emu-art3m1s-core"
-features = []
-dependencies = ["ffmpeg"]
-artifact_kind = "rust-cdylib"
 resources = []
-licenses = ["ThirdParty/art3m1s-core/LICENSE", "ThirdParty/art3m1s-core/crates/shinki-emu-art3m1s-core/THIRD_PARTY_NOTICES.md", "ThirdParty/art3m1s-core/crates/shinki-emu-art3m1s-core/MODIFICATIONS.md", "ThirdParty/art3m1s-core/crates/pf8/LICENSE"]
 supported_targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
-publish_blocked = ""
-[cores.source]
-repo = "https://github.com/Project-Shinkirou/art3m1s-core"
-branch = "shinki"
-rev = "bc8c17a9b3c7ac7f6a3e20ce6d301f5dff4ebe5f"
-upstream = "https://github.com/Alphaly2K/art3m1s-core"
+[cores.attribution]
+adapter_branch = "shinki"
+release_sequence = 1
+upstream_identity = { repo = "https://github.com/Alphaly2K/art3m1s-core", ref_kind = "branch", ref_name = "main", commit = "aa30320ad2975020fd8e6b9d5dd450545f78a1a3" }
 [[cores.blocked]]
 target = "x86_64-apple-darwin"
 reason = "Artemis core features require FFmpeg, but xtask dependencies.rs has no Apple FFmpeg preparation/runtime-closure path; only Windows and Linux native trees are prepared."
@@ -137,18 +104,12 @@ reason = "Native OpenHarmony host and core adapter are not implemented; OHOS_SDK
 
 [[cores]]
 id = "shinki.emu.musica"
+family_id = "musica"
 display_name = "Shinki Musica"
 family_name = "Musica"
 license = "MIT OR Apache-2.0"
-manifest = "Source/Families/shinki-emu-musica/Cargo.toml"
-package = "shinki-emu-musica"
-features = ["dynamic-plugin-export", "ffmpeg-vcpkg"]
-dependencies = ["ffmpeg", "subtitle"]
-artifact_kind = "rust-cdylib"
 resources = []
-licenses = ["LICENSE-MIT", "LICENSE-APACHE", "Assets/Fonts/OFL-NotoSansJP.txt"]
 supported_targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
-publish_blocked = ""
 [[cores.blocked]]
 target = "x86_64-apple-darwin"
 reason = "Musica selects ffmpeg-vcpkg (Source/Families/shinki-emu-musica/Cargo.toml:14); xtask has no Apple FFmpeg dependency preparation/runtime-closure path for the SDK video decoder."
@@ -176,24 +137,17 @@ reason = "Native OpenHarmony host and core adapter are not implemented; OHOS_SDK
 
 [[cores]]
 id = "sena-rs"
+family_id = "softpal"
 display_name = "Sena"
 family_name = "SoftPAL"
 license = "MPL-2.0"
-manifest = "ThirdParty/sena-rs/crates/shinki-emu-sena-rs/Cargo.toml"
-package = "shinki-emu-sena-rs"
-features = ["diagnostic-bridge"]
-dependencies = []
-artifact_kind = "rust-cdylib"
 resources = []
-licenses = ["ThirdParty/sena-rs/LICENSE-MPL-2.0", "docs/licenses/sena-rs/MS-PGothic.txt"]
 supported_targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"]
-static_manager_targets = ["aarch64-apple-ios", "aarch64-apple-ios-sim", "x86_64-apple-ios"]
-publish_blocked = ""
-[cores.source]
-repo = "https://github.com/Project-Shinkirou/sena-rs"
-branch = "shinki"
-rev = "696a83ccaf096d3dd49c3c9a7c1f948c35acfed8"
-upstream = "https://github.com/xmoezzz/sena-rs"
+ios_framework = true
+[cores.attribution]
+adapter_branch = "shinki"
+release_sequence = 1
+upstream_identity = { repo = "https://github.com/xmoezzz/sena-rs", ref_kind = "branch", ref_name = "main", commit = "57f0324af710c36949a0b0a1f125a4c7fe9b8b57" }
 [[cores.blocked]]
 target = "aarch64-linux-android"
 reason = "Only the existing rfvp static-in-Manager integration is adapted; no standalone dynamic-core Android packaging path."
@@ -215,23 +169,16 @@ reason = "Native OpenHarmony host and core adapter are not implemented; OHOS_SDK
 
 [[cores]]
 id = "kirikiroid2-web"
+family_id = "kirikiri"
 display_name = "KiriKiri2"
 family_name = "KiriKiri"
 license = "(MIT OR Apache-2.0) AND LicenseRef-KiriKiri2"
-manifest = "ThirdParty/kirikiri2/shinki/Cargo.toml"
-package = "shinki-emu-kirikiroid2-web"
-features = []
-dependencies = ["native-vcpkg", "bison"]
-artifact_kind = "native-shared"
 resources = []
-licenses = ["ThirdParty/kirikiri2/LICENSE", "ThirdParty/kirikiri2/shinki/README.md", "ThirdParty/kirikiri2/cpp/plugins/layerExImage/LICENSE.TXT", "ThirdParty/kirikiri2/ui/cocos-studio/DroidSansFallback.LICENSE.txt", "ThirdParty/kirikiri2/shinki/licenses/libbpg-MIT.txt", "ThirdParty/kirikiri2/shinki/licenses/minizip-zlib.txt", "ThirdParty/kirikiri2/shinki/licenses/UnRAR.txt"]
 supported_targets = ["x86_64-pc-windows-msvc"]
-publish_blocked = ""
-[cores.source]
-repo = "https://github.com/Project-Shinkirou/kirikiroid2-web"
-branch = "shinki"
-rev = "c46d994feff822d59ce7a825584257842871aac4"
-upstream = "https://github.com/fenghengzhi/kirikiroid2-web"
+[cores.attribution]
+adapter_branch = "shinki"
+release_sequence = 1
+upstream_identity = { repo = "https://github.com/fenghengzhi/kirikiroid2-web", ref_kind = "branch", ref_name = "main", commit = "4391a05d572dda36ec913229c06fc65d000d355f" }
 [[cores.blocked]]
 target = "x86_64-unknown-linux-gnu"
 reason = "ThirdParty/kirikiri2/shinki/build.rs:9 accepts only native Windows x64/MSVC. The Linux/GNU entry, x64-linux-dynamic triplet and GLFW/POSIX owner live on the fork branch linux-port (860c1d4f), not yet built against its Linux native dependencies; no Linux core artifact, ELF closure or Manager load is verified."
@@ -262,24 +209,17 @@ reason = "Native OpenHarmony host and core adapter are not implemented; OHOS_SDK
 
 [[cores]]
 id = "ethornell-rs"
+family_id = "ethornell-bgi"
 display_name = "ethornell-rs"
 family_name = "Ethornell / BGI"
 license = "MPL-2.0"
-manifest = "ThirdParty/ethornell-rs/crates/shinki-emu-ethornell-rs/Cargo.toml"
-package = "shinki-emu-ethornell-rs"
-features = ["diagnostic-bridge"]
-dependencies = []
-artifact_kind = "rust-cdylib"
 resources = []
-licenses = ["ThirdParty/ethornell-rs/LICENSE-MPL-2.0", "ThirdParty/ethornell-rs/MODIFICATIONS.md"]
 supported_targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"]
-static_manager_targets = ["aarch64-apple-ios", "aarch64-apple-ios-sim", "x86_64-apple-ios"]
-publish_blocked = ""
-[cores.source]
-repo = "https://github.com/Project-Shinkirou/ethornell-rs"
-branch = "shinki"
-rev = "f8362be7d2f4d634c25a98a317dfe56ffae56346"
-upstream = "https://github.com/xmoezzz/ethornell-rs"
+ios_framework = true
+[cores.attribution]
+adapter_branch = "shinki"
+release_sequence = 1
+upstream_identity = { repo = "https://github.com/xmoezzz/ethornell-rs", ref_kind = "branch", ref_name = "main", commit = "91a9e9c314747301b0f5e57bd97be3bb466ff48d" }
 [[cores.blocked]]
 target = "aarch64-linux-android"
 reason = "Only the existing rfvp static-in-Manager integration is adapted; no standalone dynamic-core Android packaging path."
@@ -301,18 +241,12 @@ reason = "Native OpenHarmony host and core adapter are not implemented; OHOS_SDK
 
 [[cores]]
 id = "shinki.emu.cmvs"
+family_id = "cmvs"
 display_name = "Shinki CMVS"
 family_name = "CMVS"
 license = "MIT OR Apache-2.0"
-manifest = "Source/Families/shinki-emu-cmvs/Cargo.toml"
-package = "shinki-emu-cmvs"
-features = ["video-ffmpeg"]
-dependencies = ["ffmpeg"]
-artifact_kind = "rust-cdylib"
 resources = []
-licenses = ["LICENSE-MIT", "LICENSE-APACHE"]
 supported_targets = []
-publish_blocked = ""
 [[cores.blocked]]
 target = "x86_64-pc-windows-msvc"
 reason = "CMVS 正在独立工作树开发，暂不参与依赖升级后的构建；开发完成后单独合入。"
@@ -346,24 +280,17 @@ reason = "CMVS 正在独立工作树开发，暂不参与依赖升级后的构�
 
 [[cores]]
 id = "ReMinori"
+family_id = "musica"
 display_name = "ReMinori"
 family_name = "Musica"
 license = "AGPL-3.0-only"
-manifest = "ThirdParty/ReMinori/crates/shinki/Cargo.toml"
-package = "shinki-emu-ReMinori"
-features = ["dynamic-plugin-export"]
-dependencies = []
-artifact_kind = "rust-cdylib"
 resources = []
-licenses = ["ThirdParty/ReMinori/LICENSE", "ThirdParty/ReMinori/MODIFICATIONS.md"]
 supported_targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"]
-static_manager_targets = ["aarch64-apple-ios", "aarch64-apple-ios-sim", "x86_64-apple-ios"]
-publish_blocked = ""
-[cores.source]
-repo = "https://github.com/Project-Shinkirou/ReMinori"
-branch = "shinki"
-rev = "595b3e337e29fd4e3b711b45d02a7237459b01f8"
-upstream = "https://github.com/luoyily/ReMinori"
+ios_framework = true
+[cores.attribution]
+adapter_branch = "shinki"
+release_sequence = 1
+upstream_identity = { repo = "https://github.com/luoyily/ReMinori", ref_kind = "branch", ref_name = "main", commit = "05a22db444ea7878d907ce933f1a33b21ab80d69" }
 [[cores.blocked]]
 target = "aarch64-linux-android"
 reason = "Only the existing rfvp static-in-Manager integration is adapted; no standalone dynamic-core Android packaging path."
@@ -385,23 +312,16 @@ reason = "Native OpenHarmony host and core adapter are not implemented; OHOS_SDK
 
 [[cores]]
 id = "impacto"
+family_id = "mages"
 display_name = "impacto"
 family_name = "MAGES."
 license = "ISC"
-manifest = "ThirdParty/impacto/shinki/Cargo.toml"
-package = "shinki-emu-impacto"
-features = []
-dependencies = ["native-vcpkg", "impacto-sources"]
-artifact_kind = "native-shared"
 resources = []
-licenses = ["ThirdParty/impacto/LICENSE", "ThirdParty/impacto/THIRDPARTY.md", "ThirdParty/impacto/README.md", "ThirdParty/impacto/licenses/NotoSansCJK-OFL.txt"]
 supported_targets = ["x86_64-pc-windows-msvc"]
-publish_blocked = ""
-[cores.source]
-repo = "https://github.com/Project-Shinkirou/impacto"
-branch = "shinki"
-rev = "876657c4e54e2d6d97296a33edb36cb5dc9cb6f0"
-upstream = "https://github.com/CommitteeOfZero/impacto"
+[cores.attribution]
+adapter_branch = "shinki"
+release_sequence = 1
+upstream_identity = { repo = "https://github.com/CommitteeOfZero/impacto", ref_kind = "branch", ref_name = "main", commit = "c4602f61360d8cb107baf31b9a559f36187dd34a" }
 [[cores.blocked]]
 target = "x86_64-unknown-linux-gnu"
 reason = "ThirdParty/impacto/shinki/build.rs:66 accepts only native Windows x64/MSVC. The Linux/GNU entry, x64-linux-dynamic triplet, SDL owner and ELF install path live on the fork branch linux-port (8db2fd87), not yet built against its Linux native dependencies; no Linux core artifact, ELF closure or Manager load is verified."
@@ -432,23 +352,16 @@ reason = "Native OpenHarmony host and core adapter are not implemented; OHOS_SDK
 
 [[cores]]
 id = "renpy"
+family_id = "ren-py"
 display_name = "Ren’Py"
 family_name = "Ren’Py"
 license = "MIT AND LGPL-2.1-or-later"
-manifest = "ThirdParty/renpy/shinki/Cargo.toml"
-package = "shinki-emu-renpy"
-features = []
-dependencies = ["renpy"]
-artifact_kind = "native-shared"
 resources = []
-licenses = ["ThirdParty/renpy/shinki/LICENSE", "ThirdParty/renpy/licenses/renpy/README.txt", "ThirdParty/renpy/licenses/renpy/python", "ThirdParty/renpy/licenses/renpy/python-sources.json", "ThirdParty/renpy/licenses/renpy/native-sources.json"]
 supported_targets = ["x86_64-pc-windows-msvc"]
-publish_blocked = ""
-[cores.source]
-repo = "https://github.com/Project-Shinkirou/renpy"
-branch = "shinki"
-rev = "3b7c96bdd79bcf445dab33e44c64dc59332c32d3"
-upstream = "https://github.com/renpy/renpy"
+[cores.attribution]
+adapter_branch = "shinki"
+release_sequence = 1
+upstream_identity = { repo = "https://github.com/renpy/renpy", ref_kind = "branch", ref_name = "main", commit = "10b5399b7c90d72855da43f66cb1ba9e29ab7788" }
 [[cores.blocked]]
 target = "x86_64-unknown-linux-gnu"
 reason = "The pinned official Ren'Py 8.5.3 Linux SDK lib/py3-linux-x86_64/librenpython.so does not export SDL_SendKeyboardKey/Text, SDL_SetKeyboardFocus/MouseFocus or SDL_SendMouseMotion/Button/Wheel required by shinki/core.cpp:39-46 and 678-746. A Linux resident-interpreter/SDL build exposing native input state is required; SDK Linux embeds CPython 3.12.8 rather than the Windows 3.12.7 development inputs."
@@ -477,3 +390,110 @@ reason = "ThirdParty/renpy/shinki/build.rs:26 requires native Windows x64/MSVC; 
 target = "aarch64-unknown-linux-ohos"
 reason = "Native OpenHarmony host and core adapter are not implemented; OHOS_SDK_NATIVE is additionally required."
 
+[[cores]]
+id = "shinki.emu.lucifen"
+family_id = "lucifen"
+display_name = "Shinki Lucifen"
+family_name = "Lucifen"
+license = "MIT OR Apache-2.0"
+resources = []
+supported_targets = ["x86_64-pc-windows-msvc"]
+ohos_hap = { library = "libshinki_emu_core_lucifen.so", abis = ["arm64-v8a"] }
+[[cores.blocked]]
+target = "x86_64-unknown-linux-gnu"
+reason = "Standalone packaging has only been targeted for Windows x64."
+[[cores.blocked]]
+target = "x86_64-apple-darwin"
+reason = "Standalone packaging has only been targeted for Windows x64."
+[[cores.blocked]]
+target = "aarch64-apple-darwin"
+reason = "Standalone packaging has only been targeted for Windows x64."
+[[cores.blocked]]
+target = "aarch64-linux-android"
+reason = "Standalone packaging has only been targeted for Windows x64."
+[[cores.blocked]]
+target = "x86_64-linux-android"
+reason = "Standalone packaging has only been targeted for Windows x64."
+[[cores.blocked]]
+target = "aarch64-apple-ios"
+reason = "Standalone packaging has only been targeted for Windows x64."
+[[cores.blocked]]
+target = "aarch64-apple-ios-sim"
+reason = "Standalone packaging has only been targeted for Windows x64."
+[[cores.blocked]]
+target = "x86_64-apple-ios"
+reason = "Standalone packaging has only been targeted for Windows x64."
+[[cores.blocked]]
+target = "aarch64-unknown-linux-ohos"
+reason = "Bundled as a signed OHOS Manager HAP library; standalone core packages are not supported."
+
+[[cores]]
+id = "shinki.emu.adv32"
+family_id = "adv32"
+display_name = "Shinki ADV32"
+family_name = "ADV32"
+license = "MIT OR Apache-2.0"
+resources = []
+supported_targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+ohos_hap = { library = "libshinki_emu_core_adv32.so", abis = ["arm64-v8a"] }
+[[cores.blocked]]
+target = "x86_64-apple-darwin"
+reason = "No standalone package for this target."
+[[cores.blocked]]
+target = "aarch64-apple-darwin"
+reason = "No standalone package for this target."
+[[cores.blocked]]
+target = "aarch64-linux-android"
+reason = "No standalone package for this target."
+[[cores.blocked]]
+target = "x86_64-linux-android"
+reason = "No standalone package for this target."
+[[cores.blocked]]
+target = "aarch64-apple-ios"
+reason = "No standalone package for this target."
+[[cores.blocked]]
+target = "aarch64-apple-ios-sim"
+reason = "No standalone package for this target."
+[[cores.blocked]]
+target = "x86_64-apple-ios"
+reason = "No standalone package for this target."
+[[cores.blocked]]
+target = "aarch64-unknown-linux-ohos"
+reason = "Bundled as a signed OHOS Manager HAP library; standalone core packages are not supported."
+
+[[cores]]
+id = "whitealbum2-Android"
+family_id = "leaf"
+display_name = "Leaf native (experimental)"
+family_name = "Leaf"
+license = "MIT"
+resources = []
+supported_targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+[cores.attribution]
+adapter_branch = "main"
+release_sequence = 1
+upstream_identity = { repo = "https://github.com/dorakyuraduang/whitealbum2-Android", ref_kind = "branch", ref_name = "main", commit = "4444444444444444444444444444444444444444" }
+[[cores.blocked]]
+target = "x86_64-apple-darwin"
+reason = "No Leaf package for this target."
+[[cores.blocked]]
+target = "aarch64-apple-darwin"
+reason = "No Leaf package for this target."
+[[cores.blocked]]
+target = "aarch64-linux-android"
+reason = "No Leaf package for this target."
+[[cores.blocked]]
+target = "x86_64-linux-android"
+reason = "No Leaf package for this target."
+[[cores.blocked]]
+target = "aarch64-apple-ios"
+reason = "No Leaf package for this target."
+[[cores.blocked]]
+target = "aarch64-apple-ios-sim"
+reason = "No Leaf package for this target."
+[[cores.blocked]]
+target = "x86_64-apple-ios"
+reason = "No Leaf package for this target."
+[[cores.blocked]]
+target = "aarch64-unknown-linux-ohos"
+reason = "No Leaf package for this target."

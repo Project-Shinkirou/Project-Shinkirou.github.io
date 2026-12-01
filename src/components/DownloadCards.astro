@@ -26,7 +26,13 @@ const assetTitle = (asset: ManagerAsset) =>
     ? strings.download.universal
     : [strings.architecture[asset.architecture], asset.variant ? strings.variant[asset.variant] : null].filter(Boolean).join(' · ');
 const assetBadge = (asset: ManagerAsset) =>
-  asset.platform === 'ohos' ? t.ohosTestPackage : asset.variant ? t.testPackage : null;
+  asset.platform === 'ohos'
+    ? t.ohosTestPackage
+    : asset.name.endsWith('.ipa')
+      ? t.iosSideloadPackage
+      : asset.variant
+        ? t.testPackage
+        : null;
 ---
 
 <div class="release-line">
@@ -65,7 +71,7 @@ const assetBadge = (asset: ManagerAsset) =>
           </span>
         </div>
 
-        {card.state === 'test' && (
+        {card.state === 'test' && !card.assets.every((asset) => asset.name.endsWith('.ipa')) && (
           <p class="download-build-summary">
             <span class="chip chip-warning">{t.testOnly}</span>
           </p>
@@ -74,6 +80,7 @@ const assetBadge = (asset: ManagerAsset) =>
         {card.assets.length > 0 ? (
           <>
             {card.platform === 'ohos' && <p class="download-test-note">{t.ohosTestNote}</p>}
+            {card.assets.some((asset) => asset.name.endsWith('.ipa')) && <p class="download-test-note">{t.iosSideloadNote}</p>}
             <ul class="asset-actions">
               {card.assets.map((asset) => {
                 const title = assetTitle(asset);

@@ -2,8 +2,8 @@
 import PlatformStates from '../../../components/PlatformStates.astro';
 import StateLegend from '../../../components/StateLegend.astro';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
-import { formatBytes, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
-import { coreAnchor, corePlatformStates } from '../../../lib/platforms.ts';
+import { formatBytes, formatList, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
+import { coreAnchor, corePlatformStates, PLATFORM_ORDER } from '../../../lib/platforms.ts';
 import { coreReleaseLabel, latestCoreRelease, sortCoreReleases } from '../../../lib/site-data.ts';
 import { site } from '../../../lib/site.ts';
 
@@ -12,8 +12,11 @@ export function getStaticPaths() {
 }
 
 const locale = Astro.params.locale as Locale;
-const t = STRINGS[locale].cores;
+const strings = STRINGS[locale];
+const t = strings.cores;
 const base = `/${locale}`;
+const repoName = (repo: string) => repo.replace('https://github.com/', '');
+const platformOf = new Map(site.targets.map((target) => [target.triple, target.platform]));
 
 const cores = site.matrix.map((core) => {
   const releases = sortCoreReleases(site.cores.filter((release) => release.plugin_id === core.plugin_id));
@@ -22,11 +25,15 @@ const cores = site.matrix.map((core) => {
     anchor: coreAnchor(core.plugin_id),
     states: corePlatformStates(core, site.targets),
     supported: core.targets.filter((target) => target.status !== 'blocked').length,
-    shortRevision: core.revision.slice(0, 12),
-    repoName: core.repo.replace('https://github.com/', ''),
-    upstreamName: core.upstream?.replace('https://github.com/', '') ?? null,
-    upstreamIdentityName: core.identity?.upstream.repo.replace('https://github.com/', '') ?? null,
+    shortRevision: core.revision?.slice(0, 12) ?? null,
+    repoName: repoName(core.repo),
+    revisionRepoName: core.revision_repo === null ? null : repoName(core.revision_repo),
+    upstreamName: core.upstream === null ? null : repoName(core.upstream),
     upstreamCommitShort: core.identity?.upstream.commit.slice(0, 12) ?? null,
+    // Platforms whose Manager package bundles the core (build targets stay in the details table).
+    bundledPlatforms: PLATFORM_ORDER.filter((platform) =>
+      core.static_manager_targets.some((triple) => platformOf.get(triple) === platform),
+    ),
     // Same original engine, different implementation (e.g. Musica and ReMinori).
     siblings: site.matrix.filter((other) => other.family === core.family && other.plugin_id !== core.plugin_id),
     releases,
@@ -89,17 +96,37 @@ const cores = site.matrix.map((core) => {
             <div>
               <dt>{t.coreVersion}</dt>
               <dd>
-                <code class="core-version">{core.version}</code>
+                {core.version === null ? (
+                  <span class="muted">{t.noCatalogVersion}</span>
+                ) : (
+                  <code class="core-version">{core.version}</code>
+                )}
+                {core.release && (
+                  <>
+                    <span class="muted"> · </span>
+                    <a
+                      href={`${core.release.repo}/releases/tag/${core.release.tag}`}
+                      aria-label={t.releaseTagLabel(core.release.tag, repoName(core.release.repo))}
+                    >
+                      <code>{core.release.tag}</code>
+                    </a>
+                  </>
+                )}
               </dd>
             </div>
-            <div>
-              <dt>{t.revision}</dt>
-              <dd>
-                <a href={`${core.repo}/tree/${core.revision}`} aria-label={t.revisionLabel(core.shortRevision, core.repoName)}>
-                  <code class="hash hash-short">{core.shortRevision}</code>
-                </a>
-              </dd>
-            </div>
+            {core.revision && core.revision_repo && (
+              <div>
+                <dt>{core.identity ? t.pinnedRevision : t.releaseRevision}</dt>
+                <dd>
+                  <a
+                    href={`${core.revision_repo}/tree/${core.revision}`}
+                    aria-label={t.revisionLabel(core.shortRevision ?? '', core.revisionRepoName ?? '')}
+                  >
+                    <code class="hash hash-short">{core.shortRevision}</code>
+                  </a>
+                </dd>
+              </div>
+            )}
             <div>
               <dt>{t.sourceRepo}</dt>
               <dd>
@@ -141,7 +168,7 @@ const cores = site.matrix.map((core) => {
                     aria-label={t.upstreamRefLabel(
                       core.identity.upstream.ref_name,
                       core.upstreamCommitShort ?? '',
-                      core.upstreamIdentityName ?? '',
+                      core.upstreamName ?? '',
                     )}
                   >
                     <code class="ref-name">{core.identity.upstream.ref_name}</code>
@@ -155,7 +182,7 @@ const cores = site.matrix.map((core) => {
 
           <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
 
-          {(core.publish_blocked || core.static_manager_targets.length > 0 || core.siblings.length > 0) && (
+          {(core.publish_blocked || core.bundledPlatforms.length > 0 || core.siblings.length > 0) && (
             <ul class="core-notes">
               {core.publish_blocked && (
                 <li>
@@ -163,10 +190,10 @@ const cores = site.matrix.map((core) => {
                   {core.publish_blocked}
                 </li>
               )}
-              {core.static_manager_targets.length > 0 && (
+              {core.bundledPlatforms.length > 0 && (
                 <li>
                   <span class="chip chip-static">{t.staticBadge}</span>
-                  {t.staticInManager(core.static_manager_targets.join(', '))}
+                  {t.staticInManager(formatList(core.bundledPlatforms.map((platform) => strings.platform[platform]), locale))}
                 </li>
               )}
               {core.siblings.length > 0 && <li>{t.sameFamily(core.siblings.map((other) => other.core).join(', '))}</li>}

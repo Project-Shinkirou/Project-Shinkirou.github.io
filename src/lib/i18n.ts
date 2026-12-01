@@ -139,6 +139,7 @@ const zh = {
       listLabel: '各引擎家族在 VNDB 的版本数',
       note: '按 VNDB 的版本（release）条目计数。占比的分母是登记了引擎的版本，没有登记引擎的版本不计入。有对应核心不代表每部作品都能运行，请以兼容性报告为准。',
       source: (date: string) => `数据来源：VNDB，${date}`,
+      uncounted: (names: string) => `${names} 在 VNDB 上的版本没有登记引擎，不计入上面的数字。`,
       link: '查看核心',
     },
     platforms: {
@@ -222,8 +223,8 @@ const zh = {
     legend: '图例',
     legendSupported: '至少一个目标可构建',
     legendBlocked: '全部目标阻塞',
-    legendStatic: '静态集成于 Manager（图标带圆点）',
-    static: '可构建（静态集成于 Manager）',
+    legendStatic: '随 Manager 安装包内置（图标带圆点）',
+    static: '随 Manager 内置',
     label: (platform: string, state: string) => `${platform}：${state}`,
   },
   download: {
@@ -245,6 +246,9 @@ const zh = {
     downloadLabel: (platform: string, detail: string, version: string) =>
       `下载 ShinkiEMU Manager ${version}（${platform} ${detail}）`,
     testPackage: '测试包',
+    iosSideloadPackage: '需自行重签名的 IPA',
+    iosSideloadNote:
+      'iOS 版是不带发布者描述文件的旁加载 IPA。安装前，请用你自己的签名身份和对应的描述文件，给 App 及其内嵌 Framework 重新签名。',
     ohosTestPackage: '实验性 · 测试签名 HAP',
     ohosTestNote:
       '使用 OpenHarmony SDK 测试证书签名（debug-test-signed），尚未在真机或模拟器上验证启动；在零售版 HarmonyOS 设备上安装可能需要重新签名。',
@@ -257,7 +261,8 @@ const zh = {
     choose: '选择安装包',
     testOnly: '仅有测试包',
     details: '校验值与构建状态',
-    componentNote: '核心不随桌面版 Manager 打包，安装后在 Manager 的核心管理页按需安装和更新。',
+    componentNote:
+      '桌面版和 Android 版 Manager 不内置核心，安装后在 Manager 的核心管理页按需安装和更新；iOS 和 HarmonyOS / OpenHarmony 版只使用安装包内置的核心。',
   },
   compatibility: {
     title: '兼容性',
@@ -322,11 +327,14 @@ const zh = {
     reason: '原因',
     supported: '可构建',
     blocked: '阻塞',
-    staticBadge: '静态集成',
+    staticBadge: '内置',
     supportedNote: '“可构建”表示构建清单声明支持该目标，不代表已有发布或已实玩验证。',
     publishBlocked: '暂不发布二进制',
     coreVersion: '核心版本',
-    revision: '源码修订',
+    noCatalogVersion: '暂无目录版本',
+    releaseTagLabel: (tag: string, repo: string) => `${repo} 的发布 ${tag}`,
+    pinnedRevision: 'Manager 锁定的适配提交',
+    releaseRevision: '发布提交',
     revisionLabel: (sha: string, repo: string) => `${repo} 在提交 ${sha} 处的源码`,
     sourceRepo: '源码仓库',
     owned: 'Project-Shinkirou 自有核心',
@@ -339,7 +347,7 @@ const zh = {
     upstreamRefLabel: (ref: string, sha: string, repo: string) => `${repo} 的 ${ref}（提交 ${sha}）`,
     adapterBranchLabel: (branch: string, repo: string) => `${repo} 的适配分支 ${branch}`,
     latest: '最新',
-    staticInManager: (targets: string) => `在 ${targets} 上以静态方式集成在 Manager 中，不单独发布核心包。`,
+    staticInManager: (platforms: string) => `${platforms} 版 Manager 安装包内置此核心，不单独提供核心包。`,
     releases: '已发布的安装包',
     noReleases: '尚无发布。',
     version: '版本',
@@ -472,7 +480,7 @@ const zh = {
     appliesTo: '适用目标',
     supported: '可构建',
     blocked: '阻塞',
-    staticNote: '静态集成于 Manager',
+    staticNote: '随 Manager 内置',
     product: '核心发布与兼容性见 ShinkiEMU 产品页面。',
   },
   notFound: {
@@ -527,7 +535,7 @@ const zh = {
       },
       {
         q: '为什么各平台能用的核心不一样？',
-        a: '桌面版 Manager 从核心目录下载并加载核心。Android 和 iOS 版把支持的核心静态集成进 Manager，iOS 不支持单独安装核心。所以各平台能用哪些核心，取决于构建清单和 Manager 版本。',
+        a: '桌面版和 Android 版 Manager 从核心目录下载并加载单独的核心包。iOS 和 HarmonyOS / OpenHarmony 版只加载随安装包签名的核心，不能安装下载的核心。所以各平台能用哪些核心，取决于构建清单和 Manager 版本。',
         link: { to: 'shinkiemu/docs/platforms/', label: '平台与构建矩阵' },
       },
       {
@@ -536,8 +544,8 @@ const zh = {
         link: { to: 'shinkiemu/docs/user-guide/', label: '用户指南' },
       },
       {
-        q: 'iOS 和 HarmonyOS 的安装包为什么标着“测试包”？',
-        a: 'iOS 包分真机和模拟器两类，标着“测试包”的是测试用构建。HarmonyOS / OpenHarmony 的 HAP 使用 OpenHarmony SDK 测试证书签名，尚未在真机或模拟器上验证启动，在零售设备上安装可能需要重新签名。',
+        q: 'iOS 和 HarmonyOS 的安装包有什么限制？',
+        a: 'iOS 版是不带发布者描述文件的旁加载 IPA，安装前要用自己的签名身份和描述文件给 App 及其内嵌 Framework 重新签名。HarmonyOS / OpenHarmony 的 HAP 使用 OpenHarmony SDK 测试证书签名，尚未在真机或模拟器上验证启动，在零售设备上安装可能需要重新签名。',
         link: { to: 'status/', label: '项目状态' },
       },
       {
@@ -692,6 +700,7 @@ const en: Strings = {
       listLabel: 'VNDB releases per engine family',
       note: 'Counts are VNDB release entries. The share is taken over releases with an engine recorded; releases without one are left out. A core for the engine does not mean every work runs; check the compatibility reports.',
       source: (date: string) => `Source: VNDB, ${date}`,
+      uncounted: (names: string) => `${names} releases have no engine recorded on VNDB and are not counted above.`,
       link: 'Browse cores',
     },
     platforms: {
@@ -775,8 +784,8 @@ const en: Strings = {
     legend: 'Legend',
     legendSupported: 'At least one target buildable',
     legendBlocked: 'All targets blocked',
-    legendStatic: 'Built statically into the Manager (icon with a dot)',
-    static: 'Buildable (static in Manager)',
+    legendStatic: 'Bundled in the Manager package (icon with a dot)',
+    static: 'Bundled in Manager',
     label: (platform: string, state: string) => `${platform}: ${state}`,
   },
   download: {
@@ -799,6 +808,9 @@ const en: Strings = {
     downloadLabel: (platform: string, detail: string, version: string) =>
       `Download ShinkiEMU Manager ${version} (${platform} ${detail})`,
     testPackage: 'test package',
+    iosSideloadPackage: 'IPA to re-sign yourself',
+    iosSideloadNote:
+      'The iOS build is a sideload IPA without a publisher provisioning profile. Before installing, re-sign the app and its embedded Frameworks with your own signing identity and a matching provisioning profile.',
     ohosTestPackage: 'experimental · test-signed HAP',
     ohosTestNote:
       'Signed with the OpenHarmony SDK test PKI (debug-test-signed); device launch has not been validated, and retail HarmonyOS devices may require re-signing.',
@@ -811,7 +823,8 @@ const en: Strings = {
     choose: 'Choose a package',
     testOnly: 'Test packages only',
     details: 'Checksums and build status',
-    componentNote: 'Desktop Manager packages do not bundle cores. After installing, add and update cores from the Manager’s core management page.',
+    componentNote:
+      'Desktop and Android Manager packages do not bundle cores. After installing, add and update cores from the Manager’s core management page. The iOS and HarmonyOS / OpenHarmony Managers use only the cores bundled in their package.',
   },
   compatibility: {
     title: 'Compatibility',
@@ -876,12 +889,15 @@ const en: Strings = {
     reason: 'Reason',
     supported: 'Buildable',
     blocked: 'Blocked',
-    staticBadge: 'Static',
+    staticBadge: 'Bundled',
     supportedNote:
       '“Buildable” means the build manifest declares the target; it does not mean a release exists or the core was play-tested there.',
     publishBlocked: 'Binaries withheld',
     coreVersion: 'Core version',
-    revision: 'Source revision',
+    noCatalogVersion: 'No catalog version yet',
+    releaseTagLabel: (tag: string, repo: string) => `Release ${tag} of ${repo}`,
+    pinnedRevision: 'Adapter commit pinned by the Manager',
+    releaseRevision: 'Release commit',
     revisionLabel: (sha: string, repo: string) => `Source of ${repo} at commit ${sha}`,
     sourceRepo: 'Source repository',
     owned: 'Project-Shinkirou core',
@@ -894,7 +910,7 @@ const en: Strings = {
     upstreamRefLabel: (ref: string, sha: string, repo: string) => `${repo} ${ref} at commit ${sha}`,
     adapterBranchLabel: (branch: string, repo: string) => `Adapter branch ${branch} of ${repo}`,
     latest: 'Latest',
-    staticInManager: (targets: string) => `Built statically into the Manager on ${targets}; no separate core package there.`,
+    staticInManager: (platforms: string) => `Bundled in the ${platforms} Manager package; no separate core package there.`,
     releases: 'Published packages',
     noReleases: 'No releases yet.',
     version: 'Version',
@@ -1030,7 +1046,7 @@ const en: Strings = {
     appliesTo: 'Targets',
     supported: 'Buildable',
     blocked: 'Blocked',
-    staticNote: 'static in Manager',
+    staticNote: 'bundled in Manager',
     product: 'Core releases and compatibility are on the ShinkiEMU product pages.',
   },
   notFound: {
@@ -1086,7 +1102,7 @@ const en: Strings = {
       },
       {
         q: 'Why do platforms have different cores?',
-        a: 'The desktop Manager downloads and loads cores from the core directory. The Android and iOS Managers embed their supported cores statically, and iOS cannot install standalone cores. Which cores you get on a platform therefore depends on the build manifest and the Manager version.',
+        a: 'The desktop and Android Managers download and load separate core packages from the core directory. The iOS and HarmonyOS / OpenHarmony Managers load only the cores signed into their package and cannot install downloaded cores. Which cores you get on a platform therefore depends on the build manifest and the Manager version.',
         link: { to: 'shinkiemu/docs/platforms/', label: 'Platform and build matrix' },
       },
       {
@@ -1095,8 +1111,8 @@ const en: Strings = {
         link: { to: 'shinkiemu/docs/user-guide/', label: 'User guide' },
       },
       {
-        q: 'Why are the iOS and HarmonyOS packages marked as test packages?',
-        a: 'iOS packages come in device and simulator builds, and the ones marked “Test package” are test builds. The HarmonyOS / OpenHarmony HAP is signed with the OpenHarmony SDK test certificate, has not been launch-tested on a device or emulator, and may need re-signing to install on retail devices.',
+        q: 'What are the limits of the iOS and HarmonyOS packages?',
+        a: 'The iOS build is a sideload IPA without a publisher provisioning profile; re-sign the app and its embedded Frameworks with your own identity and profile before installing. The HarmonyOS / OpenHarmony HAP is signed with the OpenHarmony SDK test certificate, has not been launch-tested on a device or emulator, and may need re-signing to install on retail devices.',
         link: { to: 'status/', label: 'Project status' },
       },
       {
@@ -1253,6 +1269,7 @@ const ja: Strings = {
       listLabel: 'エンジン系統ごとの VNDB リリース数',
       note: 'VNDB のリリース項目の件数です。割合の分母はエンジンが記録されているリリースで、記録のないリリースは含みません。対応コアがあっても、すべての作品が動くとは限りません。互換性レポートで確認してください。',
       source: (date: string) => `出典：VNDB、${date}`,
+      uncounted: (names: string) => `${names} の VNDB リリースにはエンジンが記録されていないため、上の件数に含めていません。`,
       link: 'コアを見る',
     },
     platforms: {
@@ -1335,8 +1352,8 @@ const ja: Strings = {
     legend: '凡例',
     legendSupported: '1 つ以上のターゲットでビルド可能',
     legendBlocked: 'すべてのターゲットでビルド不可',
-    legendStatic: 'Manager に静的統合（アイコンに点付き）',
-    static: 'ビルド可能（Manager に静的統合）',
+    legendStatic: 'Manager のパッケージに同梱（アイコンに点付き）',
+    static: 'Manager に同梱',
     label: (platform: string, state: string) => `${platform}：${state}`,
   },
   download: {
@@ -1359,6 +1376,9 @@ const ja: Strings = {
     downloadLabel: (platform: string, detail: string, version: string) =>
       `ShinkiEMU Manager ${version}（${platform} ${detail}）をダウンロード`,
     testPackage: 'テストパッケージ',
+    iosSideloadPackage: '要再署名の IPA',
+    iosSideloadNote:
+      'iOS 版は配布元のプロビジョニングプロファイルを含まないサイドロード用 IPA です。インストール前に、自分の署名 ID と対応するプロビジョニングプロファイルで App と内蔵 Framework を再署名してください。',
     ohosTestPackage: '実験的・テスト署名 HAP',
     ohosTestNote:
       'OpenHarmony SDK のテスト証明書で署名された実験的パッケージ（debug-test-signed）です。実機・エミュレーターでの起動は未検証であり、市販の HarmonyOS 端末では再署名が必要になる場合があります。',
@@ -1371,7 +1391,8 @@ const ja: Strings = {
     choose: 'パッケージを選ぶ',
     testOnly: 'テストパッケージのみ',
     details: 'チェックサムとビルド状況',
-    componentNote: 'デスクトップ版 Manager のパッケージにコアは含まれません。インストール後、Manager のコア管理ページでコアを追加・更新します。',
+    componentNote:
+      'デスクトップ版と Android 版 Manager のパッケージにコアは含まれません。インストール後、Manager のコア管理ページでコアを追加・更新します。iOS 版と HarmonyOS / OpenHarmony 版はパッケージに同梱されたコアだけを使います。',
   },
   compatibility: {
     title: '互換性',
@@ -1435,12 +1456,15 @@ const ja: Strings = {
     reason: '理由',
     supported: 'ビルド可能',
     blocked: 'ビルド不可',
-    staticBadge: '静的統合',
+    staticBadge: '同梱',
     supportedNote:
       '「ビルド可能」はビルドマニフェストがそのターゲットを宣言していることを示し、リリース済みや実機プレイ確認済みを意味するものではありません。',
     publishBlocked: 'バイナリ非公開',
     coreVersion: 'コアのバージョン',
-    revision: 'ソースのリビジョン',
+    noCatalogVersion: 'カタログ版はまだありません',
+    releaseTagLabel: (tag: string, repo: string) => `${repo} のリリース ${tag}`,
+    pinnedRevision: 'Manager が固定したアダプタのコミット',
+    releaseRevision: 'リリースのコミット',
     revisionLabel: (sha: string, repo: string) => `コミット ${sha} 時点の ${repo} のソース`,
     sourceRepo: 'ソースリポジトリ',
     owned: 'Project-Shinkirou 独自のコア',
@@ -1453,7 +1477,7 @@ const ja: Strings = {
     upstreamRefLabel: (ref: string, sha: string, repo: string) => `${repo} の ${ref}（コミット ${sha}）`,
     adapterBranchLabel: (branch: string, repo: string) => `${repo} のアダプタブランチ ${branch}`,
     latest: '最新',
-    staticInManager: (targets: string) => `${targets} では Manager に静的に組み込まれており、コア単体のパッケージは公開しません。`,
+    staticInManager: (platforms: string) => `${platforms} 版 Manager のパッケージに同梱されており、コア単体のパッケージはありません。`,
     releases: '公開済みパッケージ',
     noReleases: 'リリースはまだありません。',
     version: 'バージョン',
@@ -1586,7 +1610,7 @@ const ja: Strings = {
     appliesTo: '対象',
     supported: 'ビルド可能',
     blocked: 'ビルド不可',
-    staticNote: 'Manager に静的統合',
+    staticNote: 'Manager に同梱',
     product: 'コアのリリースと互換性は ShinkiEMU の製品ページにあります。',
   },
   notFound: {
@@ -1642,7 +1666,7 @@ const ja: Strings = {
       },
       {
         q: 'プラットフォームによって使えるコアが違うのはなぜですか？',
-        a: 'デスクトップ版 Manager はコアディレクトリからコアをダウンロードして読み込みます。Android 版と iOS 版は対応コアを Manager に静的に組み込んでおり、iOS では単独のコアをインストールできません。そのため、使えるコアはビルドマニフェストと Manager のバージョンで決まります。',
+        a: 'デスクトップ版と Android 版 Manager はコアディレクトリから単体のコアパッケージをダウンロードして読み込みます。iOS 版と HarmonyOS / OpenHarmony 版はパッケージに署名済みで同梱されたコアだけを読み込み、ダウンロードしたコアはインストールできません。そのため、使えるコアはビルドマニフェストと Manager のバージョンで決まります。',
         link: { to: 'shinkiemu/docs/platforms/', label: 'プラットフォームとビルドマトリクス' },
       },
       {
@@ -1651,8 +1675,8 @@ const ja: Strings = {
         link: { to: 'shinkiemu/docs/user-guide/', label: 'ユーザーガイド' },
       },
       {
-        q: 'iOS と HarmonyOS のパッケージに「テストパッケージ」と表示されるのはなぜですか？',
-        a: 'iOS のパッケージには実機向けとシミュレーター向けがあり、「テストパッケージ」と表示されたものはテスト用ビルドです。HarmonyOS / OpenHarmony の HAP は OpenHarmony SDK のテスト証明書で署名されており、実機やエミュレーターでの起動は未確認です。市販デバイスにインストールするには再署名が必要な場合があります。',
+        q: 'iOS と HarmonyOS のパッケージにはどんな制限がありますか？',
+        a: 'iOS 版は配布元のプロビジョニングプロファイルを含まないサイドロード用 IPA です。インストール前に、自分の署名 ID とプロファイルで App と内蔵 Framework を再署名してください。HarmonyOS / OpenHarmony の HAP は OpenHarmony SDK のテスト証明書で署名されており、実機やエミュレーターでの起動は未確認です。市販デバイスにインストールするには再署名が必要な場合があります。',
         link: { to: 'status/', label: 'プロジェクトの状況' },
       },
       {

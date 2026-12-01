@@ -10,7 +10,8 @@
 // Environment:
 //   SHINKI_DATA_DIR     metadata snapshot, plus site-sources.json, vndb.json,
 //                       vndb-coverage.json, manager-release.json,
-//                       core-versions.json (readable core version labels from
+//                       core-versions.json (core source repositories, pinned
+//                       revisions and catalog versions from
 //                       `xtask site prepare`) and verbatim copies of ShinkiEMU
 //                       build/targets.toml and build/cores.toml as
 //                       build-targets.toml and build-cores.toml
@@ -26,9 +27,11 @@ import { fileURLToPath } from 'node:url';
 import GithubSlugger from 'github-slugger';
 import { parse as parseToml } from 'smol-toml';
 import {
+  CORE_CATALOG_FILES,
   DataError,
   ROUKAKU_REPO,
   SHINKIEMU_REPO,
+  checkCoreCatalogVersions,
   isSafeRelativePath,
   parseCompatibility,
   parseCores,
@@ -144,12 +147,14 @@ function loadData(dataDir: string): LoadedSnapshot {
   );
   const known = new Set(inventory.cores.map((core) => core.plugin_id));
   const sources = parseSources(json('site-sources.json'));
-  for (const core of inventory.cores) {
-    // Owned cores are versioned at the ShinkiEMU commit the snapshot was prepared from.
-    if (core.upstream === null && core.revision !== sources.shinkiemu_commit) {
-      throw new DataError(`core-versions.json.cores.${core.plugin_id}.rev`, 'owned core must use the prepared ShinkiEMU commit');
-    }
-  }
+  // New consumers read the newest indexed core catalog: v3 adds releases from
+  // each core's designated owner repository; v2 and v1 stay published,
+  // monorepo-only, for older Managers and are read only when no newer file is
+  // indexed. An indexed file that fails validation fails the build.
+  const coreCatalog = CORE_CATALOG_FILES.find((name) => files.has(name));
+  if (coreCatalog === undefined) throw new DataError('index.json', 'no core catalog is indexed');
+  const cores = parseCores(json(coreCatalog), known, coreCatalog);
+  checkCoreCatalogVersions(inventory.cores, cores);
   const compatibility = parseCompatibility(
     json(files.has('compatibility-v5.json') ? 'compatibility-v5.json' : 'compatibility.json'),
     known,
@@ -185,9 +190,7 @@ function loadData(dataDir: string): LoadedSnapshot {
     coverage,
     manager_release: parseManagerRelease(json('manager-release.json'), sources.manager_release_tag),
     compatibility,
-    // New consumers prefer the indexed v2 catalog; v1 stays published for
-    // older Managers and as the fallback before a v2 catalog exists.
-    cores: parseCores(json(files.has('cores-v2.json') ? 'cores-v2.json' : 'cores.json'), known),
+    cores,
     patches,
     targets: inventory.targets,
     matrix: inventory.cores,

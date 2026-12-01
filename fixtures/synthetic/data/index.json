@@ -19,6 +19,11 @@
       "size": 3835
     },
     {
+      "path": "cores-v3.json",
+      "sha256": "b4796fb7a5a06420b3c41509e639fc038667a3f7fe41d36f1db182cf431b525b",
+      "size": 6106
+    },
+    {
       "path": "patches.json",
       "sha256": "da3eae38ab57d5e67853090d6bf35073cf92a0eb0c648cd5aa6cb51437e6747b",
       "size": 3792

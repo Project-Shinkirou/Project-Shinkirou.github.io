@@ -33,6 +33,10 @@ const VNDB_ENGINES: &[(&str, &[&str])] = &[
     ("KiriKiri", &["KiriKiri"]),
     ("Ethornell / BGI", &["BGI/Ethornell"]),
     ("CMVS", &["CMVS"]),
+    // CMVS is counted in its own row; this shared family contributes CVNS.
+    ("CMVS / CVNS", &["CVNS"]),
+    ("ADV32", &["adv32"]),
+    ("Lucifen", &["Lucifen"]),
     ("MAGES.", &["MAGES. Engine"]),
     ("Ren’Py", &["Ren'Py"]),
 ];
@@ -91,7 +95,29 @@ fn github_get(client: &Client, token: Option<&str>, url: &str) -> Result<Vec<u8>
     crate::snapshot::read_bounded(request.send()?.error_for_status()?, 8 * 1024 * 1024)
 }
 
-/// Newest published (non-draft) `manager-v*` release, or `None` before the first one.
+fn manager_version(release: &GhRelease) -> Option<&str> {
+    let legacy = release.tag_name.strip_prefix("manager-v");
+    let version = legacy.unwrap_or(&release.tag_name);
+    if !(1..=64).contains(&version.len())
+        || !version.as_bytes()[0].is_ascii_digit()
+        || !version
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b".+-".contains(&byte))
+    {
+        return None;
+    }
+    (legacy.is_some()
+        || release.assets.iter().any(|asset| {
+            asset
+                .name
+                .strip_prefix("ShinkiEMU-Manager-")
+                .and_then(|suffix| suffix.strip_prefix(version))
+                .is_some_and(|suffix| suffix.starts_with('-'))
+        }))
+    .then_some(version)
+}
+
+/// Newest published Manager release, including old prefixed tags.
 pub fn latest_manager_release(
     client: &Client,
     token: Option<&str>,
@@ -103,20 +129,22 @@ pub fn latest_manager_release(
     )
     .context("listing ShinkiEMU releases")?;
     let releases: Vec<GhRelease> = serde_json::from_slice(&bytes)?;
+    select_manager_release(releases)
+}
+
+fn select_manager_release(releases: Vec<GhRelease>) -> Result<Option<ManagerRelease>> {
     let newest = releases
         .into_iter()
-        .filter(|release| !release.draft && release.tag_name.starts_with("manager-v"))
-        .filter_map(|release| release.published_at.clone().map(|at| (at, release)))
-        .max_by(|(a, _), (b, _)| a.cmp(b));
-    let Some((published_at, release)) = newest else {
+        .filter(|release| !release.draft)
+        .filter_map(|mut release| {
+            let published_at = release.published_at.take()?;
+            let version = manager_version(&release)?.to_owned();
+            Some((published_at, version, release))
+        })
+        .max_by(|(a, ..), (b, ..)| a.cmp(b));
+    let Some((published_at, version, release)) = newest else {
         return Ok(None);
     };
-    let version = release.tag_name["manager-v".len()..].to_owned();
-    ensure!(
-        !version.is_empty(),
-        "release tag {} has no version",
-        release.tag_name
-    );
     let assets = release
         .assets
         .into_iter()
@@ -337,13 +365,16 @@ struct InventoryFamily {
     family_name: String,
 }
 
-/// Engine families of `build/cores.toml` in order of first appearance, each
-/// with its VNDB engine strings. A family without a mapping fails the build.
+/// VNDB labels for the classified families, in inventory order.
+/// The Windows Leaf releases in scope do not have a VNDB engine label.
 fn family_engines(inventory: &str) -> Result<Vec<(String, &'static [&'static str])>> {
     let inventory: InventoryFamilies =
         toml::from_str(inventory).context("parsing build/cores.toml family names")?;
     let mut families: Vec<(String, &'static [&'static str])> = Vec::new();
     for core in inventory.cores {
+        if core.family_name == "Leaf" {
+            continue;
+        }
         if families
             .iter()
             .any(|(family, _)| *family == core.family_name)
@@ -456,6 +487,59 @@ mod tests {
     use super::*;
 
     #[test]
+    fn selects_newest_manager_without_mistaking_core_or_draft_for_it() {
+        let release = |tag: &str, date: &str, draft: bool, asset: &str| {
+            serde_json::from_value::<GhRelease>(json!({
+                "tag_name": tag, "draft": draft, "prerelease": true,
+                "published_at": date,
+                "html_url": format!("https://github.com/Project-Shinkirou/ShinkiEMU/releases/tag/{tag}"),
+                "assets": [{
+                    "name": asset, "size": 1,
+                    "browser_download_url": format!("{DOWNLOAD_PREFIX}{tag}/{asset}"),
+                    "digest": null
+                }]
+            }))
+            .unwrap()
+        };
+        let legacy = || {
+            release(
+                "manager-v0.1.0-beta.10",
+                "2026-11-26T00:00:00Z",
+                false,
+                "shinki-emu-manager-manager-0.1.0-beta.10-windows-x86_64.zip",
+            )
+        };
+        let version = select_manager_release(vec![legacy()]).unwrap().unwrap();
+        assert_eq!(version.version, "0.1.0-beta.10");
+        let result = select_manager_release(vec![
+            legacy(),
+            release(
+                "0.1.0-beta.12",
+                "2026-11-28T00:00:00Z",
+                false,
+                "ShinkiEMU-Manager-0.1.0-beta.12-macos-universal.dmg",
+            ),
+            release(
+                "0.1.0-beta.13",
+                "2026-11-29T00:00:00Z",
+                false,
+                "shinki-emu-core-0.1.0-beta.13-windows-x86_64.zip",
+            ),
+            release(
+                "0.1.0-beta.14",
+                "2026-11-30T00:00:00Z",
+                true,
+                "ShinkiEMU-Manager-0.1.0-beta.14-windows-x86_64.zip",
+            ),
+        ])
+        .unwrap()
+        .unwrap();
+        assert_eq!(result.tag, "0.1.0-beta.12");
+        assert_eq!(result.version, result.tag);
+        assert!(result.assets[0].url.ends_with("-macos-universal.dmg"));
+    }
+
+    #[test]
     fn referenced_ids_cover_reports_and_patch_scopes() {
         let compatibility = json!({"entries": [{"vn_id": "v2", "release_id": "r3"}]});
         let patches = json!({"entries": [{"vn_ids": ["v2", "v5"], "release_ids": []}]});
@@ -503,6 +587,34 @@ mod tests {
             [
                 ("Musica".to_owned(), &["Musica"][..]),
                 ("Ren’Py".to_owned(), &["Ren'Py"][..])
+            ]
+        );
+    }
+
+    #[test]
+    fn maps_new_families_without_counting_cmvs_twice_or_guessing_leaf() {
+        let families = family_engines(
+            r#"
+            [[cores]]
+            family_name = "CMVS"
+            [[cores]]
+            family_name = "CMVS / CVNS"
+            [[cores]]
+            family_name = "Leaf"
+            [[cores]]
+            family_name = "ADV32"
+            [[cores]]
+            family_name = "Lucifen"
+            "#,
+        )
+        .unwrap();
+        assert_eq!(
+            families,
+            [
+                ("CMVS".into(), &["CMVS"][..]),
+                ("CMVS / CVNS".into(), &["CVNS"][..]),
+                ("ADV32".into(), &["adv32"][..]),
+                ("Lucifen".into(), &["Lucifen"][..]),
             ]
         );
     }

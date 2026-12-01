@@ -1,53 +1,59 @@
 {
   "schema": "shinki.portal.manager_release.v1",
   "release": {
-    "tag": "manager-v0.1.0-beta.2",
-    "version": "0.1.0-beta.2",
+    "tag": "0.1.0-beta.3",
+    "version": "0.1.0-beta.3",
     "prerelease": true,
     "published_at": "2026-10-20T08:00:00Z",
-    "html_url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/tag/manager-v0.1.0-beta.2",
+    "html_url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/tag/0.1.0-beta.3",
     "assets": [
       {
-        "name": "shinki-emu-manager-manager-0.1.0-beta.2-windows-x86_64.zip",
-        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/manager-v0.1.0-beta.2/shinki-emu-manager-manager-0.1.0-beta.2-windows-x86_64.zip",
-        "size": 48234112,
-        "sha256": "e9a65177cd6e8019f3f60653b7a4b8d240792fffdb3df8e228ab2f92dc55c92e"
+        "name": "ShinkiEMU-Manager-0.1.0-beta.3-windows-x86_64.zip",
+        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/0.1.0-beta.3/ShinkiEMU-Manager-0.1.0-beta.3-windows-x86_64.zip",
+        "size": 56306012,
+        "sha256": "9bb775d02d879fd33c57aca11426bbf9f3421328e374efeaac188f51063f74ee"
       },
       {
-        "name": "shinki-emu-manager-manager-0.1.0-beta.2-linux-x86_64.zip",
-        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/manager-v0.1.0-beta.2/shinki-emu-manager-manager-0.1.0-beta.2-linux-x86_64.zip",
-        "size": 27704828,
-        "sha256": "b42e7eaacb25f934ced1992ed3002181691f74c5e4894314197488fffdacec6d"
+        "name": "ShinkiEMU-Manager-0.1.0-beta.3-linux-x86_64.zip",
+        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/0.1.0-beta.3/ShinkiEMU-Manager-0.1.0-beta.3-linux-x86_64.zip",
+        "size": 55252510,
+        "sha256": "b5d4251605d8e05578d9a92967a5d8c0592878c21f2a6e7ecdc61e7f35bf2d31"
       },
       {
-        "name": "shinki-emu-manager-manager-0.1.0-beta.2-android-universal.apk",
-        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/manager-v0.1.0-beta.2/shinki-emu-manager-manager-0.1.0-beta.2-android-universal.apk",
-        "size": 155221017,
+        "name": "ShinkiEMU-Manager-0.1.0-beta.3-macos-universal.dmg",
+        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/0.1.0-beta.3/ShinkiEMU-Manager-0.1.0-beta.3-macos-universal.dmg",
+        "size": 102431463,
+        "sha256": "02ad7a035be54ecde29493f9eb58874162c2091a93b1c576fa280e821e3c8f39"
+      },
+      {
+        "name": "ShinkiEMU-Manager-0.1.0-beta.3-android-universal.apk",
+        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/0.1.0-beta.3/ShinkiEMU-Manager-0.1.0-beta.3-android-universal.apk",
+        "size": 90369296,
         "sha256": null
       },
       {
-        "name": "shinki-emu-manager-manager-0.1.0-beta.2-ios-aarch64-device-test.zip",
-        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/manager-v0.1.0-beta.2/shinki-emu-manager-manager-0.1.0-beta.2-ios-aarch64-device-test.zip",
-        "size": 61337600,
-        "sha256": "fda147a9ded297d1c62d771f5237bd5f70f49a7734f6a6cd119cd251198ef700"
+        "name": "ShinkiEMU-Manager-0.1.0-beta.3-ios-aarch64-device-sideload.ipa",
+        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/0.1.0-beta.3/ShinkiEMU-Manager-0.1.0-beta.3-ios-aarch64-device-sideload.ipa",
+        "size": 196293359,
+        "sha256": "d9fd36e69f579d4d9a9521e8a576c9441e2b37a8053093825c35d61b24538c9f"
       },
       {
-        "name": "shinki-emu-manager-manager-0.1.0-beta.2-ohos-aarch64-debug-test-signed.hap",
-        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/manager-v0.1.0-beta.2/shinki-emu-manager-manager-0.1.0-beta.2-ohos-aarch64-debug-test-signed.hap",
-        "size": 73400320,
-        "sha256": null
+        "name": "ShinkiEMU-Manager-0.1.0-beta.3-ohos-aarch64-debug-test-signed.hap",
+        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/0.1.0-beta.3/ShinkiEMU-Manager-0.1.0-beta.3-ohos-aarch64-debug-test-signed.hap",
+        "size": 365269088,
+        "sha256": "fcaecdd847c457c15d017dd8160879e2c01e7dc348d7299b7bfe6afe94bd702b"
       },
       {
-        "name": "shinki-emu-manager-0.1.0-beta.2-ohos-aarch64-debug-test-signed-sources.zip",
-        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/manager-v0.1.0-beta.2/shinki-emu-manager-0.1.0-beta.2-ohos-aarch64-debug-test-signed-sources.zip",
-        "size": 419430400,
-        "sha256": null
+        "name": "ShinkiEMU-Manager-0.1.0-beta.3-ios-aarch64-simulator-test.zip",
+        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/0.1.0-beta.3/ShinkiEMU-Manager-0.1.0-beta.3-ios-aarch64-simulator-test.zip",
+        "size": 1048576,
+        "sha256": "2d74c6aa5552ec30c56c36e9080ab8853353f5de32aef8acb373fb97c31ed7c6"
       },
       {
-        "name": "shinki-emu-manager-0.1.0-beta.2-windows-x86_64-sources.zip",
-        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/manager-v0.1.0-beta.2/shinki-emu-manager-0.1.0-beta.2-windows-x86_64-sources.zip",
-        "size": 912441344,
-        "sha256": "56f79a1d45530e932391e644d9b29ca87f3ab2ee93fe5a15abc587483004fe25"
+        "name": "redistribution-manager-source-inputs.zip",
+        "url": "https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/0.1.0-beta.3/redistribution-manager-source-inputs.zip",
+        "size": 2097152,
+        "sha256": "37d55cd46f94addd106ec48f27f04beaea8b21e0a99d0e941de605b97cc323a1"
       }
     ]
   }

@@ -9,7 +9,7 @@ import type { BuildTarget, ManagerAsset, ManagerRelease, MatrixCore, Platform } 
 /** Order of platform cards and icons on product pages. */
 export const PLATFORM_ORDER: readonly Platform[] = ['windows', 'macos', 'linux', 'android', 'ios', 'ohos'];
 
-/** `static`: no standalone package, but the Manager embeds the core statically. */
+/** `static`: no standalone package, but the core ships inside the Manager package (iOS Framework or OHOS HAP library). */
 export type PlatformState = 'supported' | 'static' | 'blocked' | 'none';
 
 /** Fragment id of a core's card on the cores page (linked from the product pages). */
@@ -19,7 +19,7 @@ export function coreAnchor(pluginId: string): string {
 
 /**
  * One core per platform: buildable when any of its targets there is buildable,
- * otherwise static when any target embeds it in the Manager. Both are green.
+ * otherwise static when any target bundles it in the Manager. Both are green.
  */
 export function corePlatformStates(
   core: MatrixCore,
@@ -72,7 +72,7 @@ export function managerPlatforms(targets: readonly BuildTarget[]): { available: 
   return { available, blocked: listed.filter((platform) => !available.includes(platform)) };
 }
 
-/** Per platform, the cores the Manager embeds statically there (platforms without any are left out). */
+/** Per platform, the cores bundled in the Manager package there (platforms without any are left out). */
 export function embeddedCores(
   matrix: readonly MatrixCore[],
   targets: readonly BuildTarget[],

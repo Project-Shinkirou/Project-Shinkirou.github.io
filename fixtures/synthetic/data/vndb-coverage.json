@@ -12,6 +12,8 @@
     { "family": "Ethornell / BGI", "engines": ["BGI/Ethornell"], "releases": 70 },
     { "family": "CMVS", "engines": ["CMVS"], "releases": 80 },
     { "family": "MAGES.", "engines": ["MAGES. Engine"], "releases": 90 },
-    { "family": "Ren’Py", "engines": ["Ren'Py"], "releases": 2000 }
+    { "family": "Ren’Py", "engines": ["Ren'Py"], "releases": 2000 },
+    { "family": "Lucifen", "engines": ["Lucifen"], "releases": 15 },
+    { "family": "ADV32", "engines": ["adv32"], "releases": 5 }
   ]
 }
