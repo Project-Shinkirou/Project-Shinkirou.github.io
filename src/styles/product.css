@@ -2111,3 +2111,125 @@ button.legend-item[aria-pressed='true'] {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Progressive disclosure & reduced-burden refinements ---------- */
+
+.highlight-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.highlight-card > * + * {
+  margin-top: 0;
+}
+.highlight-card p {
+  color: var(--mn-text-soft);
+  font-size: 0.9375rem;
+}
+.highlight-card .fact-link {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  font-weight: 600;
+}
+.highlight-card .fact-link a::after {
+  content: ' →';
+}
+
+.download-note-toggle {
+  font-size: 0.8125rem;
+}
+.download-note-toggle > summary {
+  color: var(--mn-text-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.download-note-toggle[open] > .download-test-note {
+  margin-top: 0.45rem;
+}
+
+.core-filter-bar {
+  margin-bottom: 1.25rem;
+}
+.core-filter-count {
+  margin-top: 0.65rem;
+}
+.core-title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+}
+.core-version-pill {
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.4rem;
+  background: var(--mn-surface);
+  color: var(--mn-text-soft);
+  font-size: 0.8125rem;
+}
+.core-disclosures {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--mn-border);
+}
+.core-disclosure > summary,
+.release-disclosure > summary,
+.patch-guide-disclosure > summary {
+  color: var(--mn-text-strong);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.disclosure-body {
+  display: grid;
+  gap: 0.85rem;
+  padding-top: 0.85rem;
+}
+.disclosure-hint {
+  color: var(--mn-text-muted);
+  font-size: 0.875rem;
+}
+.patch-intro-nested {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.25rem;
+  padding: 0;
+}
+.patch-intro-block {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+}
+.patch-intro-block h2 {
+  font-size: 1.0625rem;
+}
+
+.faq-q {
+  color: var(--mn-text-strong);
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.faq-body {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.75rem;
+}
+
+/* Smooth disclosure animation via ::details-content (progressive enhancement). */
+:where(.faq-item, .core-disclosure, .release-disclosure, .patch-guide-disclosure, .download-note-toggle)::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+:where(.faq-item, .core-disclosure, .release-disclosure, .patch-guide-disclosure, .download-note-toggle):not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(.faq-item, .core-disclosure, .release-disclosure, .patch-guide-disclosure, .download-note-toggle)::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.24s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}

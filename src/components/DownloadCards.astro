@@ -79,8 +79,24 @@ const assetBadge = (asset: ManagerAsset) =>
 
         {card.assets.length > 0 ? (
           <>
-            {card.platform === 'ohos' && <p class="download-test-note">{t.ohosTestNote}</p>}
-            {card.assets.some((asset) => asset.name.endsWith('.ipa')) && <p class="download-test-note">{t.iosSideloadNote}</p>}
+            {card.platform === 'ohos' &&
+              (compact ? (
+                <details class="download-note-toggle">
+                  <summary>{t.installNoteToggle}</summary>
+                  <p class="download-test-note">{t.ohosTestNote}</p>
+                </details>
+              ) : (
+                <p class="download-test-note">{t.ohosTestNote}</p>
+              ))}
+            {card.assets.some((asset) => asset.name.endsWith('.ipa')) &&
+              (compact ? (
+                <details class="download-note-toggle">
+                  <summary>{t.installNoteToggle}</summary>
+                  <p class="download-test-note">{t.iosSideloadNote}</p>
+                </details>
+              ) : (
+                <p class="download-test-note">{t.iosSideloadNote}</p>
+              ))}
             <ul class="asset-actions">
               {card.assets.map((asset) => {
                 const title = assetTitle(asset);

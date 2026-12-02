@@ -1,12 +1,9 @@
 ---
 import DownloadButton from '../../components/DownloadButton.astro';
 import DownloadCards from '../../components/DownloadCards.astro';
-import EngineGrid from '../../components/EngineGrid.astro';
 import HeroShowcase from '../../components/HeroShowcase.astro';
 import ManagerShots from '../../components/ManagerShots.astro';
 import PageHero from '../../components/PageHero.astro';
-import ResourceLinks from '../../components/ResourceLinks.astro';
-import ShinkiFacts from '../../components/ShinkiFacts.astro';
 import ProductLayout from '../../layouts/ProductLayout.astro';
 import { LANG, LOCALES, STRINGS, type Locale } from '../../lib/i18n.ts';
 import { engineFamilies, managerPlatforms } from '../../lib/platforms.ts';
@@ -85,31 +82,31 @@ const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1
     </p>
   </section>
 
+  <section class="section container" aria-labelledby="highlights-title">
+    <div class="section-head">
+      <h2 id="highlights-title">{t.highlightsTitle}</h2>
+    </div>
+    <ul class="grid grid-4 highlight-grid">
+      {
+        t.highlights.map((item) => (
+          <li class="card highlight-card">
+            <h3>{item.title}</h3>
+            <p>{item.body}</p>
+            <p class="fact-link">
+              <a href={`${base}/${item.to}`}>{item.link}</a>
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
   <section class="section container" aria-labelledby="shots-title">
     <div class="section-head">
       <h2 id="shots-title">{shinki.shotsTitle}</h2>
       <p>{shinki.shotsLead}</p>
     </div>
     <ManagerShots locale={locale} />
-  </section>
-
-  <section class="section container" aria-labelledby="facts-title">
-    <div class="section-head">
-      <h2 id="facts-title">{strings.facts.title}</h2>
-    </div>
-    <ShinkiFacts locale={locale} />
-  </section>
-
-  <section class="section container" aria-labelledby="engines-title">
-    <div class="section-head">
-      <h2 id="engines-title">{strings.engines.title}</h2>
-      <p><strong>{strings.engines.summary(families, site.matrix.length)}</strong></p>
-      <p>{strings.engines.lead}</p>
-    </div>
-    <EngineGrid locale={locale} />
-    <p class="section-foot">
-      <a class="button button-secondary" href={`${base}/shinkiemu/cores/`}>{strings.engines.allCores}</a>
-    </p>
   </section>
 
   <section class="section container" aria-labelledby="ecosystem-title">
@@ -123,12 +120,5 @@ const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1
         <a class="button button-gold" href={`${base}/roukaku/`}>{t.roukaku.cta}</a>
       </div>
     </article>
-  </section>
-
-  <section class="section container" aria-labelledby="resources-title">
-    <div class="section-head">
-      <h2 id="resources-title">{strings.resources.title}</h2>
-    </div>
-    <ResourceLinks locale={locale} />
   </section>
 </ProductLayout>
