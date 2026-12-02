@@ -14,29 +14,29 @@
   --mn-font-mono: ui-monospace, SFMono-Regular, 'Cascadia Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
   /* Surfaces and text (night) */
-  --mn-bg: hsl(228 50% 7%);
-  --mn-bg-elevated: hsl(226 42% 11%);
-  --mn-bg-inset: hsl(229 52% 5%);
-  --mn-surface: hsl(224 36% 15%);
-  --mn-surface-hover: hsl(222 34% 20%);
-  --mn-border: hsl(222 28% 24%);
-  --mn-border-strong: hsl(218 24% 40%);
+  --mn-bg: #0b162c;
+  --mn-bg-elevated: #101e39;
+  --mn-bg-inset: #070e1e;
+  --mn-surface: #142444;
+  --mn-surface-hover: #1d3158;
+  --mn-border: #253b63;
+  --mn-border-strong: #4c6996;
   --mn-text-strong: hsl(0 0% 100%);
-  --mn-text: hsl(220 35% 93%);
-  --mn-text-soft: hsl(220 24% 82%);
-  --mn-text-muted: hsl(220 20% 72%);
+  --mn-text: #edf4ff;
+  --mn-text-soft: #c7d9f2;
+  --mn-text-muted: #9ab4d6;
   --mn-text-faint: hsl(222 16% 50%);
 
   /* Accents: cyan for ShinkiEMU and links, lantern gold for RoukakuEngine */
-  --mn-accent: hsl(189 78% 58%);
-  --mn-accent-strong: hsl(187 85% 76%);
-  --mn-accent-soft: hsl(196 62% 17%);
+  --mn-accent: #38bdf8;
+  --mn-accent-strong: #7dd3fc;
+  --mn-accent-soft: #133a5c;
   --mn-on-accent: hsl(226 60% 9%);
-  --mn-gold: hsl(40 88% 66%);
-  --mn-gold-strong: hsl(42 95% 80%);
+  --mn-gold: #f6b756;
+  --mn-gold-strong: #fde68a;
   --mn-gold-soft: hsl(36 45% 16%);
   --mn-on-gold: hsl(30 60% 10%);
-  --mn-focus: hsl(187 90% 70%);
+  --mn-focus: #38bdf8;
 
   /* Scene */
   --mn-sky-top: hsl(232 62% 4%);
@@ -79,28 +79,28 @@
   color-scheme: light;
 
   /* Surfaces and text (dawn haze) */
-  --mn-bg: hsl(220 40% 98%);
+  --mn-bg: #f4f8ff;
   --mn-bg-elevated: hsl(0 0% 100%);
-  --mn-bg-inset: hsl(218 36% 94%);
-  --mn-surface: hsl(218 34% 94%);
-  --mn-surface-hover: hsl(218 34% 89%);
-  --mn-border: hsl(218 24% 84%);
+  --mn-bg-inset: #e6effd;
+  --mn-surface: #eef4ff;
+  --mn-surface-hover: #dce8fa;
+  --mn-border: #cbdcf4;
   --mn-border-strong: hsl(218 16% 60%);
-  --mn-text-strong: hsl(226 50% 8%);
-  --mn-text: hsl(224 40% 14%);
-  --mn-text-soft: hsl(224 28% 24%);
-  --mn-text-muted: hsl(222 18% 34%);
+  --mn-text-strong: #0f244d;
+  --mn-text: #0f244d;
+  --mn-text-soft: #28416e;
+  --mn-text-muted: #465d82;
   --mn-text-faint: hsl(220 12% 52%);
 
-  --mn-accent: hsl(196 88% 29%);
-  --mn-accent-strong: hsl(200 90% 21%);
-  --mn-accent-soft: hsl(192 70% 92%);
+  --mn-accent: #0284c7;
+  --mn-accent-strong: #0369a1;
+  --mn-accent-soft: #e0f2fe;
   --mn-on-accent: hsl(0 0% 100%);
-  --mn-gold: hsl(32 85% 32%);
-  --mn-gold-strong: hsl(28 90% 24%);
-  --mn-gold-soft: hsl(40 85% 92%);
+  --mn-gold: #d97706;
+  --mn-gold-strong: #b45309;
+  --mn-gold-soft: #fef3c7;
   --mn-on-gold: hsl(0 0% 100%);
-  --mn-focus: hsl(200 95% 34%);
+  --mn-focus: #0284c7;
 
   --mn-sky-top: hsl(214 50% 84%);
   --mn-sky-mid: hsl(226 46% 91%);
