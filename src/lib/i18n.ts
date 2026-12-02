@@ -46,6 +46,7 @@ const zh = {
     shinkiemuDocs: 'ShinkiEMU 文档',
     roukakuDocs: 'RoukakuEngine 文档',
     menu: '菜单',
+    download: '下载',
     github: 'GitHub 上的 Project-Shinkirou',
     /** Name of this locale, written in this locale; listed in the language switcher. */
     languageName: '简体中文',
@@ -74,6 +75,14 @@ const zh = {
       'Project-Shinkirou 包含两个开源项目：ShinkiEMU 帮你跨平台管理并原生运行经典视觉小说，RoukakuEngine 用于创作新的 2D 与视觉小说作品。',
     downloadTitle: '下载 ShinkiEMU',
     downloadLead: '获取各平台最新版 Manager 安装包，完整校验值与平台详情见 ShinkiEMU 页面。',
+    quickStart: '快速上手',
+    ecosystemTitle: '同系列开源引擎',
+    stats: {
+      engines: (n: number) => `${n} 个引擎家族`,
+      platforms: (n: number) => `${n} 大平台`,
+      releases: (total: string) => `覆盖 ${total}+ VNDB 发行版`,
+      freeOpen: '免费开源',
+    },
     productsTitle: '两个项目',
     shinkiemu: {
       kicker: '运行经典作品',
@@ -104,6 +113,8 @@ const zh = {
     downloadLead: '选择你的操作系统，获取最新版 ShinkiEMU Manager。每张卡片均附带 SHA-256 校验值与构建状态。',
     shotsTitle: '界面一览',
     shotsLead: '支持深浅双主题与中英日三语切换，在一个清爽的界面里管理游戏库、引擎核心与补丁。',
+    closePreview: '关闭预览',
+    enlargeShot: '点击查看大图',
     shots: [
       {
         id: 'library',
@@ -608,6 +619,7 @@ const en: Strings = {
     language: 'Language',
     languageLabel: (name: string) => `Language: ${name}`,
     menu: 'Menu',
+    download: 'Download',
     github: 'Project-Shinkirou on GitHub',
   },
   theme: {
@@ -632,6 +644,14 @@ const en: Strings = {
       'Project-Shinkirou builds two open-source projects: ShinkiEMU organizes and natively runs classic visual novels across platforms, and RoukakuEngine powers new 2D and visual novel creation.',
     downloadTitle: 'Download ShinkiEMU',
     downloadLead: 'Get the latest Manager installer for your platform. Checksums and platform details live on the ShinkiEMU page.',
+    quickStart: 'Quick start',
+    ecosystemTitle: 'Authoring engine in the same ecosystem',
+    stats: {
+      engines: (n: number) => `${n} engine ${n === 1 ? 'family' : 'families'}`,
+      platforms: (n: number) => `${n} ${n === 1 ? 'platform' : 'platforms'}`,
+      releases: (total: string) => `${total}+ VNDB releases`,
+      freeOpen: 'Free & open source',
+    },
     productsTitle: 'Two projects',
     shinkiemu: {
       kicker: 'Play classic works',
@@ -663,6 +683,8 @@ const en: Strings = {
     shotsTitle: 'A look at the Manager',
     shotsLead:
       'Light and dark themes in three languages—manage your library, engine cores, and community patches in one clean interface.',
+    closePreview: 'Close preview',
+    enlargeShot: 'View full size',
     shots: [
       {
         id: 'library',
@@ -1175,6 +1197,7 @@ const ja: Strings = {
     language: '言語',
     languageLabel: (name: string) => `言語：${name}`,
     menu: 'メニュー',
+    download: 'ダウンロード',
     github: 'GitHub の Project-Shinkirou',
   },
   theme: {
@@ -1199,6 +1222,14 @@ const ja: Strings = {
       'Project-Shinkirou は 2 つのオープンソースプロジェクトを開発しています。ShinkiEMU は既存のビジュアルノベルを各プラットフォームでネイティブに管理・実行し、RoukakuEngine は新しい 2D・ビジュアルノベル制作を支えます。',
     downloadTitle: 'ShinkiEMU をダウンロード',
     downloadLead: 'お使いのプラットフォーム向けの最新 Manager パッケージを取得できます。チェックサムと詳細は ShinkiEMU ページをご覧ください。',
+    quickStart: '3 ステップガイド',
+    ecosystemTitle: '同プロジェクトの制作エンジン',
+    stats: {
+      engines: (n: number) => `${n} エンジン系統`,
+      platforms: (n: number) => `${n} プラットフォーム`,
+      releases: (total: string) => `VNDB ${total}+ 作品対応`,
+      freeOpen: '無料・オープンソース',
+    },
     productsTitle: '2 つのプロジェクト',
     shinkiemu: {
       kicker: '名作を遊ぶ',
@@ -1231,6 +1262,8 @@ const ja: Strings = {
     shotsTitle: '画面の紹介',
     shotsLead:
       'ライト／ダークテーマと 3 言語に対応。ライブラリ、エンジンコア、パッチをひとつのすっきりした画面で管理できます。',
+    closePreview: 'プレビューを閉じる',
+    enlargeShot: 'クリックで拡大',
     shots: [
       {
         id: 'library',

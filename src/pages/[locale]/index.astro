@@ -2,12 +2,14 @@
 import DownloadButton from '../../components/DownloadButton.astro';
 import DownloadCards from '../../components/DownloadCards.astro';
 import EngineGrid from '../../components/EngineGrid.astro';
+import HeroShowcase from '../../components/HeroShowcase.astro';
+import ManagerShots from '../../components/ManagerShots.astro';
 import PageHero from '../../components/PageHero.astro';
 import ResourceLinks from '../../components/ResourceLinks.astro';
 import ShinkiFacts from '../../components/ShinkiFacts.astro';
 import ProductLayout from '../../layouts/ProductLayout.astro';
-import { LOCALES, STRINGS, type Locale } from '../../lib/i18n.ts';
-import { engineFamilies } from '../../lib/platforms.ts';
+import { LANG, LOCALES, STRINGS, type Locale } from '../../lib/i18n.ts';
+import { engineFamilies, managerPlatforms } from '../../lib/platforms.ts';
 import { site } from '../../lib/site.ts';
 
 export function getStaticPaths() {
@@ -17,37 +19,78 @@ export function getStaticPaths() {
 const locale = Astro.params.locale as Locale;
 const strings = STRINGS[locale];
 const t = strings.home;
+const shinki = strings.shinkiemu;
 const base = `/${locale}`;
 const families = engineFamilies(site.matrix, site.targets).length;
+const platforms = managerPlatforms(site.targets).available.length;
+const number = new Intl.NumberFormat(LANG[locale]);
+const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1000);
 ---
 
 <ProductLayout locale={locale} title={t.title} description={t.description} current="home">
-  <PageHero size="home" eyebrow={t.eyebrow} title="Project-Shinkirou" pitch={t.tagline} lead={t.intro}>
+  <PageHero size="home" eyebrow={t.eyebrow} title="ShinkiEMU" pitch={t.tagline} lead={shinki.lead}>
     <DownloadButton locale={locale} href="#download" />
-    <a class="button button-secondary" href={`${base}/shinkiemu/#download`}>{strings.download.allPlatforms}</a>
-    <a class="button button-ghost" href={`${base}/roukaku/`}>RoukakuEngine</a>
+    <a class="button button-secondary" href="#quick-start">{t.quickStart}</a>
+    <a class="button button-ghost" href={`${base}/shinkiemu/compatibility/`}>{shinki.compatibility}</a>
+
+    <ul class="hero-stats" slot="meta">
+      {
+        site.manager_release && (
+          <li>
+            <strong>{site.manager_release.version}</strong>
+          </li>
+        )
+      }
+      <li>{t.stats.engines(families)}</li>
+      <li>{t.stats.releases(roundedReleases)}</li>
+      <li>{t.stats.platforms(platforms)}</li>
+      <li>{t.stats.freeOpen}</li>
+    </ul>
+
+    <HeroShowcase locale={locale} slot="media" />
   </PageHero>
 
-  <section class="section container" aria-labelledby="products-title">
-    <h2 id="products-title" class="sr-only">{t.productsTitle}</h2>
-    <div class="grid grid-2">
-      <article class="card product-card tone-cyan" aria-labelledby="product-shinkiemu">
-        <p class="product-kicker">{t.shinkiemu.kicker}</p>
-        <h3 id="product-shinkiemu">ShinkiEMU</h3>
-        <p class="product-body">{t.shinkiemu.body}</p>
-        <div class="actions">
-          <a class="button button-primary" href={`${base}/shinkiemu/`}>{t.shinkiemu.cta}</a>
-        </div>
-      </article>
-      <article class="card product-card tone-gold" aria-labelledby="product-roukaku">
-        <p class="product-kicker">{t.roukaku.kicker}</p>
-        <h3 id="product-roukaku">RoukakuEngine</h3>
-        <p class="product-body">{t.roukaku.body}</p>
-        <div class="actions">
-          <a class="button button-gold" href={`${base}/roukaku/`}>{t.roukaku.cta}</a>
-        </div>
-      </article>
+  <section class="section container" id="download" aria-labelledby="download-title" tabindex="-1">
+    <div class="section-head">
+      <h2 id="download-title">{t.downloadTitle}</h2>
+      <p>{t.downloadLead}</p>
     </div>
+    <DownloadCards locale={locale} compact />
+    <p class="section-foot">
+      <a class="button button-secondary" href={`${base}/shinkiemu/#download`}>{strings.download.details}</a>
+    </p>
+  </section>
+
+  <section class="section container" id="quick-start" aria-labelledby="steps-title" tabindex="-1">
+    <div class="section-head">
+      <h2 id="steps-title">{shinki.stepsTitle}</h2>
+    </div>
+    <ol class="grid grid-3 step-list">
+      {
+        shinki.steps.map((step, i) => (
+          <li class="card feature-card">
+            <h3>
+              <span class="feature-index" aria-hidden="true">
+                {i + 1}
+              </span>
+              {step.title}
+            </h3>
+            <p>{step.body}</p>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="section-foot">
+      <a class="button button-secondary" href={`${base}/shinkiemu/docs/user-guide/`}>{shinki.guide}</a>
+    </p>
+  </section>
+
+  <section class="section container" aria-labelledby="shots-title">
+    <div class="section-head">
+      <h2 id="shots-title">{shinki.shotsTitle}</h2>
+      <p>{shinki.shotsLead}</p>
+    </div>
+    <ManagerShots locale={locale} />
   </section>
 
   <section class="section container" aria-labelledby="facts-title">
@@ -69,15 +112,17 @@ const families = engineFamilies(site.matrix, site.targets).length;
     </p>
   </section>
 
-  <section class="section container" id="download" aria-labelledby="download-title" tabindex="-1">
-    <div class="section-head">
-      <h2 id="download-title">{t.downloadTitle}</h2>
-      <p>{t.downloadLead}</p>
-    </div>
-    <DownloadCards locale={locale} compact />
-    <p class="section-foot">
-      <a class="button button-secondary" href={`${base}/shinkiemu/#download`}>{strings.download.details}</a>
-    </p>
+  <section class="section container" aria-labelledby="ecosystem-title">
+    <article class="card product-card ecosystem-banner tone-gold" aria-labelledby="ecosystem-title">
+      <div class="ecosystem-copy">
+        <p class="product-kicker">{t.ecosystemTitle}</p>
+        <h2 id="ecosystem-title">RoukakuEngine</h2>
+        <p class="product-body">{t.roukaku.body}</p>
+      </div>
+      <div class="actions">
+        <a class="button button-gold" href={`${base}/roukaku/`}>{t.roukaku.cta}</a>
+      </div>
+    </article>
   </section>
 
   <section class="section container" aria-labelledby="resources-title">

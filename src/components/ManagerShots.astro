@@ -1,9 +1,8 @@
 ---
-// Screenshots of the real Manager UI (Slint ManagerWindow, software renderer,
-// self-authored demo data), in the page's language. Each shot ships a dark and
-// a light picture; CSS shows the one matching the portal theme, and lazy
-// loading skips the hidden one. Files: public/shots/<theme>/<id>-<lang>-{800,1600}.webp
-// with an 800px PNG fallback, all 16:10.
+// Screenshots of the real Manager UI (Slint ManagerWindow, software renderer),
+// in the page's language. Clicking any screenshot (including HeroShowcase) opens
+// a native <dialog closedby="any"> lightbox; without JS, links still open the
+// full-size WebP directly. Below-the-fold images use loading="lazy" only.
 import { LANG, STRINGS, type Locale } from '../lib/i18n.ts';
 
 interface Props {
@@ -23,7 +22,17 @@ const file = (theme: string, id: string, size: string, ext: string) => `/shots/$
       <li class="card shot-card">
         <figure>
           {themes.map((theme) => (
-            <a class:list={['shot-link', `shot-${theme}`]} href={file(theme, shot.id, '1600', 'webp')}>
+            <a
+              class:list={['shot-link', `shot-${theme}`]}
+              href={file(theme, shot.id, '1600', 'webp')}
+              data-lightbox-trigger
+              data-lightbox-title={shot.title}
+              data-lightbox-caption={shot.caption}
+              data-lightbox-dark={file('dark', shot.id, '1600', 'webp')}
+              data-lightbox-light={file('light', shot.id, '1600', 'webp')}
+              data-lightbox-alt={shot.alt}
+              aria-label={`${shot.title} · ${t.enlargeShot}`}
+            >
               <picture>
                 <source
                   type="image/webp"
@@ -43,3 +52,56 @@ const file = (theme: string, id: string, size: string, ext: string) => `/shots/$
     ))
   }
 </ul>
+
+<dialog class="shot-lightbox" data-shot-lightbox {...({ closedby: 'any' } as Record<string, string>)} aria-labelledby="shot-lightbox-title">
+  <div class="shot-lightbox-frame">
+    <form method="dialog" class="shot-lightbox-head">
+      <div>
+        <h3 id="shot-lightbox-title" data-lightbox-heading></h3>
+        <p data-lightbox-desc></p>
+      </div>
+      <button type="submit" class="button button-secondary shot-lightbox-close">{t.closePreview}</button>
+    </form>
+    <img data-lightbox-img width="1600" height="1000" alt="" />
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-shot-lightbox]');
+  if (dialog) {
+    const heading = dialog.querySelector<HTMLElement>('[data-lightbox-heading]');
+    const desc = dialog.querySelector<HTMLElement>('[data-lightbox-desc]');
+    const img = dialog.querySelector<HTMLImageElement>('[data-lightbox-img]');
+
+    const currentThemeSrc = (trigger: HTMLElement) =>
+      document.documentElement.dataset.theme === 'light' ? trigger.dataset.lightboxLight : trigger.dataset.lightboxDark;
+
+    for (const trigger of document.querySelectorAll<HTMLAnchorElement>('[data-lightbox-trigger]')) {
+      trigger.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        const src = currentThemeSrc(trigger) ?? trigger.href;
+        if (!src || !img) return;
+        event.preventDefault();
+        img.src = src;
+        img.alt = trigger.dataset.lightboxAlt ?? '';
+        if (heading) heading.textContent = trigger.dataset.lightboxTitle ?? '';
+        if (desc) desc.textContent = trigger.dataset.lightboxCaption ?? '';
+        dialog.showModal();
+      });
+    }
+
+    // Fallback for browsers without native <dialog closedby="any"> support (e.g. Safari).
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      dialog.addEventListener('click', (event) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const inside =
+          rect.top <= event.clientY &&
+          event.clientY <= rect.top + rect.height &&
+          rect.left <= event.clientX &&
+          event.clientX <= rect.left + rect.width;
+        if (!inside) dialog.close();
+      });
+    }
+  }
+</script>
