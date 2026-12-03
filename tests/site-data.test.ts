@@ -521,6 +521,44 @@ test('compatibility v4 caps emulator versions at 64 and v5 allows 88', () => {
   );
 });
 
+test('compatibility records key by (vn_id, release_id) pair for bundled releases', () => {
+  const entry = (vn_id: string) => ({
+    vn_id,
+    release_id: 'r126102',
+    emulator: 'cmvs-rs',
+    status: 'completable',
+    notes: null,
+    emulator_version: '0.1.0',
+    manager_version: '0.1.0-beta.12',
+    platform: 'windows',
+    architecture: 'x86_64',
+    variant: 'desktop',
+    issue: null,
+    updated_at_unix_ms: 1,
+  });
+  const parsed = parseCompatibility(
+    {
+      schema: COMPATIBILITY_V5_SCHEMA,
+      generated_at_unix_ms: 0,
+      entries: [entry('v10957'), entry('v13108')],
+    },
+    new Set(['cmvs-rs']),
+  );
+  assert.equal(parsed.length, 2);
+  assert.throws(
+    () =>
+      parseCompatibility(
+        {
+          schema: COMPATIBILITY_V5_SCHEMA,
+          generated_at_unix_ms: 0,
+          entries: [entry('v10957'), entry('v10957')],
+        },
+        new Set(['cmvs-rs']),
+      ),
+    /duplicate record key v10957\/r126102\/cmvs-rs\/windows\/x86_64\/desktop/,
+  );
+});
+
 test('external core slugs stay inside the 32-byte release tag budget', () => {
   const pluginId = 'a'.repeat(33);
   assert.throws(

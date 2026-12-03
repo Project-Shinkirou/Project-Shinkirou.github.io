@@ -677,7 +677,14 @@ export function parseCompatibility(value: Json, cores: ReadonlySet<string>): Com
       issue: entry.issue === undefined || entry.issue === null ? null : integer(entry.issue, `${where}.issue`, 1),
       updated_at_unix_ms: integer(entry.updated_at_unix_ms, `${where}.updated_at_unix_ms`, 0),
     };
-    const key = [parsed.release_id, parsed.emulator, parsed.platform, parsed.architecture, parsed.variant].join('/');
+    const key = [
+      parsed.vn_id,
+      parsed.release_id,
+      parsed.emulator,
+      parsed.platform,
+      parsed.architecture,
+      parsed.variant,
+    ].join('/');
     if (keys.has(key)) throw new DataError(where, `duplicate record key ${key}`);
     keys.add(key);
     return parsed;
