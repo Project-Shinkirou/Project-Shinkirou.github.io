@@ -226,14 +226,19 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, metadata: &Path, out: &Path) ->
                 &fs::read(data.join(name)).with_context(|| format!("reading {name}"))?,
             )?)
         };
-        // patches-v2.json is additive; older snapshots only have patches.json.
+        // compatibility-v5.json and patches-v2.json are additive; older snapshots only have v4/v1.
+        let compatibility_file = if data.join("compatibility-v5.json").is_file() {
+            "compatibility-v5.json"
+        } else {
+            "compatibility.json"
+        };
         let patches_v2 = data
             .join("patches-v2.json")
             .is_file()
             .then(|| read("patches-v2.json"))
             .transpose()?;
         let (vn_ids, release_ids) = crate::external::referenced_ids(
-            &read("compatibility.json")?,
+            &read(compatibility_file)?,
             &read("patches.json")?,
             patches_v2.as_ref(),
         )?;
