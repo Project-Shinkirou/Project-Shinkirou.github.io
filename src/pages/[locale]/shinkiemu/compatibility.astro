@@ -3,7 +3,7 @@ import ProductLayout from '../../../layouts/ProductLayout.astro';
 import VndbTitle from '../../../components/VndbTitle.astro';
 import { formatPercent, formatUtc, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
 import { ARCHITECTURES, PLATFORMS, STATUSES, VARIANTS } from '../../../lib/site-data.ts';
-import { ISSUES_URL, site } from '../../../lib/site.ts';
+import { COMPAT_ISSUE_URL, METADATA_ISSUES_URL, site } from '../../../lib/site.ts';
 
 export function getStaticPaths() {
   return LOCALES.map((locale) => ({ params: { locale } }));
@@ -45,7 +45,7 @@ const filters = [
   { name: 'arch', label: t.architecture, options: ARCHITECTURES.map((value) => ({ value, label: strings.architecture[value] })) },
   { name: 'variant', label: t.variant, options: VARIANTS.map((value) => ({ value, label: strings.variant[value] })) },
 ];
-const submitUrl = `${ISSUES_URL}/new/choose`;
+const submitUrl = COMPAT_ISSUE_URL;
 ---
 
 <ProductLayout locale={locale} title={t.title} description={t.description} current="compatibility">
@@ -240,7 +240,7 @@ const submitUrl = `${ISSUES_URL}/new/choose`;
                           {entry.issue === null ? (
                             <span class="muted">{t.noIssue}</span>
                           ) : (
-                            <a href={`${ISSUES_URL}/${entry.issue}`}>#{entry.issue}</a>
+                            <a href={`${METADATA_ISSUES_URL}/${entry.issue}`}>#{entry.issue}</a>
                           )}
                           <span class="cell-sub">
                             {t.columns.updated}{' '}

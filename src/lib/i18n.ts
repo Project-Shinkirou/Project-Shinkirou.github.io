@@ -608,7 +608,7 @@ const zh = {
       },
       {
         q: '遇到 Bug 或想贡献兼容性报告去哪里？',
-        a: '欢迎通过 ShinkiEMU 仓库的 GitHub issue 表单提交问题、兼容性实测或 Luau 补丁。如果是上游引擎本身的兼容性问题，也可以直接反馈给对应核心页列出的上游项目。',
+        a: '欢迎在 ShinkiEMU 仓库提交程序缺陷或功能建议，在 shinki-metadata 仓库提交兼容性实测或 Luau 补丁。如果是上游引擎本身的兼容性问题，也可以直接反馈给对应核心页列出的上游项目。',
         link: { to: 'https://github.com/Project-Shinkirou/ShinkiEMU/issues/new/choose', label: '前往 GitHub 反馈' },
       },
     ] as FaqItem[],
@@ -1222,7 +1222,7 @@ const en: Strings = {
       },
       {
         q: 'Where do I report a bug or submit a compatibility report?',
-        a: 'Use the GitHub issue forms on the ShinkiEMU repository for bugs, compatibility reports and Luau patches. Engine-specific issues can also be shared directly with the upstream projects linked on the Cores page.',
+        a: 'Use the ShinkiEMU repository for bugs and feature requests, and the shinki-metadata repository for compatibility reports and Luau patches. Engine-specific issues can also be shared directly with the upstream projects linked on the Cores page.',
         link: { to: 'https://github.com/Project-Shinkirou/ShinkiEMU/issues/new/choose', label: 'GitHub issue forms' },
       },
     ],
@@ -1834,7 +1834,7 @@ const ja: Strings = {
       },
       {
         q: 'バグ報告や互換性レポートはどこから送れますか？',
-        a: 'ShinkiEMU リポジトリの GitHub issue フォームからバグ報告・互換性レポート・パッチ投稿を行えます。外部エンジン固有の問題はコアページ記載の上流プロジェクトへ直接報告することもできます。',
+        a: 'バグ報告や機能要望は ShinkiEMU リポジトリ、互換性レポートや Luau パッチ投稿は shinki-metadata リポジトリの GitHub issue フォームから行えます。外部エンジン固有の問題はコアページ記載の上流プロジェクトへ直接報告することもできます。',
         link: { to: 'https://github.com/Project-Shinkirou/ShinkiEMU/issues/new/choose', label: 'GitHub issue フォーム' },
       },
     ],

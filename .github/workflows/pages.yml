@@ -23,6 +23,7 @@ jobs:
     outputs:
       roukaku_commit: ${{ steps.compare.outputs.roukaku_commit }}
       shinkiemu_commit: ${{ steps.compare.outputs.shinkiemu_commit }}
+      metadata_commit: ${{ steps.compare.outputs.metadata_commit }}
       changed: ${{ steps.compare.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +42,7 @@ jobs:
             const sources = JSON.parse(fs.readFileSync('.work/sources.json', 'utf8'));
             core.setOutput('roukaku_commit', sources.roukaku_commit);
             core.setOutput('shinkiemu_commit', sources.shinkiemu_commit);
+            core.setOutput('metadata_commit', sources.metadata_commit);
             if (context.eventName !== 'schedule') {
               core.setOutput('changed', 'true');
               return;
@@ -58,6 +60,7 @@ jobs:
               core.setOutput('changed', String(
                 deployed.roukaku_commit !== sources.roukaku_commit ||
                 deployed.shinkiemu_commit !== sources.shinkiemu_commit ||
+                deployed.metadata_commit !== sources.metadata_commit ||
                 (deployed.manager_release_tag ?? null) !== sources.manager_release_tag
               ));
             }
@@ -87,6 +90,15 @@ jobs:
           submodules: true
           lfs: false
           persist-credentials: false
+      - name: Checkout exact shinki-metadata revision
+        uses: actions/checkout@v4
+        with:
+          repository: Project-Shinkirou/shinki-metadata
+          ref: ${{ needs.sources.outputs.metadata_commit }}
+          path: .work/shinki-metadata
+          submodules: false
+          lfs: false
+          persist-credentials: false
       - name: Set up Rust from rust-toolchain.toml
         run: rustup show active-toolchain
       - uses: actions/setup-node@v4
@@ -96,7 +108,7 @@ jobs:
       - name: Prepare exact product snapshot
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: cargo xtask site prepare --roukaku .work/roukaku --shinkiemu .work/shinkiemu --out .work/prepared
+        run: cargo xtask site prepare --roukaku .work/roukaku --shinkiemu .work/shinkiemu --metadata .work/shinki-metadata --out .work/prepared
       - name: Build production portal
         run: cargo xtask site build --prepared .work/prepared
       - name: Test portal data contract

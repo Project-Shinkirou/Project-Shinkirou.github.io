@@ -22,6 +22,7 @@ pub fn http_client() -> Result<Client> {
 struct Sources {
     roukaku_commit: String,
     shinkiemu_commit: String,
+    metadata_commit: String,
     /// Latest published Manager release; part of the deployed record so the
     /// scheduled check redeploys when a release is published.
     manager_release_tag: Option<String>,
@@ -93,6 +94,7 @@ pub fn sources(out: &Path) -> Result<()> {
         &Sources {
             roukaku_commit: resolve("RoukakuEngine")?,
             shinkiemu_commit: resolve("ShinkiEMU")?,
+            metadata_commit: resolve("shinki-metadata")?,
             manager_release_tag: crate::external::latest_manager_release(
                 &client,
                 token.as_deref(),
@@ -147,14 +149,16 @@ fn new_directory(out: &Path) -> Result<PathBuf> {
     Ok(dunce::canonicalize(out)?)
 }
 
-pub fn prepare(roukaku: &Path, shinkiemu: &Path, out: &Path) -> Result<()> {
+pub fn prepare(roukaku: &Path, shinkiemu: &Path, metadata: &Path, out: &Path) -> Result<()> {
     // Claim the destination before starting any subprocess; never touch existing output.
     let out = new_directory(out)?;
     let result = (|| -> Result<()> {
         let roukaku = dunce::canonicalize(roukaku).context("opening RoukakuEngine checkout")?;
         let shinkiemu = dunce::canonicalize(shinkiemu).context("opening ShinkiEMU checkout")?;
+        let metadata = dunce::canonicalize(metadata).context("opening shinki-metadata checkout")?;
         let (roukaku_commit, roukaku_time) = revision(&roukaku)?;
         let (shinkiemu_commit, shinkiemu_time) = revision(&shinkiemu)?;
+        let (metadata_commit, metadata_time) = revision(&metadata)?;
         let prepared = Prepared {
             roukaku_docs_dir: dunce::canonicalize(roukaku.join("docs"))?,
             shinkiemu_docs_dir: dunce::canonicalize(shinkiemu.join("docs"))?,
@@ -163,9 +167,12 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, out: &Path) -> Result<()> {
             prepared.roukaku_docs_dir.is_dir() && prepared.shinkiemu_docs_dir.is_dir(),
             "product docs must be directories"
         );
-        let generated_at = DateTime::<Utc>::from_timestamp(roukaku_time.max(shinkiemu_time), 0)
-            .context("invalid source commit time")?
-            .to_rfc3339_opts(SecondsFormat::Secs, true);
+        let generated_at = DateTime::<Utc>::from_timestamp(
+            roukaku_time.max(shinkiemu_time).max(metadata_time),
+            0,
+        )
+        .context("invalid source commit time")?
+        .to_rfc3339_opts(SecondsFormat::Secs, true);
         let data = out.join("data");
         let metadata_target = std::env::var_os("CARGO_TARGET_DIR")
             .map(|dir| PathBuf::from(dir).join("metadata"))
@@ -173,7 +180,9 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, out: &Path) -> Result<()> {
         run(
             Command::new("cargo")
                 .current_dir(&shinkiemu)
-                .args(["xtask", "metadata", "build", "--out"])
+                .args(["xtask", "metadata", "build", "--root"])
+                .arg(&metadata)
+                .arg("--out")
                 .arg(&data)
                 // The product checkout's xtask alias runs Cargo with --locked.
                 .env("CARGO_TARGET_DIR", metadata_target),
@@ -242,13 +251,16 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, out: &Path) -> Result<()> {
                 commits: Sources {
                     roukaku_commit: roukaku_commit.clone(),
                     shinkiemu_commit: shinkiemu_commit.clone(),
+                    metadata_commit: metadata_commit.clone(),
                     manager_release_tag,
                 },
                 generated_at,
             },
         )?;
         ensure!(
-            revision(&roukaku)?.0 == roukaku_commit && revision(&shinkiemu)?.0 == shinkiemu_commit,
+            revision(&roukaku)?.0 == roukaku_commit
+                && revision(&shinkiemu)?.0 == shinkiemu_commit
+                && revision(&metadata)?.0 == metadata_commit,
             "checkout revisions changed during preparation"
         );
         write_json(&out.join("prepared.json"), &prepared)?;
@@ -346,6 +358,7 @@ mod tests {
             prepare(
                 Path::new("missing-roukaku"),
                 Path::new("missing-shinkiemu"),
+                Path::new("missing-metadata"),
                 &out
             )
             .is_err()
@@ -358,7 +371,15 @@ mod tests {
     fn failed_prepare_removes_only_its_new_output() {
         let temp = tempfile::tempdir().unwrap();
         let out = temp.path().join("new");
-        assert!(prepare(&temp.path().join("missing"), temp.path(), &out).is_err());
+        assert!(
+            prepare(
+                &temp.path().join("missing"),
+                temp.path(),
+                temp.path(),
+                &out
+            )
+            .is_err()
+        );
         assert!(!out.exists());
         assert!(temp.path().exists());
     }

@@ -36,6 +36,8 @@ enum SiteCommand {
         #[arg(long)]
         shinkiemu: PathBuf,
         #[arg(long)]
+        metadata: PathBuf,
+        #[arg(long)]
         out: PathBuf,
     },
     /// Build production inputs, or synthetic fixtures when --prepared is omitted.
@@ -67,8 +69,9 @@ fn main() -> Result<()> {
         SiteCommand::Prepare {
             roukaku,
             shinkiemu,
+            metadata,
             out,
-        } => site::prepare(&roukaku, &shinkiemu, &out),
+        } => site::prepare(&roukaku, &shinkiemu, &metadata, &out),
         SiteCommand::Build { prepared } => site::npm(&root, prepared.as_deref(), None),
         SiteCommand::Dev {
             host,

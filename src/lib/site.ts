@@ -7,6 +7,9 @@ export const site = generated as SiteData;
 
 export const ORG_URL = 'https://github.com/Project-Shinkirou';
 export const ISSUES_URL = 'https://github.com/Project-Shinkirou/ShinkiEMU/issues';
-/** Luau patch submissions: the ShinkiEMU `patch.yml` issue form. */
-export const PATCH_ISSUE_URL = `${ISSUES_URL}/new?template=patch.yml`;
+export const METADATA_ISSUES_URL = 'https://github.com/Project-Shinkirou/shinki-metadata/issues';
+/** Compatibility reports: the shinki-metadata `compatibility.yml` issue form. */
+export const COMPAT_ISSUE_URL = `${METADATA_ISSUES_URL}/new?template=compatibility.yml`;
+/** Luau patch submissions: the shinki-metadata `patch.yml` issue form. */
+export const PATCH_ISSUE_URL = `${METADATA_ISSUES_URL}/new?template=patch.yml`;
 export const RELEASES_URL = 'https://github.com/Project-Shinkirou/ShinkiEMU/releases';

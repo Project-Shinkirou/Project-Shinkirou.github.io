@@ -25,6 +25,7 @@ export const PATCHES_V2_SCHEMA = 'shinki.emu.patches.v2';
 export const RELEASE_DOWNLOAD_PREFIX =
   'https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/';
 export const SHINKIEMU_REPO = 'https://github.com/Project-Shinkirou/ShinkiEMU';
+export const METADATA_REPO = 'https://github.com/Project-Shinkirou/shinki-metadata';
 export const ROUKAKU_REPO = 'https://github.com/Project-Shinkirou/RoukakuEngine';
 
 /**
@@ -305,6 +306,7 @@ export interface BuildInventory {
 export interface SiteSources {
   roukaku_commit: string;
   shinkiemu_commit: string;
+  metadata_commit: string;
   /** Latest published Manager release tag at build time, `null` before the first release. */
   manager_release_tag: string | null;
   generated_at: string;
@@ -1400,7 +1402,13 @@ export function checkCoreCatalogVersions(matrix: readonly MatrixCore[], releases
 
 export function parseSources(value: Json): SiteSources {
   const object = record(value, 'site-sources.json');
-  only(object, 'site-sources.json', ['roukaku_commit', 'shinkiemu_commit', 'manager_release_tag', 'generated_at']);
+  only(object, 'site-sources.json', [
+    'roukaku_commit',
+    'shinkiemu_commit',
+    'metadata_commit',
+    'manager_release_tag',
+    'generated_at',
+  ]);
   const generated_at = text(object.generated_at, 'site-sources.json.generated_at', 1, 64);
   if (Number.isNaN(Date.parse(generated_at))) {
     throw new DataError('site-sources.json.generated_at', 'must be an ISO 8601 timestamp');
@@ -1408,6 +1416,7 @@ export function parseSources(value: Json): SiteSources {
   return {
     roukaku_commit: pattern(object.roukaku_commit, 'site-sources.json.roukaku_commit', COMMIT),
     shinkiemu_commit: pattern(object.shinkiemu_commit, 'site-sources.json.shinkiemu_commit', COMMIT),
+    metadata_commit: pattern(object.metadata_commit, 'site-sources.json.metadata_commit', COMMIT),
     manager_release_tag:
       object.manager_release_tag === null
         ? null
