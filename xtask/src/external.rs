@@ -39,6 +39,30 @@ const VNDB_ENGINES: &[(&str, &[&str])] = &[
     ("Lucifen", &["Lucifen"]),
     ("MAGES.", &["MAGES. Engine"]),
     ("Ren’Py", &["Ren'Py"]),
+    // Multi-engine CrySirror core: count only exact VNDB engine strings not
+    // already covered by a dedicated family above, so no release counts twice.
+    (
+        "CrySirror",
+        &[
+            "QLIE",
+            "AVG32",
+            "RealLive",
+            "NScripter",
+            "ONScripter",
+            "CatSystem2",
+            "Majiro",
+            "AliceSoft System4.X",
+            "System-NNN",
+            "codeX RScript",
+            "N2System",
+            "Malie",
+            "ExHibit",
+            "Cocos2d",
+            "TyranoScript",
+            "Unity",
+            "Flash Player",
+        ],
+    ),
 ];
 
 #[derive(Serialize)]

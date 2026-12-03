@@ -2,7 +2,7 @@
 import ProductLayout from '../../../layouts/ProductLayout.astro';
 import VndbTitle from '../../../components/VndbTitle.astro';
 import { formatBytes, LANG, localizedText, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
-import { corePlatformStates, PLATFORM_ORDER } from '../../../lib/platforms.ts';
+import { coreDisplayNames, corePlatformStates, corePluginOwners, PLATFORM_ORDER } from '../../../lib/platforms.ts';
 import type { Platform } from '../../../lib/site-data.ts';
 import { PATCH_ISSUE_URL, site } from '../../../lib/site.ts';
 
@@ -15,12 +15,13 @@ const lang = LANG[locale];
 const strings = STRINGS[locale];
 const t = strings.patches;
 const base = `/${locale}`;
-const coreName: Record<string, string> = Object.fromEntries(site.matrix.map((core) => [core.plugin_id, core.core]));
+const coreName = coreDisplayNames(site.matrix);
+const coreOwners = corePluginOwners(site.matrix);
 const total = site.patches.length;
 
 // Patch data has no platform field. A patch is usable where one of the cores it
 // lists is available (buildable or embedded in the Manager) in the build matrix.
-const corePlatforms = new Map(
+const packagePlatforms = new Map(
   site.matrix.map((core) => [
     core.plugin_id,
     new Set(
@@ -29,6 +30,9 @@ const corePlatforms = new Map(
         .map((item) => item.platform),
     ),
   ]),
+);
+const corePlatforms = new Map(
+  [...coreOwners.entries()].map(([id, owner]) => [id, packagePlatforms.get(owner.plugin_id) ?? new Set<Platform>()]),
 );
 
 const searchText = (parts: (string | null | undefined)[]) =>
@@ -127,9 +131,13 @@ const filters = [
     name: 'core',
     label: t.core,
     options: site.matrix
-      .map((core) => ({ core, n: countWhere((patch) => patch.emulators.includes(core.plugin_id)) }))
+      .flatMap((core) => [
+        { id: core.plugin_id, label: core.core },
+        ...core.logical_cores.map((logical) => ({ id: logical.id, label: `${core.core} (${logical.family_name})` })),
+      ])
+      .map((item) => ({ ...item, n: countWhere((patch) => patch.emulators.includes(item.id)) }))
       .filter((item) => item.n > 0)
-      .map((item) => ({ value: item.core.plugin_id, work: undefined, label: withCount(item.core.core, item.n) })),
+      .map((item) => ({ value: item.id, work: undefined, label: withCount(item.label, item.n) })),
   },
   {
     name: 'platform',

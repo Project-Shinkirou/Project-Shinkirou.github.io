@@ -21,6 +21,7 @@ import {
   RELEASE_DOWNLOAD_PREFIX,
   VNDB_COVERAGE_SCHEMA,
   VNDB_TITLES_SCHEMA,
+  allCorePluginIds,
   checkCoreCatalogVersions,
   coreReleaseLabel,
   latestCoreRelease,
@@ -249,6 +250,28 @@ test('an empty blocked string leaves the target unaffected', () => {
   const emptyBlocked = { ...targets, targets: targets.targets.map((target) => ({ ...target, blocked: '' })) };
   const [rfvp] = parseBuildInventory(emptyBlocked, cores(), versions()).cores;
   assert.equal(rfvp.targets[1].status, 'static');
+});
+
+test('multi-engine cores expose logical core IDs and reject duplicates', () => {
+  const inventory = cores();
+  inventory.cores[0].logical_cores = [
+    { id: 'rfvp-sub1', family_id: 'sub1', family_name: 'Sub1' },
+    { id: 'rfvp-sub2', family_id: 'sub2', family_name: 'Sub2' },
+  ];
+  const parsed = parseBuildInventory(targets, inventory, versions());
+  assert.deepEqual(
+    parsed.cores[0].logical_cores.map((entry) => entry.id),
+    ['rfvp-sub1', 'rfvp-sub2'],
+  );
+  const plugins = allCorePluginIds(parsed.cores);
+  assert.ok(plugins.has('rfvp'));
+  assert.ok(plugins.has('rfvp-sub1'));
+  assert.ok(plugins.has('rfvp-sub2'));
+
+  inventory.cores[0].logical_cores = [
+    { id: 'rfvp', family_id: 'sub1', family_name: 'Sub1' },
+  ];
+  assert.throws(() => parseBuildInventory(targets, inventory, versions()), /duplicate core "rfvp"/);
 });
 
 const UPSTREAM_COMMIT = '1'.repeat(40);

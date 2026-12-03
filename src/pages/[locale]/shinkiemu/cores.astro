@@ -20,6 +20,7 @@ const platformOf = new Map(site.targets.map((target) => [target.triple, target.p
 
 const cores = site.matrix.map((core) => {
   const releases = sortCoreReleases(site.cores.filter((release) => release.plugin_id === core.plugin_id));
+  const pluginIds = new Set([core.plugin_id, ...core.logical_cores.map((logical) => logical.id)]);
   return {
     ...core,
     anchor: coreAnchor(core.plugin_id),
@@ -36,8 +37,16 @@ const cores = site.matrix.map((core) => {
     siblings: site.matrix.filter((other) => other.family === core.family && other.plugin_id !== core.plugin_id),
     releases,
     latestVersion: latestCoreRelease(releases)?.version ?? null,
-    reports: site.compatibility.filter((entry) => entry.emulator === core.plugin_id).length,
-    search: [core.core, core.family, core.plugin_id, core.license].join(' ').toLowerCase(),
+    reports: site.compatibility.filter((entry) => pluginIds.has(entry.emulator)).length,
+    search: [
+      core.core,
+      core.family,
+      core.plugin_id,
+      core.license,
+      ...core.logical_cores.flatMap((logical) => [logical.id, logical.family_name]),
+    ]
+      .join(' ')
+      .toLowerCase(),
   };
 });
 const families = [...new Set(cores.map((core) => core.family))];

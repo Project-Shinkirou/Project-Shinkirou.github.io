@@ -17,6 +17,28 @@ export function coreAnchor(pluginId: string): string {
   return `core-${pluginId.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 }
 
+/** Display names for every top-level core and logical engine plugin ID. */
+export function coreDisplayNames(matrix: readonly MatrixCore[]): Record<string, string> {
+  const names: Record<string, string> = {};
+  for (const core of matrix) {
+    names[core.plugin_id] = core.core;
+    for (const logical of core.logical_cores) {
+      names[logical.id] = `${core.core} (${logical.family_name})`;
+    }
+  }
+  return names;
+}
+
+/** Maps every top-level core and logical engine plugin ID to its owning MatrixCore package. */
+export function corePluginOwners(matrix: readonly MatrixCore[]): Map<string, MatrixCore> {
+  const owners = new Map<string, MatrixCore>();
+  for (const core of matrix) {
+    owners.set(core.plugin_id, core);
+    for (const logical of core.logical_cores) owners.set(logical.id, core);
+  }
+  return owners;
+}
+
 /**
  * One core per platform: buildable when any of its targets there is buildable,
  * otherwise static when any target bundles it in the Manager. Both are green.

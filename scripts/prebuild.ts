@@ -31,6 +31,7 @@ import {
   DataError,
   ROUKAKU_REPO,
   SHINKIEMU_REPO,
+  allCorePluginIds,
   checkCoreCatalogVersions,
   isSafeRelativePath,
   parseCompatibility,
@@ -145,7 +146,8 @@ function loadData(dataDir: string): LoadedSnapshot {
     parseTomlFile(readInside(dataDir, 'build-cores.toml'), 'build-cores.toml'),
     json('core-versions.json'),
   );
-  const known = new Set(inventory.cores.map((core) => core.plugin_id));
+  const knownPackages = new Set(inventory.cores.map((core) => core.plugin_id));
+  const knownPlugins = allCorePluginIds(inventory.cores);
   const sources = parseSources(json('site-sources.json'));
   // New consumers read the newest indexed core catalog: v3 adds releases from
   // each core's designated owner repository; v2 and v1 stay published,
@@ -153,17 +155,17 @@ function loadData(dataDir: string): LoadedSnapshot {
   // indexed. An indexed file that fails validation fails the build.
   const coreCatalog = CORE_CATALOG_FILES.find((name) => files.has(name));
   if (coreCatalog === undefined) throw new DataError('index.json', 'no core catalog is indexed');
-  const cores = parseCores(json(coreCatalog), known, coreCatalog);
+  const cores = parseCores(json(coreCatalog), knownPackages, coreCatalog);
   checkCoreCatalogVersions(inventory.cores, cores);
   const compatibility = parseCompatibility(
     json(files.has('compatibility-v5.json') ? 'compatibility-v5.json' : 'compatibility.json'),
-    known,
+    knownPlugins,
   );
   // Legacy patches.json stays published and validated for older Managers; the
   // page lists the additive v2 catalog, or the v1 entries until a snapshot has one.
-  const legacyPatches = parsePatches(json('patches.json'), known);
+  const legacyPatches = parsePatches(json('patches.json'), knownPlugins);
   const patches = files.has('patches-v2.json')
-    ? parsePatchesV2(json('patches-v2.json'), known)
+    ? parsePatchesV2(json('patches-v2.json'), knownPlugins)
     : legacyPatches.map(legacyPatchView);
   // Fetched by `xtask site prepare`; not part of the indexed metadata snapshot.
   const titles = parseVndbTitles(

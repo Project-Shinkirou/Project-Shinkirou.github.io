@@ -2,6 +2,7 @@
 import ProductLayout from '../../../layouts/ProductLayout.astro';
 import VndbTitle from '../../../components/VndbTitle.astro';
 import { formatCount, formatCoveragePercent, formatPercent, formatUtc, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
+import { coreDisplayNames, corePluginOwners } from '../../../lib/platforms.ts';
 import { ARCHITECTURES, PLATFORMS, STATUSES, VARIANTS } from '../../../lib/site-data.ts';
 import { COMPAT_ISSUE_URL, METADATA_ISSUES_URL, site } from '../../../lib/site.ts';
 
@@ -15,7 +16,8 @@ const locale = Astro.params.locale as Locale;
 const strings = STRINGS[locale];
 const t = strings.compatibility;
 const base = `/${locale}`;
-const coreName: Record<string, string> = Object.fromEntries(site.matrix.map((core) => [core.plugin_id, core.core]));
+const coreName = coreDisplayNames(site.matrix);
+const coreOwners = corePluginOwners(site.matrix);
 
 const STATUS_RANK: Record<Status, number> = {
   perfect: 0,
@@ -75,8 +77,16 @@ const formatCoreVersion = (version: string) => {
   return match ? `${match[1]} · ${match[2].slice(0, 7)}` : version;
 };
 
+const usedEmulators = new Set(entries.map((entry) => entry.emulator));
+const coreOptions = site.matrix.flatMap((core) => [
+  { value: core.plugin_id, label: core.core },
+  ...core.logical_cores
+    .filter((logical) => usedEmulators.has(logical.id))
+    .map((logical) => ({ value: logical.id, label: `${core.core} (${logical.family_name})` })),
+]);
+
 const filters = [
-  { name: 'core', label: t.core, options: site.matrix.map((core) => ({ value: core.plugin_id, label: core.core })) },
+  { name: 'core', label: t.core, options: coreOptions },
   { name: 'platform', label: t.platform, options: PLATFORMS.map((value) => ({ value, label: strings.platform[value] })) },
   { name: 'arch', label: t.architecture, options: ARCHITECTURES.map((value) => ({ value, label: strings.architecture[value] })) },
   { name: 'variant', label: t.variant, options: VARIANTS.map((value) => ({ value, label: strings.variant[value] })) },
@@ -367,6 +377,8 @@ const submitUrl = COMPAT_ISSUE_URL;
                     const work = site.titles.vn[entry.vn_id];
                     const release = site.titles.release[entry.release_id];
                     const displayCore = coreName[entry.emulator] ?? entry.emulator;
+                    const ownerId = coreOwners.get(entry.emulator)?.plugin_id ?? entry.emulator;
+                    const coreTokens = ownerId === entry.emulator ? entry.emulator : `${ownerId} ${entry.emulator}`;
                     const haystack = [
                       entry.vn_id,
                       entry.release_id,
@@ -375,6 +387,7 @@ const submitUrl = COMPAT_ISSUE_URL;
                       release.title,
                       release.alttitle,
                       displayCore,
+                      ownerId,
                       entry.emulator,
                       entry.notes,
                     ]
@@ -385,7 +398,7 @@ const submitUrl = COMPAT_ISSUE_URL;
                       <tr
                         data-search={haystack}
                         data-letter={initialOf(entry.vn_id)}
-                        data-core={entry.emulator}
+                        data-core={coreTokens}
                         data-platform={entry.platform}
                         data-arch={entry.architecture}
                         data-variant={entry.variant}
@@ -639,7 +652,9 @@ const submitUrl = COMPAT_ISSUE_URL;
             (query === '' || (row.dataset.search ?? '').includes(query)) &&
             (status === '' || row.dataset.status === status) &&
             (letter === '' || row.dataset.letter === letter) &&
-            SELECTS.every((name) => selects[name].value === '' || row.dataset[name] === selects[name].value);
+            SELECTS.every(
+              (name) => selects[name].value === '' || (row.dataset[name] ?? '').split(' ').includes(selects[name].value),
+            );
           row.hidden = !visible;
           if (visible) shown += 1;
         }

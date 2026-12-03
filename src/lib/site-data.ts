@@ -42,6 +42,7 @@ const DESIGNATED_CORE_REPOS: Readonly<Record<string, string>> = {
   'whitealbum2-Android': 'shinki-leaf',
   'art3m1s-core': 'art3m1s-core',
   'cmvs-rs': 'cmvs-rs',
+  CrySirror: 'CrySirror',
   'ethornell-rs': 'ethornell-rs',
   impacto: 'impacto',
   'kirikiroid2-web': 'kirikiroid2-web',
@@ -256,12 +257,21 @@ export interface CoreReleaseRef {
   tag: string;
 }
 
+/** A logical engine exposed by a multi-engine core package (e.g. CrySirror). */
+export interface LogicalCore {
+  id: string;
+  family_id: string;
+  family_name: string;
+}
+
 /** One core of ShinkiEMU `build/cores.toml`, with targets in `build/targets.toml` order. */
 export interface MatrixCore {
   core: string;
   plugin_id: string;
   family: string;
   license: string;
+  /** Logical engine descriptors exposed by a multi-engine package; empty for single-engine cores. */
+  logical_cores: LogicalCore[];
   /**
    * Readable label of the current third-party adapter snapshot (upstream ref,
    * upstream and adapter short commits), or the SemVer of a first-party core's
@@ -1274,12 +1284,26 @@ export function parseBuildInventory(targetsValue: Json, coresValue: Json, versio
   const coreList = array(coresFile.cores, 'build-cores.toml.cores');
   if (coreList.length === 0) throw new DataError('build-cores.toml.cores', 'core inventory is empty');
   const ids = new Set<string>();
+  const logicalIds = new Set<string>();
   const cores = coreList.map((raw, i): MatrixCore => {
     const where = `build-cores.toml.cores[${i}]`;
     const core = record(raw, where);
     const plugin_id = pattern(core.id, `${where}.id`, PLUGIN_ID);
-    if (ids.has(plugin_id)) throw new DataError(`${where}.id`, `duplicate core "${plugin_id}"`);
+    if (ids.has(plugin_id) || logicalIds.has(plugin_id)) throw new DataError(`${where}.id`, `duplicate core "${plugin_id}"`);
     ids.add(plugin_id);
+    const logical_cores: LogicalCore[] = array(core.logical_cores ?? [], `${where}.logical_cores`).map((rawLogical, j) => {
+      const lw = `${where}.logical_cores[${j}]`;
+      const logical = record(rawLogical, lw);
+      only(logical, lw, ['id', 'family_id', 'family_name']);
+      const id = pattern(logical.id, `${lw}.id`, PLUGIN_ID);
+      if (ids.has(id) || logicalIds.has(id)) throw new DataError(`${lw}.id`, `duplicate core "${id}"`);
+      logicalIds.add(id);
+      return {
+        id,
+        family_id: text(logical.family_id, `${lw}.family_id`, 1, 128),
+        family_name: text(logical.family_name, `${lw}.family_name`, 1, 128),
+      };
+    });
     const targetName = (value: Json, w: string) => {
       const triple = pattern(value, w, TRIPLE);
       if (!triples.includes(triple)) throw new DataError(w, `target "${triple}" is not a published target of build-targets.toml`);
@@ -1318,6 +1342,7 @@ export function parseBuildInventory(targetsValue: Json, coresValue: Json, versio
       plugin_id,
       family: text(core.family_name, `${where}.family_name`, 1, 128),
       license: text(core.license, `${where}.license`, 1, 256),
+      logical_cores,
       publish_blocked: publishBlocked === '' ? null : publishBlocked,
       static_manager_targets: triples.filter((triple) => status[triple].status === 'static'),
       targets: triples.map((triple) => status[triple]),
@@ -1402,6 +1427,16 @@ export function parseBuildInventory(targetsValue: Json, coresValue: Json, versio
   const unknown = Object.keys(versions).filter((id) => !ids.has(id));
   if (unknown.length > 0) throw new DataError('core-versions.json.cores', `unknown cores ${unknown.join(', ')}`);
   return { targets, cores };
+}
+
+/** All valid core plugin IDs accepted by compatibility reports and patches, including logical cores. */
+export function allCorePluginIds(matrix: readonly MatrixCore[]): Set<string> {
+  const known = new Set<string>();
+  for (const core of matrix) {
+    known.add(core.plugin_id);
+    for (const logical of core.logical_cores) known.add(logical.id);
+  }
+  return known;
 }
 
 /**
