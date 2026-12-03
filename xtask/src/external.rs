@@ -408,7 +408,11 @@ pub struct VndbCoverage {
     fetched_at: String,
     /// Total visual novels recorded in VNDB (`GET /kana/stats` `vn`).
     total_vns: u64,
-    /// VNDB releases with any engine recorded; the share's denominator.
+    /// Unique VNDB visual novels that have at least one release with an engine recorded.
+    engine_vns: u64,
+    /// Unique VNDB visual novels that have at least one release using a supported engine.
+    supported_engine_vns: u64,
+    /// VNDB releases with any engine recorded; the release share's denominator.
     engine_releases: u64,
     families: Vec<FamilyCoverage>,
 }
@@ -478,6 +482,14 @@ fn engine_filter(engines: &[&str]) -> Value {
     }
 }
 
+fn supported_engine_vn_filter(families: &[(String, &'static [&'static str])]) -> Value {
+    let all_engines: Vec<&str> = families
+        .iter()
+        .flat_map(|(_, engines)| engines.iter().copied())
+        .collect();
+    json!(["release", "=", engine_filter(&all_engines)])
+}
+
 #[derive(Deserialize)]
 struct VndbStats {
     vn: u64,
@@ -503,33 +515,48 @@ struct VndbCount {
     results: Vec<Value>,
 }
 
-fn vndb_release_count(client: &Client, filters: &Value) -> Result<u64> {
+fn vndb_count(client: &Client, endpoint: &str, filters: &Value) -> Result<u64> {
     let response = client
-        .post(format!("{VNDB_API}/release"))
+        .post(format!("{VNDB_API}/{endpoint}"))
         .json(&json!({ "filters": filters, "count": true, "results": 0 }))
         .send()
-        .with_context(|| format!("querying VNDB /release count for {filters}"))?
+        .with_context(|| format!("querying VNDB /{endpoint} count for {filters}"))?
         .error_for_status()
-        .with_context(|| format!("VNDB /release count request failed for {filters}"))?;
+        .with_context(|| format!("VNDB /{endpoint} count request failed for {filters}"))?;
     let page: VndbCount =
         serde_json::from_slice(&crate::snapshot::read_bounded(response, 64 * 1024)?).with_context(
-            || format!("VNDB /release count response for {filters} has an unexpected shape"),
+            || format!("VNDB /{endpoint} count response for {filters} has an unexpected shape"),
         )?;
     ensure!(
         page.results.is_empty(),
-        "VNDB /release returned results for a count-only query ({filters})"
+        "VNDB /{endpoint} returned results for a count-only query ({filters})"
     );
     Ok(page.count)
 }
 
-/// VNDB release counts for every engine family in `build/cores.toml`, and the
-/// number of VNDB releases with any engine recorded.
+/// VNDB release and work counts for every engine family in `build/cores.toml`,
+/// alongside VNDB catalog totals.
 pub fn vndb_coverage(client: &Client, inventory: &str) -> Result<VndbCoverage> {
     let total_vns = vndb_total_vns(client)?;
-    let engine_releases = vndb_release_count(client, &json!(["engine", "!=", ""]))?;
+    let family_list = family_engines(inventory)?;
+    let engine_vns = vndb_count(client, "vn", &json!(["release", "=", ["engine", "!=", ""]]))?;
+    let supported_engine_vns = vndb_count(client, "vn", &supported_engine_vn_filter(&family_list))?;
+    ensure!(
+        supported_engine_vns > 0,
+        "VNDB has no visual novel using any supported engine"
+    );
+    ensure!(
+        supported_engine_vns <= engine_vns,
+        "VNDB supported-engine works ({supported_engine_vns}) exceed works with an engine ({engine_vns})"
+    );
+    ensure!(
+        engine_vns <= total_vns,
+        "VNDB works with an engine ({engine_vns}) exceed total VNDB works ({total_vns})"
+    );
+    let engine_releases = vndb_count(client, "release", &json!(["engine", "!=", ""]))?;
     let mut families = Vec::new();
-    for (family, engines) in family_engines(inventory)? {
-        let releases = vndb_release_count(client, &engine_filter(engines))?;
+    for (family, engines) in family_list {
+        let releases = vndb_count(client, "release", &engine_filter(engines))?;
         // A renamed or mistyped engine string matches nothing instead of failing the query.
         ensure!(
             releases > 0,
@@ -550,6 +577,8 @@ pub fn vndb_coverage(client: &Client, inventory: &str) -> Result<VndbCoverage> {
         schema: VNDB_COVERAGE_SCHEMA,
         fetched_at: fetch_time()?,
         total_vns,
+        engine_vns,
+        supported_engine_vns,
         engine_releases,
         families,
     })
@@ -718,6 +747,17 @@ mod tests {
             engine_filter(&["A", "B"]),
             json!(["or", ["engine", "=", "A"], ["engine", "=", "B"]])
         );
+        assert_eq!(
+            supported_engine_vn_filter(&[
+                ("CMVS".into(), &["CMVS"][..]),
+                ("FVP".into(), &["FVP"][..]),
+            ]),
+            json!([
+                "release",
+                "=",
+                ["or", ["engine", "=", "CMVS"], ["engine", "=", "FVP"]]
+            ])
+        );
     }
 
     #[test]
@@ -745,7 +785,12 @@ mod tests {
             "violence": 0.0
         }))
         .unwrap();
-        assert!(parse_vndb_cover(Some(sensitive)).unwrap().unwrap().sensitive);
+        assert!(
+            parse_vndb_cover(Some(sensitive))
+                .unwrap()
+                .unwrap()
+                .sensitive
+        );
         let bad_host: VndbImage = serde_json::from_value(json!({
             "thumbnail": "https://example.org/evil.jpg",
             "thumbnail_dims": [256, 360],

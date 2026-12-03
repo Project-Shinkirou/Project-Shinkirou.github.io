@@ -2,6 +2,8 @@
   "schema": "shinki.portal.vndb_coverage.v1",
   "fetched_at": "2026-01-01T00:00:00Z",
   "total_vns": 50000,
+  "engine_vns": 30000,
+  "supported_engine_vns": 15000,
   "engine_releases": 10000,
   "families": [
     { "family": "FVP", "engines": ["FVP"], "releases": 10 },

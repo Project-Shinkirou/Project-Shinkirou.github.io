@@ -1116,10 +1116,18 @@ test('the synthetic Manager release uses the bare tag recorded in site-sources.j
   );
 });
 
-const coverage = (families: unknown[], engine_releases = 1000, total_vns = 50000) => ({
+const coverage = (
+  families: unknown[],
+  engine_releases = 1000,
+  total_vns = 50000,
+  engine_vns = 30000,
+  supported_engine_vns = 15000,
+) => ({
   schema: VNDB_COVERAGE_SCHEMA,
   fetched_at: '2026-10-30T00:00:00Z',
   total_vns,
+  engine_vns,
+  supported_engine_vns,
   engine_releases,
   families,
 });
@@ -1129,6 +1137,8 @@ test('VNDB coverage sums the family counts against releases with an engine', () 
   const parsed = parseVndbCoverage(coverage([family('CMVS', 'CMVS', 70), family('Ren’Py', "Ren'Py", 300)]), ['CMVS', 'Ren’Py']);
   assert.equal(parsed.total, 370);
   assert.equal(parsed.total_vns, 50000);
+  assert.equal(parsed.engine_vns, 30000);
+  assert.equal(parsed.supported_engine_vns, 15000);
   assert.equal(parsed.engine_releases, 1000);
   assert.deepEqual(parsed.families.map((entry) => entry.family), ['CMVS', 'Ren’Py']);
 });
@@ -1155,6 +1165,14 @@ test('VNDB coverage rejects zero counts, shared engine strings, inflated totals 
     /"X" is mapped to two families/,
   );
   assert.throws(() => parseVndbCoverage(coverage([family('CMVS', 'CMVS', 70)], 10), ['CMVS']), /exceed releases with an engine/);
+  assert.throws(
+    () => parseVndbCoverage(coverage([family('CMVS', 'CMVS', 70)], 1000, 10000, 12000, 5000), ['CMVS']),
+    /exceed total VNDB works/,
+  );
+  assert.throws(
+    () => parseVndbCoverage(coverage([family('CMVS', 'CMVS', 70)], 1000, 50000, 10000, 12000), ['CMVS']),
+    /exceed works with an engine/,
+  );
   assert.throws(() => parseVndbCoverage({ ...coverage([]), share: 0.5 }, []), /unknown field "share"/);
   assert.throws(() => parseVndbCoverage({ ...coverage([]), schema: 'v0' }, []), /schema: must be/);
 });

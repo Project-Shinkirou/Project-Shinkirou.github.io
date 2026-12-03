@@ -313,9 +313,13 @@ const zh = {
     total: (n: number) => `共 ${n} 条报告`,
     worksCount: (n: number) => `${n} 部作品`,
     playableRate: (pct: string) => `可通关 ${pct}`,
-    vndbCoverageLabel: 'VNDB 全作品覆盖率',
+    vndbCoverageLabel: 'VNDB 实测作品覆盖率',
     vndbCoverageDetail: (tested: string, totalVns: string, playableWorks: string) =>
       `已实测 ${tested} / ${totalVns} 部 VNDB 作品（其中 ${playableWorks} 部可通关）`,
+    vndbEngineCoverageLabel: '按支持引擎估算覆盖率',
+    vndbEngineCoverageRate: (pct: string) => `约 ${pct}`,
+    vndbEngineCoverageDetail: (supported: string, engineVns: string, directPct: string, totalVns: string) =>
+      `已标注引擎的 ${engineVns} 部作品中 ${supported} 部使用受支持引擎（占全库 ${totalVns} 部的 ${directPct}，未计入无引擎标签作品）`,
     statusFilter: '按状态筛选',
     statusAll: '全部状态',
     search: '搜索',
@@ -940,9 +944,13 @@ const en: Strings = {
     total: (n: number) => `${n} ${n === 1 ? 'report' : 'reports'}`,
     worksCount: (n: number) => `${n} ${n === 1 ? 'work' : 'works'}`,
     playableRate: (pct: string) => `${pct} playable`,
-    vndbCoverageLabel: 'VNDB catalog coverage',
+    vndbCoverageLabel: 'VNDB tested coverage',
     vndbCoverageDetail: (tested: string, totalVns: string, playableWorks: string) =>
       `${tested} of ${totalVns} VNDB works tested (${playableWorks} playable)`,
+    vndbEngineCoverageLabel: 'Estimated engine coverage',
+    vndbEngineCoverageRate: (pct: string) => `~${pct}`,
+    vndbEngineCoverageDetail: (supported: string, engineVns: string, directPct: string, totalVns: string) =>
+      `${supported} of ${engineVns} engine-tagged works use a supported engine (${directPct} of all ${totalVns} works directly tagged; excludes unlabelled engines)`,
     statusFilter: 'Filter by status',
     statusAll: 'All statuses',
     search: 'Search',
@@ -1574,9 +1582,13 @@ const ja: Strings = {
     total: (n: number) => `全 ${n} 件のレポート`,
     worksCount: (n: number) => `${n} 作品`,
     playableRate: (pct: string) => `プレイ可能 ${pct}`,
-    vndbCoverageLabel: 'VNDB 全作品カバー率',
+    vndbCoverageLabel: 'VNDB 実測カバー率',
     vndbCoverageDetail: (tested: string, totalVns: string, playableWorks: string) =>
       `VNDB 全 ${totalVns} 作品中 ${tested} 作品を検証済み（うち ${playableWorks} 作品プレイ可能）`,
+    vndbEngineCoverageLabel: '対応エンジン基準の推定カバー率',
+    vndbEngineCoverageRate: (pct: string) => `約 ${pct}`,
+    vndbEngineCoverageDetail: (supported: string, engineVns: string, directPct: string, totalVns: string) =>
+      `エンジン記載済み ${engineVns} 作品中 ${supported} 作品が対応エンジンを使用（全 ${totalVns} 作品の ${directPct} が直接該当・未記載エンジンを除く）`,
     statusFilter: '状態で絞り込む',
     statusAll: 'すべての状態',
     search: '検索',

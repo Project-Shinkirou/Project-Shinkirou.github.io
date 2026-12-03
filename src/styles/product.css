@@ -1381,9 +1381,20 @@ body.product [tabindex='-1']:focus {
   font-size: 0.8125rem;
   font-weight: 600;
 }
+.compat-coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (max-width: 52rem) {
+  .compat-coverage-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .compat-coverage {
   display: grid;
-  gap: 0.5rem;
+  align-content: space-between;
+  gap: 0.55rem;
   padding: 0.8rem 1rem;
   border: 1px solid var(--mn-border);
   border-radius: 0.75rem;
@@ -1398,9 +1409,10 @@ body.product [tabindex='-1']:focus {
 }
 .compat-coverage-copy {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.75rem;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1 1 14rem;
 }
 .compat-coverage-label {
   color: var(--mn-text-strong);
@@ -1410,6 +1422,7 @@ body.product [tabindex='-1']:focus {
 .compat-coverage-detail {
   color: var(--mn-text-muted);
   font-size: 0.8125rem;
+  line-height: 1.45;
   font-variant-numeric: tabular-nums;
 }
 .compat-coverage-rate {
@@ -1417,6 +1430,7 @@ body.product [tabindex='-1']:focus {
   font-size: 1.125rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .compat-coverage-track {
   position: relative;
@@ -1425,11 +1439,22 @@ body.product [tabindex='-1']:focus {
   background: var(--mn-surface);
   overflow: hidden;
 }
+.compat-coverage-fill-estimated {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mn-accent) 32%, transparent);
+}
 .compat-coverage-fill {
   display: block;
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--mn-accent), var(--mn-gold));
+}
+.compat-coverage-fill-direct {
+  position: relative;
+  z-index: 1;
 }
 .compat-coverage-fill[data-nonzero='true'] {
   min-width: 6px;

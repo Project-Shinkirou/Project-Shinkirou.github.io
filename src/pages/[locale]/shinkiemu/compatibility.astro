@@ -45,8 +45,14 @@ const playableWorks = new Set(
 const playableCount = entries.filter((entry) => entry.status === 'perfect' || entry.status === 'completable').length;
 const playablePercent = formatPercent(playableCount, total, locale);
 const totalVns = site.coverage.total_vns;
+const engineVns = site.coverage.engine_vns;
+const supportedEngineVns = site.coverage.supported_engine_vns;
 const vndbCoveragePercent = formatCoveragePercent(uniqueWorks, totalVns, locale);
 const vndbCoverageRatio = totalVns > 0 ? Math.min(100, (uniqueWorks / totalVns) * 100) : 0;
+const vndbEngineEstimatedPercent = formatCoveragePercent(supportedEngineVns, engineVns, locale);
+const vndbEngineDirectPercent = formatCoveragePercent(supportedEngineVns, totalVns, locale);
+const vndbEngineEstimatedRatio = engineVns > 0 ? Math.min(100, (supportedEngineVns / engineVns) * 100) : 0;
+const vndbEngineDirectRatio = totalVns > 0 ? Math.min(100, (supportedEngineVns / totalVns) * 100) : 0;
 
 const summary = STATUSES.map((status) => {
   const count = entries.filter((entry) => entry.status === status).length;
@@ -126,28 +132,63 @@ const submitUrl = COMPAT_ISSUE_URL;
                 {playablePercent && <span class="chip chip-status-completable">{t.playableRate(playablePercent)}</span>}
               </div>
             </div>
-            {vndbCoveragePercent && (
-              <div class="compat-coverage">
-                <div class="compat-coverage-head">
-                  <div class="compat-coverage-copy">
-                    <span class="compat-coverage-label">{t.vndbCoverageLabel}</span>
-                    <span class="compat-coverage-detail">
-                      {t.vndbCoverageDetail(
-                        formatCount(uniqueWorks, locale),
-                        formatCount(totalVns, locale),
-                        formatCount(playableWorks, locale),
-                      )}
-                    </span>
+            {(vndbCoveragePercent || vndbEngineEstimatedPercent) && (
+              <div class="compat-coverage-grid">
+                {vndbCoveragePercent && (
+                  <div class="compat-coverage">
+                    <div class="compat-coverage-head">
+                      <div class="compat-coverage-copy">
+                        <span class="compat-coverage-label">{t.vndbCoverageLabel}</span>
+                        <span class="compat-coverage-detail">
+                          {t.vndbCoverageDetail(
+                            formatCount(uniqueWorks, locale),
+                            formatCount(totalVns, locale),
+                            formatCount(playableWorks, locale),
+                          )}
+                        </span>
+                      </div>
+                      <strong class="compat-coverage-rate">{vndbCoveragePercent}</strong>
+                    </div>
+                    <div class="compat-coverage-track" aria-hidden="true">
+                      <span
+                        class="compat-coverage-fill"
+                        style={`width: ${vndbCoverageRatio.toFixed(4)}%`}
+                        data-nonzero={uniqueWorks > 0 ? 'true' : 'false'}
+                      />
+                    </div>
                   </div>
-                  <strong class="compat-coverage-rate">{vndbCoveragePercent}</strong>
-                </div>
-                <div class="compat-coverage-track" aria-hidden="true">
-                  <span
-                    class="compat-coverage-fill"
-                    style={`width: ${vndbCoverageRatio.toFixed(4)}%`}
-                    data-nonzero={uniqueWorks > 0 ? 'true' : 'false'}
-                  />
-                </div>
+                )}
+                {vndbEngineEstimatedPercent && vndbEngineDirectPercent && (
+                  <div class="compat-coverage">
+                    <div class="compat-coverage-head">
+                      <div class="compat-coverage-copy">
+                        <span class="compat-coverage-label">{t.vndbEngineCoverageLabel}</span>
+                        <span class="compat-coverage-detail">
+                          {t.vndbEngineCoverageDetail(
+                            formatCount(supportedEngineVns, locale),
+                            formatCount(engineVns, locale),
+                            vndbEngineDirectPercent,
+                            formatCount(totalVns, locale),
+                          )}
+                        </span>
+                      </div>
+                      <strong class="compat-coverage-rate">
+                        {t.vndbEngineCoverageRate(vndbEngineEstimatedPercent)}
+                      </strong>
+                    </div>
+                    <div class="compat-coverage-track" aria-hidden="true">
+                      <span
+                        class="compat-coverage-fill-estimated"
+                        style={`width: ${vndbEngineEstimatedRatio.toFixed(2)}%`}
+                      />
+                      <span
+                        class="compat-coverage-fill compat-coverage-fill-direct"
+                        style={`width: ${vndbEngineDirectRatio.toFixed(2)}%`}
+                        data-nonzero={supportedEngineVns > 0 ? 'true' : 'false'}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             )}
             <div class="status-bar" aria-hidden="true">
