@@ -1381,6 +1381,59 @@ body.product [tabindex='-1']:focus {
   font-size: 0.8125rem;
   font-weight: 600;
 }
+.compat-coverage {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--mn-border);
+  border-radius: 0.75rem;
+  background: var(--mn-bg);
+}
+.compat-coverage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+}
+.compat-coverage-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.75rem;
+}
+.compat-coverage-label {
+  color: var(--mn-text-strong);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.compat-coverage-detail {
+  color: var(--mn-text-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.compat-coverage-rate {
+  color: var(--mn-accent-strong);
+  font-size: 1.125rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.compat-coverage-track {
+  position: relative;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: var(--mn-surface);
+  overflow: hidden;
+}
+.compat-coverage-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--mn-accent), var(--mn-gold));
+}
+.compat-coverage-fill[data-nonzero='true'] {
+  min-width: 6px;
+}
 .status-bar {
   display: flex;
   height: 0.65rem;

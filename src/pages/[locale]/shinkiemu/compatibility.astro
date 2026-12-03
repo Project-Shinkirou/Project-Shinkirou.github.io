@@ -1,7 +1,7 @@
 ---
 import ProductLayout from '../../../layouts/ProductLayout.astro';
 import VndbTitle from '../../../components/VndbTitle.astro';
-import { formatPercent, formatUtc, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
+import { formatCount, formatCoveragePercent, formatPercent, formatUtc, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
 import { ARCHITECTURES, PLATFORMS, STATUSES, VARIANTS } from '../../../lib/site-data.ts';
 import { COMPAT_ISSUE_URL, METADATA_ISSUES_URL, site } from '../../../lib/site.ts';
 
@@ -39,8 +39,14 @@ const entries = [...site.compatibility].sort(
 
 const total = entries.length;
 const uniqueWorks = new Set(entries.map((entry) => entry.vn_id)).size;
+const playableWorks = new Set(
+  entries.filter((entry) => entry.status === 'perfect' || entry.status === 'completable').map((entry) => entry.vn_id),
+).size;
 const playableCount = entries.filter((entry) => entry.status === 'perfect' || entry.status === 'completable').length;
 const playablePercent = formatPercent(playableCount, total, locale);
+const totalVns = site.coverage.total_vns;
+const vndbCoveragePercent = formatCoveragePercent(uniqueWorks, totalVns, locale);
+const vndbCoverageRatio = totalVns > 0 ? Math.min(100, (uniqueWorks / totalVns) * 100) : 0;
 
 const summary = STATUSES.map((status) => {
   const count = entries.filter((entry) => entry.status === status).length;
@@ -120,6 +126,30 @@ const submitUrl = COMPAT_ISSUE_URL;
                 {playablePercent && <span class="chip chip-status-completable">{t.playableRate(playablePercent)}</span>}
               </div>
             </div>
+            {vndbCoveragePercent && (
+              <div class="compat-coverage">
+                <div class="compat-coverage-head">
+                  <div class="compat-coverage-copy">
+                    <span class="compat-coverage-label">{t.vndbCoverageLabel}</span>
+                    <span class="compat-coverage-detail">
+                      {t.vndbCoverageDetail(
+                        formatCount(uniqueWorks, locale),
+                        formatCount(totalVns, locale),
+                        formatCount(playableWorks, locale),
+                      )}
+                    </span>
+                  </div>
+                  <strong class="compat-coverage-rate">{vndbCoveragePercent}</strong>
+                </div>
+                <div class="compat-coverage-track" aria-hidden="true">
+                  <span
+                    class="compat-coverage-fill"
+                    style={`width: ${vndbCoverageRatio.toFixed(4)}%`}
+                    data-nonzero={uniqueWorks > 0 ? 'true' : 'false'}
+                  />
+                </div>
+              </div>
+            )}
             <div class="status-bar" aria-hidden="true">
               {summary
                 .filter((item) => item.count > 0)

@@ -342,9 +342,11 @@ export interface FamilyCoverage {
   releases: number;
 }
 
-/** VNDB release counts per engine family, fetched at build time. */
+/** VNDB release counts per engine family and total VNDB works, fetched at build time. */
 export interface VndbCoverage {
   fetched_at: string;
+  /** Total visual novel works in VNDB (`GET /kana/stats` `vn`). */
+  total_vns: number;
   /** VNDB releases with any engine recorded. */
   engine_releases: number;
   /** Families in `build/cores.toml` order. */
@@ -1520,10 +1522,11 @@ const UNCOUNTED_FAMILIES: readonly string[] = ['Leaf'];
 export function parseVndbCoverage(value: Json, families: readonly string[]): VndbCoverage {
   const where = 'vndb-coverage.json';
   const object = record(value, where);
-  only(object, where, ['schema', 'fetched_at', 'engine_releases', 'families']);
+  only(object, where, ['schema', 'fetched_at', 'total_vns', 'engine_releases', 'families']);
   if (object.schema !== VNDB_COVERAGE_SCHEMA) throw new DataError(`${where}.schema`, `must be ${VNDB_COVERAGE_SCHEMA}`);
   const fetched_at = text(object.fetched_at, `${where}.fetched_at`, 1, 64);
   if (Number.isNaN(Date.parse(fetched_at))) throw new DataError(`${where}.fetched_at`, 'must be an ISO 8601 timestamp');
+  const total_vns = integer(object.total_vns, `${where}.total_vns`, 1);
   const engine_releases = integer(object.engine_releases, `${where}.engine_releases`, 1);
   const engines = new Set<string>();
   const entries = array(object.families, `${where}.families`).map((raw, i): FamilyCoverage => {
@@ -1550,7 +1553,7 @@ export function parseVndbCoverage(value: Json, families: readonly string[]): Vnd
   if (total > engine_releases) {
     throw new DataError(`${where}.engine_releases`, `family counts (${total}) exceed releases with an engine (${engine_releases})`);
   }
-  return { fetched_at: new Date(fetched_at).toISOString(), engine_releases, families: entries, total };
+  return { fetched_at: new Date(fetched_at).toISOString(), total_vns, engine_releases, families: entries, total };
 }
 
 /**

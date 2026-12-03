@@ -406,6 +406,8 @@ pub fn vndb_titles(
 pub struct VndbCoverage {
     schema: &'static str,
     fetched_at: String,
+    /// Total visual novels recorded in VNDB (`GET /kana/stats` `vn`).
+    total_vns: u64,
     /// VNDB releases with any engine recorded; the share's denominator.
     engine_releases: u64,
     families: Vec<FamilyCoverage>,
@@ -477,6 +479,25 @@ fn engine_filter(engines: &[&str]) -> Value {
 }
 
 #[derive(Deserialize)]
+struct VndbStats {
+    vn: u64,
+}
+
+fn vndb_total_vns(client: &Client) -> Result<u64> {
+    let response = client
+        .get(format!("{VNDB_API}/stats"))
+        .send()
+        .context("querying VNDB /stats")?
+        .error_for_status()
+        .context("VNDB /stats request failed")?;
+    let stats: VndbStats =
+        serde_json::from_slice(&crate::snapshot::read_bounded(response, 64 * 1024)?)
+            .context("VNDB /stats response has an unexpected shape")?;
+    ensure!(stats.vn > 0, "VNDB /stats reported zero visual novels");
+    Ok(stats.vn)
+}
+
+#[derive(Deserialize)]
 struct VndbCount {
     count: u64,
     results: Vec<Value>,
@@ -504,6 +525,7 @@ fn vndb_release_count(client: &Client, filters: &Value) -> Result<u64> {
 /// VNDB release counts for every engine family in `build/cores.toml`, and the
 /// number of VNDB releases with any engine recorded.
 pub fn vndb_coverage(client: &Client, inventory: &str) -> Result<VndbCoverage> {
+    let total_vns = vndb_total_vns(client)?;
     let engine_releases = vndb_release_count(client, &json!(["engine", "!=", ""]))?;
     let mut families = Vec::new();
     for (family, engines) in family_engines(inventory)? {
@@ -527,6 +549,7 @@ pub fn vndb_coverage(client: &Client, inventory: &str) -> Result<VndbCoverage> {
     Ok(VndbCoverage {
         schema: VNDB_COVERAGE_SCHEMA,
         fetched_at: fetch_time()?,
+        total_vns,
         engine_releases,
         families,
     })

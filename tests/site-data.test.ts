@@ -1116,9 +1116,10 @@ test('the synthetic Manager release uses the bare tag recorded in site-sources.j
   );
 });
 
-const coverage = (families: unknown[], engine_releases = 1000) => ({
+const coverage = (families: unknown[], engine_releases = 1000, total_vns = 50000) => ({
   schema: VNDB_COVERAGE_SCHEMA,
   fetched_at: '2026-10-30T00:00:00Z',
+  total_vns,
   engine_releases,
   families,
 });
@@ -1127,6 +1128,7 @@ const family = (name: string, engine: string, releases: number) => ({ family: na
 test('VNDB coverage sums the family counts against releases with an engine', () => {
   const parsed = parseVndbCoverage(coverage([family('CMVS', 'CMVS', 70), family('Ren’Py', "Ren'Py", 300)]), ['CMVS', 'Ren’Py']);
   assert.equal(parsed.total, 370);
+  assert.equal(parsed.total_vns, 50000);
   assert.equal(parsed.engine_releases, 1000);
   assert.deepEqual(parsed.families.map((entry) => entry.family), ['CMVS', 'Ren’Py']);
 });

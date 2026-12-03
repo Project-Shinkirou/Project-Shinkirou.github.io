@@ -313,6 +313,9 @@ const zh = {
     total: (n: number) => `共 ${n} 条报告`,
     worksCount: (n: number) => `${n} 部作品`,
     playableRate: (pct: string) => `可通关 ${pct}`,
+    vndbCoverageLabel: 'VNDB 全作品覆盖率',
+    vndbCoverageDetail: (tested: string, totalVns: string, playableWorks: string) =>
+      `已实测 ${tested} / ${totalVns} 部 VNDB 作品（其中 ${playableWorks} 部可通关）`,
     statusFilter: '按状态筛选',
     statusAll: '全部状态',
     search: '搜索',
@@ -937,6 +940,9 @@ const en: Strings = {
     total: (n: number) => `${n} ${n === 1 ? 'report' : 'reports'}`,
     worksCount: (n: number) => `${n} ${n === 1 ? 'work' : 'works'}`,
     playableRate: (pct: string) => `${pct} playable`,
+    vndbCoverageLabel: 'VNDB catalog coverage',
+    vndbCoverageDetail: (tested: string, totalVns: string, playableWorks: string) =>
+      `${tested} of ${totalVns} VNDB works tested (${playableWorks} playable)`,
     statusFilter: 'Filter by status',
     statusAll: 'All statuses',
     search: 'Search',
@@ -1568,6 +1574,9 @@ const ja: Strings = {
     total: (n: number) => `全 ${n} 件のレポート`,
     worksCount: (n: number) => `${n} 作品`,
     playableRate: (pct: string) => `プレイ可能 ${pct}`,
+    vndbCoverageLabel: 'VNDB 全作品カバー率',
+    vndbCoverageDetail: (tested: string, totalVns: string, playableWorks: string) =>
+      `VNDB 全 ${totalVns} 作品中 ${tested} 作品を検証済み（うち ${playableWorks} 作品プレイ可能）`,
     statusFilter: '状態で絞り込む',
     statusAll: 'すべての状態',
     search: '検索',
@@ -1957,4 +1966,22 @@ export function formatList(items: readonly string[], locale: Locale): string {
 export function formatPercent(part: number, total: number, locale: Locale): string | null {
   if (total === 0) return null;
   return new Intl.NumberFormat(LANG[locale], { style: 'percent', maximumFractionDigits: 0 }).format(part / total);
+}
+
+/** Adaptive-precision percentage for large denominators like the full VNDB catalog (e.g. `0.04%`, `1.2%`). */
+export function formatCoveragePercent(part: number, total: number, locale: Locale): string | null {
+  if (total <= 0) return null;
+  const ratio = part / total;
+  const pct = ratio * 100;
+  const digits = part === 0 ? 0 : pct >= 10 ? 1 : pct >= 0.01 ? 2 : 3;
+  return new Intl.NumberFormat(LANG[locale], {
+    style: 'percent',
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(ratio);
+}
+
+/** Localized integer count with thousands separators. */
+export function formatCount(value: number, locale: Locale): string {
+  return new Intl.NumberFormat(LANG[locale]).format(value);
 }
