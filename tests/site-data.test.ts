@@ -20,6 +20,7 @@ import {
   PATCHES_V2_SCHEMA,
   RELEASE_DOWNLOAD_PREFIX,
   VNDB_COVERAGE_SCHEMA,
+  VNDB_TITLES_SCHEMA,
   checkCoreCatalogVersions,
   coreReleaseLabel,
   latestCoreRelease,
@@ -31,6 +32,7 @@ import {
   parsePatchesV2,
   legacyPatchView,
   parseVndbCoverage,
+  parseVndbTitles,
   sortCoreReleases,
   type CoreIdentity,
   type ManagerRelease,
@@ -1153,4 +1155,41 @@ test('VNDB coverage rejects zero counts, shared engine strings, inflated totals 
   assert.throws(() => parseVndbCoverage(coverage([family('CMVS', 'CMVS', 70)], 10), ['CMVS']), /exceed releases with an engine/);
   assert.throws(() => parseVndbCoverage({ ...coverage([]), share: 0.5 }, []), /unknown field "share"/);
   assert.throws(() => parseVndbCoverage({ ...coverage([]), schema: 'v0' }, []), /schema: must be/);
+});
+
+test('VNDB titles accept validated t.vndb.org cover thumbnails and reject external hosts', () => {
+  const base = (cover: unknown) => ({
+    schema: VNDB_TITLES_SCHEMA,
+    vn: {
+      v14018: {
+        title: 'CHAOS;CHILD',
+        alttitle: null,
+        ...(cover !== undefined ? { cover } : {}),
+      },
+    },
+    release: {
+      r61617: { title: 'CHAOS;CHILD', alttitle: null },
+    },
+  });
+  const parsed = parseVndbTitles(
+    base({ url: 'https://t.vndb.org/cv.t/35/75835.jpg', width: 256, height: 384, sensitive: true }),
+    new Set(['v14018']),
+    new Set(['r61617']),
+  );
+  assert.deepEqual(parsed.vn.v14018.cover, {
+    url: 'https://t.vndb.org/cv.t/35/75835.jpg',
+    width: 256,
+    height: 384,
+    sensitive: true,
+  });
+  assert.equal(parseVndbTitles(base(undefined), new Set(['v14018']), new Set(['r61617'])).vn.v14018.cover, null);
+  assert.throws(
+    () =>
+      parseVndbTitles(
+        base({ url: 'https://example.org/cover.jpg', width: 256, height: 384 }),
+        new Set(['v14018']),
+        new Set(['r61617']),
+      ),
+    /t\.vndb\.org/,
+  );
 });

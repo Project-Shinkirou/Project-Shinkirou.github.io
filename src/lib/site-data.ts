@@ -312,12 +312,22 @@ export interface SiteSources {
   generated_at: string;
 }
 
+/** VNDB cover thumbnail fetched at build time for visual novels. */
+export interface VndbCover {
+  url: string;
+  width: number;
+  height: number;
+  sensitive: boolean;
+}
+
 /** VNDB title of a work or release, fetched at build time. */
 export interface VndbTitle {
   /** VNDB main title (romanized when the original script is not Latin). */
   title: string;
   /** Title in the original script when it differs from `title`. */
   alttitle: string | null;
+  /** Optional VNDB cover thumbnail (`vn` entries only). */
+  cover: VndbCover | null;
 }
 
 export interface VndbTitles {
@@ -1437,16 +1447,42 @@ export const MANAGER_RELEASE_SCHEMA = 'shinki.portal.manager_release.v1';
 /** A Manager release tag: the bare SemVer, or the `manager-v<version>` form of releases up to 0.1.0-beta.10. */
 const MANAGER_TAG = /^(manager-v)?[0-9][0-9A-Za-z.+-]{0,63}$/;
 
-function titleMap(value: Json, where: string, id: RegExp, required: ReadonlySet<string>): Record<string, VndbTitle> {
+function parseVndbCover(value: Json | undefined, where: string): VndbCover | null {
+  if (value === undefined || value === null) return null;
+  const obj = record(value, where);
+  only(obj, where, ['url', 'width', 'height', 'sensitive']);
+  const url = optionalHttps(obj.url, `${where}.url`);
+  if (!url || !url.startsWith('https://t.vndb.org/')) {
+    throw new DataError(`${where}.url`, 'must be an HTTPS URL on t.vndb.org');
+  }
+  const width = integer(obj.width, `${where}.width`, 1, 4096);
+  const height = integer(obj.height, `${where}.height`, 1, 4096);
+  let sensitive = false;
+  if (obj.sensitive !== undefined) {
+    if (typeof obj.sensitive !== 'boolean') throw new DataError(`${where}.sensitive`, 'must be a boolean');
+    sensitive = obj.sensitive;
+  }
+  return { url, width, height, sensitive };
+}
+
+function titleMap(
+  value: Json,
+  where: string,
+  id: RegExp,
+  required: ReadonlySet<string>,
+  allowCover: boolean,
+): Record<string, VndbTitle> {
   const object = record(value, where);
   const out: Record<string, VndbTitle> = {};
+  const allowed = allowCover ? ['title', 'alttitle', 'cover'] : ['title', 'alttitle'];
   for (const [key, entry] of Object.entries(object)) {
     pattern(key, `${where} key`, id);
     const item = record(entry, `${where}.${key}`);
-    only(item, `${where}.${key}`, ['title', 'alttitle']);
+    only(item, `${where}.${key}`, allowed);
     out[key] = {
       title: text(item.title, `${where}.${key}.title`, 1, 512),
       alttitle: optionalText(item.alttitle, `${where}.${key}.alttitle`, 1, 512),
+      cover: allowCover ? parseVndbCover(item.cover, `${where}.${key}.cover`) : null,
     };
   }
   for (const key of required) {
@@ -1461,8 +1497,8 @@ export function parseVndbTitles(value: Json, vnIds: ReadonlySet<string>, release
   only(object, 'vndb.json', ['schema', 'vn', 'release']);
   if (object.schema !== VNDB_TITLES_SCHEMA) throw new DataError('vndb.json.schema', `must be ${VNDB_TITLES_SCHEMA}`);
   return {
-    vn: titleMap(object.vn, 'vndb.json.vn', VN_ID, vnIds),
-    release: titleMap(object.release, 'vndb.json.release', RELEASE_ID, releaseIds),
+    vn: titleMap(object.vn, 'vndb.json.vn', VN_ID, vnIds, true),
+    release: titleMap(object.release, 'vndb.json.release', RELEASE_ID, releaseIds, false),
   };
 }
 

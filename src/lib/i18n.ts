@@ -363,6 +363,8 @@ const zh = {
     coreVersion: '核心',
     managerVersion: 'Manager',
     noIssue: '无关联 issue',
+    revealCover: '显示敏感封面',
+    hideCover: '隐藏敏感封面',
   },
   cores: {
     title: '核心',
@@ -985,6 +987,8 @@ const en: Strings = {
     coreVersion: 'Core',
     managerVersion: 'Manager',
     noIssue: 'No linked issue',
+    revealCover: 'Show sensitive cover',
+    hideCover: 'Hide sensitive cover',
   },
   cores: {
     title: 'Cores',
@@ -1613,6 +1617,8 @@ const ja: Strings = {
     coreVersion: 'コア',
     managerVersion: 'Manager',
     noIssue: '関連 issue なし',
+    revealCover: 'センシティブな表紙を表示',
+    hideCover: 'センシティブな表紙を隠す',
   },
   cores: {
     title: 'コア',

@@ -190,12 +190,30 @@ pub fn manager_release_file(release: Option<ManagerRelease>) -> ManagerReleaseFi
     }
 }
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
+pub struct Cover {
+    /// VNDB thumbnail URL (`https://t.vndb.org/...`).
+    pub url: String,
+    pub width: u32,
+    pub height: u32,
+    /// True when VNDB flags the cover as suggestive/explicit (`sexual >= 1`) or violent (`violence >= 1`).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub sensitive: bool,
+}
+
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct Title {
     /// VNDB main title (romanized when the original script is not Latin).
     pub title: String,
     /// Title in the original script, when it differs.
     pub alttitle: Option<String>,
+    /// VNDB cover thumbnail for visual novels (`vn` endpoint only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<Cover>,
 }
 
 #[derive(Serialize)]
@@ -211,10 +229,44 @@ struct VndbPage {
 }
 
 #[derive(Deserialize)]
+struct VndbImage {
+    thumbnail: Option<String>,
+    thumbnail_dims: Option<[u32; 2]>,
+    sexual: Option<f64>,
+    violence: Option<f64>,
+}
+
+#[derive(Deserialize)]
 struct VndbItem {
     id: String,
     title: String,
     alttitle: Option<String>,
+    #[serde(default)]
+    image: Option<VndbImage>,
+}
+
+fn parse_vndb_cover(image: Option<VndbImage>) -> Result<Option<Cover>> {
+    let Some(image) = image else {
+        return Ok(None);
+    };
+    let (Some(url), Some([width, height])) = (image.thumbnail, image.thumbnail_dims) else {
+        return Ok(None);
+    };
+    ensure!(
+        url.starts_with("https://t.vndb.org/")
+            && !url.contains('#')
+            && !url.contains('@')
+            && width > 0
+            && height > 0,
+        "unexpected VNDB cover thumbnail: {url} ({width}x{height})"
+    );
+    let sensitive = image.sexual.unwrap_or(0.0) >= 1.0 || image.violence.unwrap_or(0.0) >= 1.0;
+    Ok(Some(Cover {
+        url,
+        width,
+        height,
+        sensitive,
+    }))
 }
 
 fn vndb_query(
@@ -224,6 +276,11 @@ fn vndb_query(
 ) -> Result<BTreeMap<String, Title>> {
     let mut titles = BTreeMap::new();
     let ids: Vec<&String> = ids.iter().collect();
+    let fields = if endpoint == "vn" {
+        "title, alttitle, image.thumbnail, image.thumbnail_dims, image.sexual, image.violence"
+    } else {
+        "title, alttitle"
+    };
     for chunk in ids.chunks(VNDB_PAGE) {
         let filters: Vec<Value> = chunk.iter().map(|id| json!(["id", "=", id])).collect();
         let filters = if filters.len() == 1 {
@@ -235,7 +292,7 @@ fn vndb_query(
         };
         let response = client
             .post(format!("{VNDB_API}/{endpoint}"))
-            .json(&json!({ "filters": filters, "fields": "title, alttitle", "results": VNDB_PAGE }))
+            .json(&json!({ "filters": filters, "fields": fields, "results": VNDB_PAGE }))
             .send()
             .with_context(|| format!("querying VNDB /{endpoint}"))?
             .error_for_status()
@@ -246,11 +303,17 @@ fn vndb_query(
             let alttitle = item
                 .alttitle
                 .filter(|alt| !alt.trim().is_empty() && *alt != item.title);
+            let cover = if endpoint == "vn" {
+                parse_vndb_cover(item.image)?
+            } else {
+                None
+            };
             titles.insert(
                 item.id,
                 Title {
                     title: item.title,
                     alttitle,
+                    cover,
                 },
             );
         }
@@ -632,5 +695,42 @@ mod tests {
             engine_filter(&["A", "B"]),
             json!(["or", ["engine", "=", "A"], ["engine", "=", "B"]])
         );
+    }
+
+    #[test]
+    fn parse_vndb_cover_validates_host_dims_and_sensitivity() {
+        let safe: VndbImage = serde_json::from_value(json!({
+            "thumbnail": "https://t.vndb.org/cv.t/35/75835.jpg",
+            "thumbnail_dims": [256, 384],
+            "sexual": 0.33,
+            "violence": 0.0
+        }))
+        .unwrap();
+        assert_eq!(
+            parse_vndb_cover(Some(safe)).unwrap(),
+            Some(Cover {
+                url: "https://t.vndb.org/cv.t/35/75835.jpg".into(),
+                width: 256,
+                height: 384,
+                sensitive: false,
+            })
+        );
+        let sensitive: VndbImage = serde_json::from_value(json!({
+            "thumbnail": "https://t.vndb.org/cv.t/12/12345.jpg",
+            "thumbnail_dims": [256, 360],
+            "sexual": 1.2,
+            "violence": 0.0
+        }))
+        .unwrap();
+        assert!(parse_vndb_cover(Some(sensitive)).unwrap().unwrap().sensitive);
+        let bad_host: VndbImage = serde_json::from_value(json!({
+            "thumbnail": "https://example.org/evil.jpg",
+            "thumbnail_dims": [256, 360],
+            "sexual": 0.0,
+            "violence": 0.0
+        }))
+        .unwrap();
+        assert!(parse_vndb_cover(Some(bad_host)).is_err());
+        assert_eq!(parse_vndb_cover(None).unwrap(), None);
     }
 }

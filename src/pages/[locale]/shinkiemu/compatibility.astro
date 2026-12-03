@@ -292,7 +292,7 @@ const submitUrl = COMPAT_ISSUE_URL;
                   </tr>
                 </thead>
                 <tbody>
-                  {entries.map((entry) => {
+                  {entries.map((entry, rowIndex) => {
                     const work = site.titles.vn[entry.vn_id];
                     const release = site.titles.release[entry.release_id];
                     const displayCore = coreName[entry.emulator] ?? entry.emulator;
@@ -321,7 +321,53 @@ const submitUrl = COMPAT_ISSUE_URL;
                         data-status={entry.status}
                       >
                         <th scope="row" class="compat-work-cell" data-value={work.title}>
-                          <VndbTitle id={entry.vn_id} kind="vn" />
+                          <div class="compat-work">
+                            {work.cover ? (
+                              work.cover.sensitive ? (
+                                <button
+                                  type="button"
+                                  class="compat-cover compat-cover-toggle"
+                                  data-sensitive-cover
+                                  aria-pressed="false"
+                                  aria-label={t.revealCover}
+                                  data-label-show={t.revealCover}
+                                  data-label-hide={t.hideCover}
+                                >
+                                  <img
+                                    src={work.cover.url}
+                                    width={work.cover.width}
+                                    height={work.cover.height}
+                                    alt=""
+                                    loading={rowIndex < 4 ? 'eager' : 'lazy'}
+                                    decoding="async"
+                                    referrerpolicy="no-referrer"
+                                    class="compat-cover-img is-sensitive"
+                                  />
+                                  <span class="compat-cover-badge" aria-hidden="true">
+                                    18+
+                                  </span>
+                                </button>
+                              ) : (
+                                <a class="compat-cover" href={`https://vndb.org/${entry.vn_id}`} tabindex="-1" aria-hidden="true">
+                                  <img
+                                    src={work.cover.url}
+                                    width={work.cover.width}
+                                    height={work.cover.height}
+                                    alt=""
+                                    loading={rowIndex < 4 ? 'eager' : 'lazy'}
+                                    decoding="async"
+                                    referrerpolicy="no-referrer"
+                                    class="compat-cover-img"
+                                  />
+                                </a>
+                              )
+                            ) : (
+                              <span class="compat-cover compat-cover-fallback" aria-hidden="true">
+                                {initialOf(entry.vn_id)}
+                              </span>
+                            )}
+                            <VndbTitle id={entry.vn_id} kind="vn" />
+                          </div>
                         </th>
                         <td>
                           <VndbTitle id={entry.release_id} kind="release" />
@@ -587,6 +633,14 @@ const submitUrl = COMPAT_ISSUE_URL;
           applyFilters(true);
         });
       }
+      tbody.addEventListener('click', (event) => {
+        const toggle = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-sensitive-cover]');
+        if (!toggle) return;
+        const revealed = toggle.getAttribute('aria-pressed') === 'true';
+        const next = !revealed;
+        toggle.setAttribute('aria-pressed', String(next));
+        toggle.setAttribute('aria-label', next ? (toggle.dataset.labelHide ?? '') : (toggle.dataset.labelShow ?? ''));
+      });
       sortSelect.addEventListener('change', () => {
         const [key, dir] = sortSelect.value.split(':') as [string, SortDirection];
         sortRows(key, dir === 'descending' ? 'descending' : 'ascending', true);
