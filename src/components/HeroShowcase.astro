@@ -1,8 +1,6 @@
 ---
-// Above-the-fold Manager UI showcase for the Hero. Marks the LCP candidate
-// image with fetchpriority="high" (never loading="lazy") and swaps between dark
-// and light captures purely in CSS to avoid flicker when toggling theme.
-import { LANG, STRINGS, type Locale } from '../lib/i18n.ts';
+import ManagerShot from './ManagerShot.astro';
+import { STRINGS, type Locale } from '../lib/i18n.ts';
 
 interface Props {
   locale: Locale;
@@ -10,46 +8,11 @@ interface Props {
 }
 
 const { locale, shotId = 'library' } = Astro.props;
-const t = STRINGS[locale].shinkiemu;
-const shot = t.shots.find((item) => item.id === shotId) ?? t.shots[0];
-const lang = LANG[locale];
-const themes = ['dark', 'light'] as const;
-const file = (theme: string, size: string, ext: string) => `/shots/${theme}/${shot.id}-${lang}-${size}.${ext}`;
+const shots = STRINGS[locale].shinkiemu.shots;
+const shot = shots.find((item) => item.id === shotId) ?? shots[0];
 ---
 
-<div class="hero-showcase">
-  <div class="showcase-bar" aria-hidden="true">
-    <span class="showcase-dots"><i></i><i></i><i></i></span>
-    <span class="showcase-label">ShinkiEMU Manager</span>
-  </div>
-  {
-    themes.map((theme) => (
-      <a
-        class:list={['showcase-frame', `shot-${theme}`]}
-        href={file(theme, '1600', 'webp')}
-        data-lightbox-trigger
-        data-lightbox-title={shot.title}
-        data-lightbox-caption={shot.caption}
-        data-lightbox-dark={file('dark', '1600', 'webp')}
-        data-lightbox-light={file('light', '1600', 'webp')}
-        data-lightbox-alt={shot.alt}
-      >
-        <picture>
-          <source
-            type="image/webp"
-            srcset={`${file(theme, '800', 'webp')} 800w, ${file(theme, '1600', 'webp')} 1600w`}
-            sizes="(min-width: 64rem) 44vw, calc(100vw - 2rem)"
-          />
-          <img
-            src={file(theme, '800', 'png')}
-            width="1600"
-            height="1000"
-            alt={shot.alt}
-            fetchpriority="high"
-            decoding="async"
-          />
-        </picture>
-      </a>
-    ))
-  }
+<div class="hero-showcase shot-pair">
+  <div class="shot-desktop"><ManagerShot {locale} {shot} device="desktop" hero /></div>
+  <div class="shot-phone"><ManagerShot {locale} {shot} device="phone" hero /></div>
 </div>

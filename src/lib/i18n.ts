@@ -139,7 +139,9 @@ const zh = {
     downloadTitle: '下载',
     downloadLead: '选择你的操作系统，获取最新版 ShinkiEMU Manager。每张卡片均附带 SHA-256 校验值与构建状态。',
     shotsTitle: '界面一览',
-    shotsLead: '支持深浅双主题与中英日三语切换，在一个清爽的界面里管理游戏库、引擎核心与补丁。',
+    shotsLead: '查看桌面和手机上的游戏库、核心管理、补丁与设置。截图会随网站主题切换。',
+    desktopShot: '桌面',
+    phoneShot: '手机',
     closePreview: '关闭预览',
     enlargeShot: '点击查看大图',
     shots: [
@@ -768,8 +770,9 @@ const en: Strings = {
     downloadTitle: 'Download',
     downloadLead: 'Choose your platform to get the latest ShinkiEMU Manager. Each card includes SHA-256 checksums and build details.',
     shotsTitle: 'A look at the Manager',
-    shotsLead:
-      'Light and dark themes in three languages—manage your library, engine cores, and community patches in one clean interface.',
+    shotsLead: 'Explore the library, cores, patches, and settings on desktop and phone. Screenshots follow the site theme.',
+    desktopShot: 'Desktop',
+    phoneShot: 'Phone',
     closePreview: 'Close preview',
     enlargeShot: 'View full size',
     shots: [
@@ -1407,8 +1410,9 @@ const ja: Strings = {
     downloadTitle: 'ダウンロード',
     downloadLead: 'プラットフォームを選んで最新の ShinkiEMU Manager をダウンロード。各カードに SHA-256 チェックサムとビルド状況を掲載しています。',
     shotsTitle: '画面の紹介',
-    shotsLead:
-      'ライト／ダークテーマと 3 言語に対応。ライブラリ、エンジンコア、パッチをひとつのすっきりした画面で管理できます。',
+    shotsLead: 'デスクトップとスマートフォンのライブラリ、コア管理、パッチ、設定を紹介します。画像はサイトのテーマに連動します。',
+    desktopShot: 'デスクトップ',
+    phoneShot: 'スマートフォン',
     closePreview: 'プレビューを閉じる',
     enlargeShot: 'クリックで拡大',
     shots: [

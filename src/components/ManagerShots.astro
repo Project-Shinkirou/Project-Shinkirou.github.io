@@ -3,7 +3,8 @@
 // in the page's language. Clicking any screenshot (including HeroShowcase) opens
 // a native <dialog closedby="any"> lightbox; without JS, links still open the
 // full-size WebP directly. Below-the-fold images use loading="lazy" only.
-import { LANG, STRINGS, type Locale } from '../lib/i18n.ts';
+import ManagerShot from './ManagerShot.astro';
+import { STRINGS, type Locale } from '../lib/i18n.ts';
 
 interface Props {
   locale: Locale;
@@ -11,9 +12,6 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = STRINGS[locale].shinkiemu;
-const lang = LANG[locale];
-const themes = ['dark', 'light'] as const;
-const file = (theme: string, id: string, size: string, ext: string) => `/shots/${theme}/${id}-${lang}-${size}.${ext}`;
 ---
 
 <ul class="grid grid-2 shot-grid">
@@ -21,28 +19,10 @@ const file = (theme: string, id: string, size: string, ext: string) => `/shots/$
     t.shots.map((shot) => (
       <li class="card shot-card">
         <figure>
-          {themes.map((theme) => (
-            <a
-              class:list={['shot-link', `shot-${theme}`]}
-              href={file(theme, shot.id, '1600', 'webp')}
-              data-lightbox-trigger
-              data-lightbox-title={shot.title}
-              data-lightbox-caption={shot.caption}
-              data-lightbox-dark={file('dark', shot.id, '1600', 'webp')}
-              data-lightbox-light={file('light', shot.id, '1600', 'webp')}
-              data-lightbox-alt={shot.alt}
-              aria-label={`${shot.title} · ${t.enlargeShot}`}
-            >
-              <picture>
-                <source
-                  type="image/webp"
-                  srcset={`${file(theme, shot.id, '800', 'webp')} 800w, ${file(theme, shot.id, '1600', 'webp')} 1600w`}
-                  sizes="(min-width: 76rem) 36rem, (min-width: 48rem) calc(50vw - 3rem), calc(100vw - 4rem)"
-                />
-                <img src={file(theme, shot.id, '800', 'png')} width="1600" height="1000" alt={shot.alt} loading="lazy" decoding="async" />
-              </picture>
-            </a>
-          ))}
+          <div class="shot-pair">
+            <div class="shot-desktop"><ManagerShot {locale} {shot} device="desktop" /></div>
+            <div class="shot-phone"><ManagerShot {locale} {shot} device="phone" /></div>
+          </div>
           <figcaption>
             <strong>{shot.title}</strong>
             <span>{shot.caption}</span>
@@ -62,7 +42,7 @@ const file = (theme: string, id: string, size: string, ext: string) => `/shots/$
       </div>
       <button type="submit" class="button button-secondary shot-lightbox-close">{t.closePreview}</button>
     </form>
-    <img data-lightbox-img width="1600" height="1000" alt="" />
+    <img data-lightbox-img alt="" />
   </div>
 </dialog>
 
@@ -82,6 +62,12 @@ const file = (theme: string, id: string, size: string, ext: string) => `/shots/$
         const src = currentThemeSrc(trigger) ?? trigger.href;
         if (!src || !img) return;
         event.preventDefault();
+        dialog.dataset.device = trigger.dataset.lightboxDevice;
+        const thumbnail = trigger.querySelector('img');
+        if (thumbnail) {
+          img.width = Number(thumbnail.getAttribute('width'));
+          img.height = Number(thumbnail.getAttribute('height'));
+        }
         img.src = src;
         img.alt = trigger.dataset.lightboxAlt ?? '';
         if (heading) heading.textContent = trigger.dataset.lightboxTitle ?? '';
