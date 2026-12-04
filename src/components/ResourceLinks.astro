@@ -3,7 +3,7 @@
 // the links to one project's page.
 import { STRINGS, type Locale } from '../lib/i18n.ts';
 import { METADATA_REPO, ROUKAKU_REPO, SHINKIEMU_REPO } from '../lib/site-data.ts';
-import { ISSUES_URL, METADATA_ISSUES_URL, ORG_URL, RELEASES_URL } from '../lib/site.ts';
+import { DISCUSSIONS_URL, ISSUES_URL, METADATA_ISSUES_URL, ORG_URL, RELEASES_URL } from '../lib/site.ts';
 
 interface Props {
   locale: Locale;
@@ -31,6 +31,8 @@ const groups = [
   {
     title: t.community,
     links: [
+      { href: DISCUSSIONS_URL, label: t.discussions },
+      { href: `${docs}/contributing/`, label: t.contributingGuide },
       { href: `${METADATA_ISSUES_URL}/new/choose`, label: t.submitReport },
       { href: `${docs}/metadata/`, label: t.contributing },
       { href: ISSUES_URL, label: t.issues },

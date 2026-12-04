@@ -7,6 +7,7 @@ export const site = generated as SiteData;
 
 export const ORG_URL = 'https://github.com/Project-Shinkirou';
 export const ISSUES_URL = 'https://github.com/Project-Shinkirou/ShinkiEMU/issues';
+export const DISCUSSIONS_URL = 'https://github.com/Project-Shinkirou/ShinkiEMU/discussions';
 export const METADATA_ISSUES_URL = 'https://github.com/Project-Shinkirou/shinki-metadata/issues';
 /** Compatibility reports: the shinki-metadata `compatibility.yml` issue form. */
 export const COMPAT_ISSUE_URL = `${METADATA_ISSUES_URL}/new?template=compatibility.yml`;
