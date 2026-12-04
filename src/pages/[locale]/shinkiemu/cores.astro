@@ -2,8 +2,8 @@
 import PlatformStates from '../../../components/PlatformStates.astro';
 import StateLegend from '../../../components/StateLegend.astro';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
-import { formatBytes, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
-import { coreAnchor, corePlatformStates } from '../../../lib/platforms.ts';
+import { formatBytes, formatList, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
+import { coreAnchor, corePlatformStates, PLATFORM_ORDER } from '../../../lib/platforms.ts';
 import { coreReleaseLabel, latestCoreRelease, sortCoreReleases } from '../../../lib/site-data.ts';
 import { site } from '../../../lib/site.ts';
 
@@ -12,28 +12,44 @@ export function getStaticPaths() {
 }
 
 const locale = Astro.params.locale as Locale;
-const t = STRINGS[locale].cores;
+const strings = STRINGS[locale];
+const t = strings.cores;
 const base = `/${locale}`;
+const repoName = (repo: string) => repo.replace('https://github.com/', '');
+const platformOf = new Map(site.targets.map((target) => [target.triple, target.platform]));
 
 const cores = site.matrix.map((core) => {
   const releases = sortCoreReleases(site.cores.filter((release) => release.plugin_id === core.plugin_id));
+  const pluginIds = new Set([core.plugin_id, ...core.logical_cores.map((logical) => logical.id)]);
   return {
     ...core,
     anchor: coreAnchor(core.plugin_id),
     states: corePlatformStates(core, site.targets),
     supported: core.targets.filter((target) => target.status !== 'blocked').length,
-    shortRevision: core.revision.slice(0, 12),
-    repoName: core.repo.replace('https://github.com/', ''),
-    upstreamName: core.upstream?.replace('https://github.com/', '') ?? null,
-    upstreamIdentityName: core.identity?.upstream.repo.replace('https://github.com/', '') ?? null,
+    shortRevision: core.revision?.slice(0, 12) ?? null,
+    repoName: repoName(core.repo),
+    revisionRepoName: core.revision_repo === null ? null : repoName(core.revision_repo),
+    upstreamName: core.upstream === null ? null : repoName(core.upstream),
     upstreamCommitShort: core.identity?.upstream.commit.slice(0, 12) ?? null,
-    // Same original engine, different implementation (e.g. Musica and ReMinori).
+    bundledPlatforms: PLATFORM_ORDER.filter((platform) =>
+      core.static_manager_targets.some((triple) => platformOf.get(triple) === platform),
+    ),
     siblings: site.matrix.filter((other) => other.family === core.family && other.plugin_id !== core.plugin_id),
     releases,
     latestVersion: latestCoreRelease(releases)?.version ?? null,
-    reports: site.compatibility.filter((entry) => entry.emulator === core.plugin_id).length,
+    reports: site.compatibility.filter((entry) => pluginIds.has(entry.emulator)).length,
+    search: [
+      core.core,
+      core.family,
+      core.plugin_id,
+      core.license,
+      ...core.logical_cores.flatMap((logical) => [logical.id, logical.family_name]),
+    ]
+      .join(' ')
+      .toLowerCase(),
   };
 });
+const families = [...new Set(cores.map((core) => core.family))];
 ---
 
 <ProductLayout locale={locale} title={t.title} description={t.description} current="cores">
@@ -43,251 +59,338 @@ const cores = site.matrix.map((core) => {
     <p class="lead">{t.lead}</p>
     <p class="note">{t.supportedNote}</p>
     <StateLegend locale={locale} />
-    <nav aria-label={t.jump}>
-      <ul class="jump-list">
+  </div>
+
+  <div class="container section-tail">
+    <core-filter data-count={t.filterCount} data-total={cores.length}>
+      <form class="card filter-panel core-filter-bar" role="search" aria-label={t.jump} data-core-filter-form hidden>
+        <div class="filter-fields">
+          <label class="field field-search">
+            <span>{strings.patches.search}</span>
+            <input type="search" name="q" placeholder={t.filterPlaceholder} autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span>{t.family}</span>
+            <select name="family">
+              <option value="">{t.filterAllFamilies}</option>
+              {families.map((family) => <option value={family}>{family}</option>)}
+            </select>
+          </label>
+        </div>
+        <p class="filter-count core-filter-count" aria-live="polite" data-core-count>
+          {t.filterCount.replace('{shown}', String(cores.length)).replace('{total}', String(cores.length))}
+        </p>
+      </form>
+
+      <div class="core-list">
         {
           cores.map((core) => (
-            <li>
-              <a href={`#${core.anchor}`}>{core.core}</a>
-            </li>
+            <section
+              class="card core-card"
+              id={core.anchor}
+              aria-labelledby={`${core.anchor}-title`}
+              data-core-card
+              data-search={core.search}
+              data-family={core.family}
+            >
+              <div class="core-card-head">
+                <div class="core-title-group">
+                  <h2 id={`${core.anchor}-title`}>{core.core}</h2>
+                  <span class="chip">{core.family}</span>
+                  <span class="chip">{core.license}</span>
+                  {core.version && <code class="core-version-pill">{core.version}</code>}
+                </div>
+                {core.reports === 0 ? (
+                  <span class="muted">{t.compatibility(0)}</span>
+                ) : (
+                  <a href={`${base}/shinkiemu/compatibility/?core=${encodeURIComponent(core.plugin_id)}`}>
+                    {t.compatibility(core.reports)}
+                  </a>
+                )}
+              </div>
+
+              <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
+
+              {(core.publish_blocked || core.bundledPlatforms.length > 0 || core.siblings.length > 0) && (
+                <ul class="core-notes">
+                  {core.publish_blocked && (
+                    <li>
+                      <span class="chip chip-blocked">{t.publishBlocked}</span>
+                      {core.publish_blocked}
+                    </li>
+                  )}
+                  {core.bundledPlatforms.length > 0 && (
+                    <li>
+                      <span class="chip chip-static">{t.staticBadge}</span>
+                      {t.staticInManager(formatList(core.bundledPlatforms.map((platform) => strings.platform[platform]), locale))}
+                    </li>
+                  )}
+                  {core.siblings.length > 0 && <li>{t.sameFamily(core.siblings.map((other) => other.core).join(', '))}</li>}
+                </ul>
+              )}
+
+              <div class="core-disclosures">
+                {core.releases.length > 0 && (
+                  <details class="core-disclosure">
+                    <summary>{t.releasesSummary(core.releases.length, core.latestVersion)}</summary>
+                    <div class="disclosure-body">
+                      <p class="disclosure-hint">{t.releasesHint}</p>
+                      <div class="table-scroll" tabindex="0" role="region" aria-label={`${core.core} · ${t.releases}`}>
+                        <table class="data-table">
+                          <thead>
+                            <tr>
+                              <th scope="col">{t.version}</th>
+                              <th scope="col">{t.releasePlatform}</th>
+                              <th scope="col">{t.tag}</th>
+                              <th scope="col">{t.size}</th>
+                              <th scope="col">{t.sha256}</th>
+                              <th scope="col">{t.download}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {core.releases.map((release) => (
+                              <tr>
+                                <th scope="row" class="release-version">
+                                  {release.identity ? (
+                                    <span class="release-source">
+                                      <a
+                                        href={`${release.identity.upstream.repo}/tree/${release.identity.upstream.commit}`}
+                                        aria-label={t.upstreamRefLabel(
+                                          release.identity.upstream.ref_name,
+                                          release.identity.upstream.commit.slice(0, 12),
+                                          release.identity.upstream.repo.replace('https://github.com/', ''),
+                                        )}
+                                      >
+                                        <code class="ref-name">{release.identity.upstream.ref_name}</code>
+                                        <span class="muted">@</span>
+                                        <code class="hash hash-short">{release.identity.upstream.commit.slice(0, 12)}</code>
+                                      </a>
+                                      <span class="muted"> (adapter </span>
+                                      <a
+                                        href={`${release.identity.adapter.repo}/tree/${release.identity.adapter.commit}`}
+                                        aria-label={t.revisionLabel(
+                                          release.identity.adapter.commit.slice(0, 12),
+                                          release.identity.adapter.repo.replace('https://github.com/', ''),
+                                        )}
+                                      >
+                                        <code class="hash hash-short">{release.identity.adapter.commit.slice(0, 12)}</code>
+                                      </a>
+                                      <span class="muted">)</span>
+                                    </span>
+                                  ) : (
+                                    <code>{release.version}</code>
+                                  )}
+                                  {core.latestVersion === release.version && (
+                                    <span class="chip chip-supported">{t.latest}</span>
+                                  )}
+                                </th>
+                                <td class="nowrap">
+                                  <code>{release.platform}</code>
+                                </td>
+                                <td class="release-tag">
+                                  <code>{release.release_tag}</code>
+                                </td>
+                                <td class="nowrap">{formatBytes(release.size, locale)}</td>
+                                <td>
+                                  <code class="hash">{release.sha256}</code>
+                                </td>
+                                <td>
+                                  <a
+                                    class="button button-primary"
+                                    href={release.url}
+                                    aria-label={t.downloadLabel(
+                                      release.display_name,
+                                      release.platform,
+                                      coreReleaseLabel(release),
+                                    )}
+                                  >
+                                    {t.download}
+                                  </a>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </details>
+                )}
+
+                <details class="core-disclosure">
+                  <summary>{t.techDetails(core.supported, core.targets.length)}</summary>
+                  <div class="disclosure-body">
+                    <dl class="facts">
+                      <div>
+                        <dt>{t.pluginId}</dt>
+                        <dd>
+                          <code>{core.plugin_id}</code>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t.coreVersion}</dt>
+                        <dd>
+                          {core.version === null ? (
+                            <span class="muted">{t.noCatalogVersion}</span>
+                          ) : (
+                            <code class="core-version">{core.version}</code>
+                          )}
+                          {core.release && (
+                            <>
+                              <span class="muted"> · </span>
+                              <a
+                                href={`${core.release.repo}/releases/tag/${core.release.tag}`}
+                                aria-label={t.releaseTagLabel(core.release.tag, repoName(core.release.repo))}
+                              >
+                                <code>{core.release.tag}</code>
+                              </a>
+                            </>
+                          )}
+                        </dd>
+                      </div>
+                      {core.revision && core.revision_repo && (
+                        <div>
+                          <dt>{core.identity ? t.pinnedRevision : t.releaseRevision}</dt>
+                          <dd>
+                            <a
+                              href={`${core.revision_repo}/tree/${core.revision}`}
+                              aria-label={t.revisionLabel(core.shortRevision ?? '', core.revisionRepoName ?? '')}
+                            >
+                              <code class="hash hash-short">{core.shortRevision}</code>
+                            </a>
+                          </dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt>{t.sourceRepo}</dt>
+                        <dd>
+                          <a href={core.repo}>{core.repoName}</a>
+                          {core.adapter_branch && (
+                            <>
+                              <span class="muted"> · </span>
+                              <a
+                                href={`${core.repo}/tree/${core.adapter_branch}`}
+                                aria-label={t.adapterBranchLabel(core.adapter_branch, core.repoName)}
+                              >
+                                <code>{core.adapter_branch}</code>
+                              </a>
+                            </>
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t.upstream}</dt>
+                        <dd>
+                          {core.upstream ? (
+                            <a href={core.upstream} aria-label={t.upstreamLabel(core.core)}>
+                              {core.upstreamName}
+                            </a>
+                          ) : (
+                            <span class="muted">{t.owned}</span>
+                          )}
+                        </dd>
+                      </div>
+                      {core.identity && (
+                        <div>
+                          <dt>{t.upstreamRef}</dt>
+                          <dd>
+                            <span class="chip chip-static">
+                              {core.identity.upstream.ref_kind === 'tag' ? t.tagRef : t.branchRef}
+                            </span>{' '}
+                            <a
+                              href={`${core.identity.upstream.repo}/tree/${core.identity.upstream.commit}`}
+                              aria-label={t.upstreamRefLabel(
+                                core.identity.upstream.ref_name,
+                                core.upstreamCommitShort ?? '',
+                                core.upstreamName ?? '',
+                              )}
+                            >
+                              <code class="ref-name">{core.identity.upstream.ref_name}</code>
+                              <span class="muted">@</span>
+                              <code class="hash hash-short">{core.upstreamCommitShort}</code>
+                            </a>
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+
+                    <div class="table-scroll" tabindex="0" role="region" aria-label={`${core.core} · ${t.targets}`}>
+                      <table class="data-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">{t.target}</th>
+                            <th scope="col">{t.targetStatus}</th>
+                            <th scope="col">{t.reason}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {core.targets.map((target) => (
+                            <tr>
+                              <th scope="row">
+                                <code>{target.target}</code>
+                              </th>
+                              <td>
+                                <span class={`chip chip-${target.status === 'blocked' ? 'blocked' : 'supported'}`}>
+                                  {target.status === 'blocked' ? t.blocked : t.supported}
+                                </span>
+                                {target.status === 'static' && <span class="chip chip-static">{t.staticBadge}</span>}
+                              </td>
+                              <td>{target.reason}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </section>
           ))
         }
-      </ul>
-    </nav>
-  </div>
+      </div>
 
-  <div class="container core-list">
-    {
-      cores.map((core) => (
-        <section class="card core-card" id={core.anchor} aria-labelledby={`${core.anchor}-title`}>
-          <div class="core-card-head">
-            <h2 id={`${core.anchor}-title`}>{core.core}</h2>
-            {core.reports === 0 ? (
-              <span class="muted">{t.compatibility(0)}</span>
-            ) : (
-              <a href={`${base}/shinkiemu/compatibility/?core=${encodeURIComponent(core.plugin_id)}`}>
-                {t.compatibility(core.reports)}
-              </a>
-            )}
-          </div>
-
-          <dl class="facts">
-            <div>
-              <dt>{t.family}</dt>
-              <dd>{core.family}</dd>
-            </div>
-            <div>
-              <dt>{t.pluginId}</dt>
-              <dd>
-                <code>{core.plugin_id}</code>
-              </dd>
-            </div>
-            <div>
-              <dt>{t.license}</dt>
-              <dd>{core.license}</dd>
-            </div>
-            <div>
-              <dt>{t.coreVersion}</dt>
-              <dd>
-                <code class="core-version">{core.version}</code>
-              </dd>
-            </div>
-            <div>
-              <dt>{t.revision}</dt>
-              <dd>
-                <a href={`${core.repo}/tree/${core.revision}`} aria-label={t.revisionLabel(core.shortRevision, core.repoName)}>
-                  <code class="hash hash-short">{core.shortRevision}</code>
-                </a>
-              </dd>
-            </div>
-            <div>
-              <dt>{t.sourceRepo}</dt>
-              <dd>
-                <a href={core.repo}>{core.repoName}</a>
-                {core.adapter_branch && (
-                  <>
-                    <span class="muted"> · </span>
-                    <a
-                      href={`${core.repo}/tree/${core.adapter_branch}`}
-                      aria-label={t.adapterBranchLabel(core.adapter_branch, core.repoName)}
-                    >
-                      <code>{core.adapter_branch}</code>
-                    </a>
-                  </>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt>{t.upstream}</dt>
-              <dd>
-                {core.upstream ? (
-                  <a href={core.upstream} aria-label={t.upstreamLabel(core.core)}>
-                    {core.upstreamName}
-                  </a>
-                ) : (
-                  <span class="muted">{t.owned}</span>
-                )}
-              </dd>
-            </div>
-            {core.identity && (
-              <div>
-                <dt>{t.upstreamRef}</dt>
-                <dd>
-                  <span class="chip chip-static">
-                    {core.identity.upstream.ref_kind === 'tag' ? t.tagRef : t.branchRef}
-                  </span>{' '}
-                  <a
-                    href={`${core.identity.upstream.repo}/tree/${core.identity.upstream.commit}`}
-                    aria-label={t.upstreamRefLabel(
-                      core.identity.upstream.ref_name,
-                      core.upstreamCommitShort ?? '',
-                      core.upstreamIdentityName ?? '',
-                    )}
-                  >
-                    <code class="ref-name">{core.identity.upstream.ref_name}</code>
-                    <span class="muted">@</span>
-                    <code class="hash hash-short">{core.upstreamCommitShort}</code>
-                  </a>
-                </dd>
-              </div>
-            )}
-          </dl>
-
-          <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
-
-          {(core.publish_blocked || core.static_manager_targets.length > 0 || core.siblings.length > 0) && (
-            <ul class="core-notes">
-              {core.publish_blocked && (
-                <li>
-                  <span class="chip chip-blocked">{t.publishBlocked}</span>
-                  {core.publish_blocked}
-                </li>
-              )}
-              {core.static_manager_targets.length > 0 && (
-                <li>
-                  <span class="chip chip-static">{t.staticBadge}</span>
-                  {t.staticInManager(core.static_manager_targets.join(', '))}
-                </li>
-              )}
-              {core.siblings.length > 0 && <li>{t.sameFamily(core.siblings.map((other) => other.core).join(', '))}</li>}
-            </ul>
-          )}
-
-          <details class="target-details">
-            <summary>{t.targetsSummary(core.supported, core.targets.length)}</summary>
-            <div class="table-scroll" tabindex="0" role="region" aria-label={`${core.core} · ${t.targets}`}>
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t.target}</th>
-                    <th scope="col">{t.targetStatus}</th>
-                    <th scope="col">{t.reason}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {core.targets.map((target) => (
-                    <tr>
-                      <th scope="row">
-                        <code>{target.target}</code>
-                      </th>
-                      <td>
-                        <span class={`chip chip-${target.status === 'blocked' ? 'blocked' : 'supported'}`}>
-                          {target.status === 'blocked' ? t.blocked : t.supported}
-                        </span>
-                        {target.status === 'static' && <span class="chip chip-static">{t.staticBadge}</span>}
-                      </td>
-                      <td>{target.reason}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
-
-          <h3>{t.releases}</h3>
-          {core.releases.length === 0 ? (
-            <p class="muted">{t.noReleases}</p>
-          ) : (
-            <div class="table-scroll" tabindex="0" role="region" aria-label={`${core.core} · ${t.releases}`}>
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t.version}</th>
-                    <th scope="col">{t.releasePlatform}</th>
-                    <th scope="col">{t.tag}</th>
-                    <th scope="col">{t.size}</th>
-                    <th scope="col">{t.sha256}</th>
-                    <th scope="col">{t.download}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {core.releases.map((release) => (
-                    <tr>
-                      <th scope="row" class="release-version">
-                        {release.identity ? (
-                          <span class="release-source">
-                            <a
-                              href={`${release.identity.upstream.repo}/tree/${release.identity.upstream.commit}`}
-                              aria-label={t.upstreamRefLabel(
-                                release.identity.upstream.ref_name,
-                                release.identity.upstream.commit.slice(0, 12),
-                                release.identity.upstream.repo.replace('https://github.com/', ''),
-                              )}
-                            >
-                              <code class="ref-name">{release.identity.upstream.ref_name}</code>
-                              <span class="muted">@</span>
-                              <code class="hash hash-short">{release.identity.upstream.commit.slice(0, 12)}</code>
-                            </a>
-                            <span class="muted"> (adapter </span>
-                            <a
-                              href={`${release.identity.adapter.repo}/tree/${release.identity.adapter.commit}`}
-                              aria-label={t.revisionLabel(
-                                release.identity.adapter.commit.slice(0, 12),
-                                release.identity.adapter.repo.replace('https://github.com/', ''),
-                              )}
-                            >
-                              <code class="hash hash-short">{release.identity.adapter.commit.slice(0, 12)}</code>
-                            </a>
-                            <span class="muted">)</span>
-                          </span>
-                        ) : (
-                          <code>{release.version}</code>
-                        )}
-                        {core.latestVersion === release.version && (
-                          <span class="chip chip-supported">{t.latest}</span>
-                        )}
-                      </th>
-                      <td class="nowrap">
-                        <code>{release.platform}</code>
-                      </td>
-                      <td class="release-tag">
-                        <code>{release.release_tag}</code>
-                      </td>
-                      <td class="nowrap">{formatBytes(release.size, locale)}</td>
-                      <td>
-                        <code class="hash">{release.sha256}</code>
-                      </td>
-                      <td>
-                        <a
-                          class="button button-primary"
-                          href={release.url}
-                          aria-label={t.downloadLabel(
-                            release.display_name,
-                            release.platform,
-                            coreReleaseLabel(release),
-                          )}
-                        >
-                          {t.download}
-                        </a>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      ))
-    }
+      <p class="no-match" role="status" data-core-no-match hidden>
+        {t.filterNoMatch}
+      </p>
+    </core-filter>
   </div>
 </ProductLayout>
+
+<script>
+  class CoreFilter extends HTMLElement {
+    connectedCallback() {
+      const form = this.querySelector<HTMLFormElement>('[data-core-filter-form]');
+      const input = form?.querySelector<HTMLInputElement>('input[name="q"]');
+      const select = form?.querySelector<HTMLSelectElement>('select[name="family"]');
+      const countEl = this.querySelector<HTMLElement>('[data-core-count]');
+      const emptyEl = this.querySelector<HTMLElement>('[data-core-no-match]');
+      const cards = [...this.querySelectorAll<HTMLElement>('[data-core-card]')];
+      if (!form || !input || !select) return;
+      form.hidden = false;
+
+      const template = this.dataset.count ?? '{shown}/{total}';
+      const total = this.dataset.total ?? String(cards.length);
+
+      const update = () => {
+        const query = input.value.trim().toLowerCase();
+        const family = select.value;
+        let shown = 0;
+        for (const card of cards) {
+          const matchesQuery = !query || (card.dataset.search ?? '').includes(query);
+          const matchesFamily = !family || card.dataset.family === family;
+          const visible = matchesQuery && matchesFamily;
+          card.hidden = !visible;
+          if (visible) shown += 1;
+        }
+        if (countEl) {
+          countEl.textContent = template.replace('{shown}', String(shown)).replace('{total}', total);
+        }
+        if (emptyEl) emptyEl.hidden = shown > 0;
+      };
+
+      input.addEventListener('input', update);
+      select.addEventListener('change', update);
+      form.addEventListener('submit', (e) => e.preventDefault());
+    }
+  }
+  if (!customElements.get('core-filter')) customElements.define('core-filter', CoreFilter);
+</script>

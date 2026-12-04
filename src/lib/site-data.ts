@@ -15,13 +15,50 @@ export const COMPATIBILITY_SCHEMA = 'shinki.emu.compatibility.v4';
 export const COMPATIBILITY_V5_SCHEMA = 'shinki.emu.compatibility.v5';
 export const CORES_SCHEMA = 'shinki.emu.cores.v1';
 export const CORES_V2_SCHEMA = 'shinki.emu.cores.v2';
+export const CORES_V3_SCHEMA = 'shinki.emu.cores.v3';
+/** Core catalog files of a snapshot, newest first; the portal reads the first one indexed. */
+export const CORE_CATALOG_FILES = ['cores-v3.json', 'cores-v2.json', 'cores.json'] as const;
+export type CoreCatalogFile = (typeof CORE_CATALOG_FILES)[number];
 export const PATCHES_SCHEMA = 'shinki.emu.patches.v1';
 export const PATCHES_V2_SCHEMA = 'shinki.emu.patches.v2';
 
 export const RELEASE_DOWNLOAD_PREFIX =
   'https://github.com/Project-Shinkirou/ShinkiEMU/releases/download/';
 export const SHINKIEMU_REPO = 'https://github.com/Project-Shinkirou/ShinkiEMU';
+export const METADATA_REPO = 'https://github.com/Project-Shinkirou/shinki-metadata';
 export const ROUKAKU_REPO = 'https://github.com/Project-Shinkirou/RoukakuEngine';
+
+/**
+ * The one organization repository allowed to publish each core in
+ * `cores-v3.json` (same table as `designated_release_repo` in ShinkiEMU
+ * `shinki-emu-metadata/src/cores.rs`). Catalog provenance never authorizes
+ * another repository for an existing plugin ID.
+ */
+const DESIGNATED_CORE_REPOS: Readonly<Record<string, string>> = {
+  'shinki.emu.adv32': 'shinki-emu-adv32',
+  'shinki.emu.cmvs': 'shinki-emu-cmvs',
+  'shinki.emu.lucifen': 'shinki-emu-lucifen',
+  'shinki.emu.musica': 'shinki-emu-musica',
+  'whitealbum2-Android': 'shinki-leaf',
+  'art3m1s-core': 'art3m1s-core',
+  'cmvs-rs': 'cmvs-rs',
+  CrySirror: 'CrySirror',
+  'ethornell-rs': 'ethornell-rs',
+  impacto: 'impacto',
+  'kirikiroid2-web': 'kirikiroid2-web',
+  krkr2: 'krkr2',
+  ReMinori: 'ReMinori',
+  renpy: 'renpy',
+  rfvp: 'rfvp',
+  'sena-rs': 'sena-rs',
+  siglus_rs: 'siglus_rs',
+};
+
+/** Designated owner repository URL of a core, or null for a plugin ID without one. */
+export function designatedCoreRepo(pluginId: string): string | null {
+  const name = Object.hasOwn(DESIGNATED_CORE_REPOS, pluginId) ? DESIGNATED_CORE_REPOS[pluginId] : undefined;
+  return name === undefined ? null : `https://github.com/Project-Shinkirou/${name}`;
+}
 
 export const MAX_INDEXED_FILE_BYTES = 8 * 1024 * 1024;
 export const MAX_INDEXED_TOTAL_BYTES = 64 * 1024 * 1024;
@@ -111,6 +148,8 @@ export interface CoreRelease {
   size: number;
   license: string;
   release_tag: string;
+  /** Repository whose release hosts `url`: the ShinkiEMU monorepo, or the core's designated owner repository (v3). */
+  repo: string;
   /** Present on new third-party releases; null for legacy and self-owned SemVer entries. */
   identity: CoreIdentity | null;
 }
@@ -202,13 +241,27 @@ export interface PatchEntry {
 export interface MatrixTarget {
   target: string;
   /**
-   * `static`: the core ships statically inside the Manager on this target
-   * (`static_manager_targets`). It is available to players there even though
-   * no standalone core package is built, so it counts as supported.
+   * `static`: the core ships inside the Manager package on this target (a
+   * signed iOS Framework from `ios_framework`, or an OpenHarmony HAP library
+   * from `ohos_hap`). It is available to players there even though no
+   * standalone core package exists, so it counts as supported.
    */
   status: 'supported' | 'static' | 'blocked';
-  /** Why the target is blocked, or why a static target has no standalone package. */
+  /** Why the target is blocked, or why a bundled target has no standalone package. */
   reason: string | null;
+}
+
+/** A core release recorded in the indexed catalog (`release.repo` hosts the tag). */
+export interface CoreReleaseRef {
+  repo: string;
+  tag: string;
+}
+
+/** A logical engine exposed by a multi-engine core package (e.g. CrySirror). */
+export interface LogicalCore {
+  id: string;
+  family_id: string;
+  family_name: string;
 }
 
 /** One core of ShinkiEMU `build/cores.toml`, with targets in `build/targets.toml` order. */
@@ -217,25 +270,31 @@ export interface MatrixCore {
   plugin_id: string;
   family: string;
   license: string;
+  /** Logical engine descriptors exposed by a multi-engine package; empty for single-engine cores. */
+  logical_cores: LogicalCore[];
   /**
-   * Upstream ref at the adapter revision for new third-party releases, or the
-   * manifest version for legacy/self-owned cores. `core-versions.json` renders
-   * the readable label from the same identity.
+   * Readable label of the current third-party adapter snapshot (upstream ref,
+   * upstream and adapter short commits), or the SemVer of a first-party core's
+   * newest catalog release. Null for a first-party core without one.
    */
-  version: string;
-  /** Commit the core is built from: the fork pin, or the ShinkiEMU commit for owned cores. */
-  revision: string;
-  /** Repository `revision` belongs to: the organization fork, or ShinkiEMU for owned cores. */
+  version: string | null;
+  /** Commit `version` is built from; it lives in `revision_repo`. Null with `version`. */
+  revision: string | null;
+  /** Repository holding `revision`: the adapter fork, the owner repo, or ShinkiEMU for legacy monorepo releases. */
+  revision_repo: string | null;
+  /** Source repository of the core: the organization fork of a third-party core, or a first-party owner repository. */
   repo: string;
-  /** Original upstream project of a third-party core (`[cores.source].upstream`); null for owned cores. */
+  /** First-party catalog release `version` comes from; null for third-party cores and unreleased first-party cores. */
+  release: CoreReleaseRef | null;
+  /** Original upstream project of a third-party core; null for first-party cores. */
   upstream: string | null;
-  /** Adapter branch of the organization fork; null for owned cores. */
+  /** Adapter branch of the organization fork; null for first-party cores. */
   adapter_branch: string | null;
-  /** Provenance of the current external release from `build/cores.toml`; null for legacy/owned cores. */
+  /** Provenance of the current third-party adapter snapshot; null for first-party cores. */
   identity: CoreIdentity | null;
   /** Non-empty when binaries are withheld until distribution review closes. */
   publish_blocked: string | null;
-  /** Targets where the core ships statically inside the Manager rather than as a package. */
+  /** Targets where the core ships inside the Manager package rather than as a standalone package. */
   static_manager_targets: string[];
   targets: MatrixTarget[];
 }
@@ -257,9 +316,18 @@ export interface BuildInventory {
 export interface SiteSources {
   roukaku_commit: string;
   shinkiemu_commit: string;
+  metadata_commit: string;
   /** Latest published Manager release tag at build time, `null` before the first release. */
   manager_release_tag: string | null;
   generated_at: string;
+}
+
+/** VNDB cover thumbnail fetched at build time for visual novels. */
+export interface VndbCover {
+  url: string;
+  width: number;
+  height: number;
+  sensitive: boolean;
 }
 
 /** VNDB title of a work or release, fetched at build time. */
@@ -268,6 +336,8 @@ export interface VndbTitle {
   title: string;
   /** Title in the original script when it differs from `title`. */
   alttitle: string | null;
+  /** Optional VNDB cover thumbnail (`vn` entries only). */
+  cover: VndbCover | null;
 }
 
 export interface VndbTitles {
@@ -282,9 +352,15 @@ export interface FamilyCoverage {
   releases: number;
 }
 
-/** VNDB release counts per engine family, fetched at build time. */
+/** VNDB release/work counts per engine family and VNDB catalog totals, fetched at build time. */
 export interface VndbCoverage {
   fetched_at: string;
+  /** Total visual novel works in VNDB (`GET /kana/stats` `vn`). */
+  total_vns: number;
+  /** Unique VNDB visual novels that have at least one release with an engine recorded. */
+  engine_vns: number;
+  /** Unique VNDB visual novels that have at least one release using a supported engine. */
+  supported_engine_vns: number;
   /** VNDB releases with any engine recorded. */
   engine_releases: number;
   /** Families in `build/cores.toml` order. */
@@ -301,7 +377,7 @@ export interface ManagerAsset {
   sha256: string | null;
   platform: Platform;
   architecture: Architecture | 'universal';
-  /** Set for test packages (iOS `-test.zip` and OpenHarmony `-debug-test-signed.hap`). */
+  /** Set for device test packages: the iOS sideload IPA, legacy iOS `-device-test.zip` and the OpenHarmony test-signed HAP. */
   variant: Variant | null;
 }
 
@@ -627,14 +703,21 @@ export function parseCompatibility(value: Json, cores: ReadonlySet<string>): Com
       issue: entry.issue === undefined || entry.issue === null ? null : integer(entry.issue, `${where}.issue`, 1),
       updated_at_unix_ms: integer(entry.updated_at_unix_ms, `${where}.updated_at_unix_ms`, 0),
     };
-    const key = [parsed.release_id, parsed.emulator, parsed.platform, parsed.architecture, parsed.variant].join('/');
+    const key = [
+      parsed.vn_id,
+      parsed.release_id,
+      parsed.emulator,
+      parsed.platform,
+      parsed.architecture,
+      parsed.variant,
+    ].join('/');
     if (keys.has(key)) throw new DataError(where, `duplicate record key ${key}`);
     keys.add(key);
     return parsed;
   });
 }
 
-/** `<tag>/<asset>` under the organization's ShinkiEMU release downloads. */
+/** `<tag>/<asset>` under the organization's ShinkiEMU release downloads (legacy hosted patches). */
 function releaseAsset(url: string): { tag: string; asset: string } | null {
   if (!url.startsWith(RELEASE_DOWNLOAD_PREFIX)) return null;
   const [tag, asset, ...rest] = url.slice(RELEASE_DOWNLOAD_PREFIX.length).split('/');
@@ -643,20 +726,71 @@ function releaseAsset(url: string): { tag: string; asset: string } | null {
   return { tag, asset };
 }
 
-/**
- * Validates the legacy `cores.json` or the additive `cores-v2.json`. Version 2
- * keeps every legacy entry and adds typed provenance to new third-party
- * releases; the portal prefers it when the metadata index publishes it and
- * falls back to version 1, which stays downloadable for older Managers.
- */
-export function parseCores(value: Json, cores: ReadonlySet<string>): CoreRelease[] {
-  const object = record(value, 'cores.json');
-  const v2 = object.schema === CORES_V2_SCHEMA;
-  const name = v2 ? 'cores-v2.json' : 'cores.json';
-  only(object, name, ['schema', 'entries']);
-  if (!v2 && object.schema !== CORES_SCHEMA) {
-    throw new DataError(`${name}.schema`, `expected ${CORES_SCHEMA} or ${CORES_V2_SCHEMA}`);
+/** Release tag and asset bytes accepted by the Rust `is_release_tag`/`is_asset_byte`. */
+const CORE_RELEASE_PART = /^[A-Za-z0-9._+-]+$/;
+
+function coreReleaseTag(value: Json, where: string): string {
+  const tag = text(value, where, 1, 128);
+  if (!CORE_RELEASE_PART.test(tag) || tag === '.' || tag === '..') {
+    throw new DataError(where, 'must be a release tag of [A-Za-z0-9._+-], not . or ..');
   }
+  return tag;
+}
+
+/**
+ * The repository and `<tag>/<asset>` of a core download, checked on the raw
+ * URL before any client could normalize it. Every catalog accepts the
+ * ShinkiEMU monorepo release downloads; `cores-v3.json` additionally accepts
+ * the core's designated owner repository, which must also be the adapter
+ * repository of a typed identity.
+ */
+function coreReleaseLocation(
+  url: string,
+  pluginId: string,
+  identity: CoreIdentity | null,
+  v3: boolean,
+): { repo: string; tag: string } | null {
+  let repo: string;
+  let path: string;
+  if (url.startsWith(RELEASE_DOWNLOAD_PREFIX)) {
+    repo = SHINKIEMU_REPO;
+    path = url.slice(RELEASE_DOWNLOAD_PREFIX.length);
+  } else {
+    const designated = designatedCoreRepo(pluginId);
+    const prefix = `${designated}/releases/download/`;
+    if (!v3 || designated === null || !url.startsWith(prefix)) return null;
+    if (identity !== null && identity.adapter.repo !== designated) return null;
+    repo = designated;
+    path = url.slice(prefix.length);
+  }
+  const [tag, asset, ...rest] = path.split('/');
+  if (rest.length > 0 || tag === undefined || asset === undefined) return null;
+  for (const [part, max] of [[tag, 128], [asset, 256]] as const) {
+    if (part.length === 0 || part.length > max || part === '.' || part === '..' || !CORE_RELEASE_PART.test(part)) return null;
+  }
+  return { repo, tag };
+}
+
+const CORE_CATALOG_SCHEMAS: Record<CoreCatalogFile, string> = {
+  'cores.json': CORES_SCHEMA,
+  'cores-v2.json': CORES_V2_SCHEMA,
+  'cores-v3.json': CORES_V3_SCHEMA,
+};
+
+/**
+ * Validates one core catalog file against its own schema. `cores.json` (v1)
+ * and `cores-v2.json` stay monorepo-only for older Managers; v2 adds typed
+ * provenance to third-party releases. `cores-v3.json` keeps every published
+ * entry and adds releases from each core's designated owner repository. The
+ * portal reads the newest indexed file (`CORE_CATALOG_FILES` order); a
+ * present file that fails validation fails the build instead of falling back.
+ */
+export function parseCores(value: Json, cores: ReadonlySet<string>, name: CoreCatalogFile): CoreRelease[] {
+  const object = record(value, name);
+  only(object, name, ['schema', 'entries']);
+  const schema = CORE_CATALOG_SCHEMAS[name];
+  if (object.schema !== schema) throw new DataError(`${name}.schema`, `expected ${schema}`);
+  const v3 = schema === CORES_V3_SCHEMA;
   const keys = new Set<string>();
   /** plugin id + release_sequence -> version; one release can span platforms. */
   const sequences = new Map<string, string>();
@@ -672,7 +806,7 @@ export function parseCores(value: Json, cores: ReadonlySet<string>): CoreRelease
     let identity: CoreIdentity | null = null;
     if (entry.identity === null) throw new DataError(`${where}.identity`, 'must be omitted, not null');
     if (entry.identity !== undefined) {
-      if (!v2) throw new DataError(`${where}.identity`, `only ${CORES_V2_SCHEMA} entries carry identity`);
+      if (schema === CORES_SCHEMA) throw new DataError(`${where}.identity`, `${CORES_SCHEMA} entries carry no identity`);
       identity = parseCoreIdentity(entry.identity, `${where}.identity`);
     }
     const versionText = text(entry.version, `${where}.version`, 1, 512);
@@ -691,17 +825,24 @@ export function parseCores(value: Json, cores: ReadonlySet<string>): CoreRelease
     if (identity !== null && pluginSlug.length > 32) {
       throw new DataError(`${where}.plugin_id`, 'external core slug exceeds 32 characters');
     }
-    const release_tag = pattern(entry.release_tag, `${where}.release_tag`, /^[A-Za-z0-9._-]{1,128}$/);
-    if (identity !== null) {
+    const release_tag = coreReleaseTag(entry.release_tag, `${where}.release_tag`);
+    const url = https(entry.url, `${where}.url`);
+    // Monorepo releases of a typed identity are tagged by plugin and version;
+    // an owner repository names its own release tags.
+    if (identity !== null && url.startsWith(RELEASE_DOWNLOAD_PREFIX)) {
       const expected = `core-${pluginSlug}-${version}`;
       if (release_tag !== expected) {
         throw new DataError(`${where}.release_tag`, `must be ${expected}`);
       }
     }
-    const url = https(entry.url, `${where}.url`);
-    const asset = releaseAsset(url);
-    if (!asset || asset.tag !== release_tag) {
-      throw new DataError(`${where}.url`, `must be ${RELEASE_DOWNLOAD_PREFIX}${release_tag}/<asset>`);
+    const location = coreReleaseLocation(url, plugin_id, identity, v3);
+    if (!location || location.tag !== release_tag) {
+      const designated = designatedCoreRepo(plugin_id);
+      throw new DataError(
+        `${where}.url`,
+        `must be ${RELEASE_DOWNLOAD_PREFIX}${release_tag}/<asset>` +
+          (v3 && designated !== null ? ` or ${designated}/releases/download/${release_tag}/<asset>` : ''),
+      );
     }
     const parsed: CoreRelease = {
       plugin_id,
@@ -715,6 +856,7 @@ export function parseCores(value: Json, cores: ReadonlySet<string>): CoreRelease
       size: integer(entry.size, `${where}.size`, 1, MAX_CORE_PACKAGE_BYTES),
       license: text(entry.license, `${where}.license`, 1, 128),
       release_tag,
+      repo: location.repo,
       identity,
     };
     const key = `${parsed.plugin_id}/${parsed.platform}/${parsed.version}`;
@@ -1034,20 +1176,50 @@ export function parsePatchesV2(value: Json, cores: ReadonlySet<string>): PatchEn
   });
 }
 
-export const BUILD_CORES_SCHEMA = 'shinki.emu.build_cores.v1';
+export const BUILD_CORES_SCHEMA = 'shinki.emu.build_cores.v2';
 export const BUILD_TARGETS_SCHEMA = 'shinki.emu.build_targets.v1';
 /** Written by `xtask site prepare` (`xtask/src/versions.rs`). */
-export const CORE_VERSIONS_SCHEMA = 'shinki.portal.core_versions.v1';
+export const CORE_VERSIONS_SCHEMA = 'shinki.portal.core_versions.v2';
+
+/** Targets whose Manager package carries signed iOS Frameworks (ShinkiEMU `apple::ios_frameworks::TARGETS`). */
+const IOS_FRAMEWORK_TARGETS: readonly string[] = ['aarch64-apple-ios', 'aarch64-apple-ios-sim', 'x86_64-apple-ios'];
+/** OpenHarmony targets and the HAP ABI an `ohos_hap` recipe selects for each. */
+const OHOS_HAP_ABIS: Readonly<Record<string, string>> = {
+  'aarch64-unknown-linux-ohos': 'arm64-v8a',
+  'x86_64-unknown-linux-ohos': 'x86_64',
+};
+
+/** Which targets an `ohos_hap` recipe bundles: both ABIs unless `abis` restricts them. */
+function ohosHapTargets(value: Json, where: string): string[] {
+  const recipe = record(value, where);
+  text(recipe.library, `${where}.library`, 1, 256);
+  const abis =
+    recipe.abis === undefined
+      ? Object.values(OHOS_HAP_ABIS)
+      : uniqueList(recipe.abis, `${where}.abis`, (abi, w) => oneOf(abi, w, Object.values(OHOS_HAP_ABIS)));
+  if (abis.length === 0) throw new DataError(`${where}.abis`, 'selects no ABI');
+  return Object.keys(OHOS_HAP_ABIS).filter((triple) => abis.includes(OHOS_HAP_ABIS[triple]));
+}
+
+/** A `core-versions.json` field that must be present, possibly as null. */
+function present(object: Record<string, Json>, key: string, where: string): Json {
+  if (!(key in object)) throw new DataError(`${where}.${key}`, 'is missing');
+  return object[key];
+}
 
 /**
- * Reads the parsed ShinkiEMU `build/targets.toml` and `build/cores.toml`, the
- * single build/release inventory, together with `core-versions.json` (each
- * core's readable version label at the revision it is built from). External
- * cores with `[cores.source].upstream_identity` carry the upstream ref and
- * both commits; legacy/owned cores keep their manifest SemVer. Fields the site
- * does not render (manifests, features, tools, runners) are ignored so
- * build-only additions do not break the portal; every rendered field is
- * validated.
+ * Reads the parsed ShinkiEMU `build/targets.toml` and `build/cores.toml`
+ * (`build_cores.v2`), the single build/release inventory, together with
+ * `core-versions.json`. A core with `[cores.attribution]` is a third-party
+ * adapter: `core-versions.json` names its organization fork, the commit the
+ * Manager pins (`build/core-producers.toml`) and the readable label of that
+ * snapshot. Other cores are first-party, published from their owner
+ * repository; their version is the newest indexed catalog release, or null
+ * before one exists. `ios_framework` and `ohos_hap` mark the targets where a
+ * core ships inside the Manager package. The private OpenHarmony simulator QA
+ * target is never published and is left out. Fields the site does not render
+ * (licenses, Android policies, tools, runners) are ignored so build-only
+ * additions do not break the portal; every rendered field is validated.
  */
 export function parseBuildInventory(targetsValue: Json, coresValue: Json, versionsValue: Json): BuildInventory {
   const versionsFile = record(versionsValue, 'core-versions.json');
@@ -1062,36 +1234,48 @@ export function parseBuildInventory(targetsValue: Json, coresValue: Json, versio
   }
   const targetList = array(targetsFile.targets, 'build-targets.toml.targets');
   if (targetList.length === 0) throw new DataError('build-targets.toml.targets', 'target list is empty');
-  const triples: string[] = [];
+  const seenTriples = new Set<string>();
   // Non-empty `blocked` blocks the Manager and every core on that target,
   // overriding `manager_supported` and each core's per-target state.
   const targetBlocked = new Map<string, string>();
-  const targets = targetList.map((raw, i): BuildTarget => {
+  const targets: BuildTarget[] = [];
+  targetList.forEach((raw, i) => {
     const where = `build-targets.toml.targets[${i}]`;
     const t = record(raw, where);
     const triple = pattern(t.triple, `${where}.triple`, TRIPLE);
-    if (triples.includes(triple)) throw new DataError(`${where}.triple`, `duplicate target "${triple}"`);
-    triples.push(triple);
+    if (seenTriples.has(triple)) throw new DataError(`${where}.triple`, `duplicate target "${triple}"`);
+    seenTriples.add(triple);
     if (typeof t.manager_supported !== 'boolean') throw new DataError(`${where}.manager_supported`, 'expected a boolean');
     const managerBlocked = text(t.manager_blocked ?? '', `${where}.manager_blocked`, 0, 1024);
     if (!t.manager_supported && managerBlocked === '') {
       throw new DataError(`${where}.manager_blocked`, 'unsupported Manager target needs a reason');
     }
     const blocked = text(t.blocked ?? '', `${where}.blocked`, 0, 1024);
+    const platform = oneOf(t.platform, `${where}.platform`, PLATFORMS);
+    const variant = oneOf(t.variant, `${where}.variant`, VARIANTS);
+    const architecture = oneOf(t.architecture, `${where}.architecture`, ARCHITECTURES);
+    if (platform === 'ohos' && variant === 'simulator') {
+      if (t.runner !== 'local-only' || t.manager_supported || t.manager_local_build === true) {
+        throw new DataError(where, 'a private QA target cannot be scheduled or published');
+      }
+      return;
+    }
     if (blocked !== '') targetBlocked.set(triple, blocked);
-    return {
+    targets.push({
       triple,
-      platform: oneOf(t.platform, `${where}.platform`, PLATFORMS),
-      architecture: oneOf(t.architecture, `${where}.architecture`, ARCHITECTURES),
-      variant: oneOf(t.variant, `${where}.variant`, VARIANTS),
+      platform,
+      architecture,
+      variant,
       manager:
         blocked !== ''
           ? { target: triple, status: 'blocked', reason: blocked }
           : t.manager_supported
             ? { target: triple, status: 'supported', reason: null }
             : { target: triple, status: 'blocked', reason: managerBlocked },
-    };
+    });
   });
+  const triples = targets.map((target) => target.triple);
+  const managerShips = new Set(targets.filter((target) => target.manager.status === 'supported').map((target) => target.triple));
 
   const coresFile = record(coresValue, 'build-cores.toml');
   if (coresFile.schema !== BUILD_CORES_SCHEMA) {
@@ -1100,15 +1284,29 @@ export function parseBuildInventory(targetsValue: Json, coresValue: Json, versio
   const coreList = array(coresFile.cores, 'build-cores.toml.cores');
   if (coreList.length === 0) throw new DataError('build-cores.toml.cores', 'core inventory is empty');
   const ids = new Set<string>();
+  const logicalIds = new Set<string>();
   const cores = coreList.map((raw, i): MatrixCore => {
     const where = `build-cores.toml.cores[${i}]`;
     const core = record(raw, where);
     const plugin_id = pattern(core.id, `${where}.id`, PLUGIN_ID);
-    if (ids.has(plugin_id)) throw new DataError(`${where}.id`, `duplicate core "${plugin_id}"`);
+    if (ids.has(plugin_id) || logicalIds.has(plugin_id)) throw new DataError(`${where}.id`, `duplicate core "${plugin_id}"`);
     ids.add(plugin_id);
+    const logical_cores: LogicalCore[] = array(core.logical_cores ?? [], `${where}.logical_cores`).map((rawLogical, j) => {
+      const lw = `${where}.logical_cores[${j}]`;
+      const logical = record(rawLogical, lw);
+      only(logical, lw, ['id', 'family_id', 'family_name']);
+      const id = pattern(logical.id, `${lw}.id`, PLUGIN_ID);
+      if (ids.has(id) || logicalIds.has(id)) throw new DataError(`${lw}.id`, `duplicate core "${id}"`);
+      logicalIds.add(id);
+      return {
+        id,
+        family_id: text(logical.family_id, `${lw}.family_id`, 1, 128),
+        family_name: text(logical.family_name, `${lw}.family_name`, 1, 128),
+      };
+    });
     const targetName = (value: Json, w: string) => {
       const triple = pattern(value, w, TRIPLE);
-      if (!triples.includes(triple)) throw new DataError(w, `target "${triple}" is not in build-targets.toml`);
+      if (!triples.includes(triple)) throw new DataError(w, `target "${triple}" is not a published target of build-targets.toml`);
       return triple;
     };
     const supported = uniqueList(core.supported_targets, `${where}.supported_targets`, targetName);
@@ -1123,83 +1321,107 @@ export function parseBuildInventory(targetsValue: Json, coresValue: Json, versio
     });
     const missing = triples.filter((triple) => !status[triple]);
     if (missing.length > 0) throw new DataError(where, `no supported/blocked status for ${missing.join(', ')}`);
-    const staticTargets = uniqueList(core.static_manager_targets ?? [], `${where}.static_manager_targets`, targetName);
-    // Statically embedded targets ship inside the Manager, so players have the
-    // core there; the inventory's `blocked` reason only explains why no
-    // standalone package exists.
-    for (const triple of staticTargets) status[triple] = { ...status[triple], status: 'static' };
+    // A signed iOS Framework or an OpenHarmony HAP library ships inside the
+    // Manager package, so players have the core wherever that Manager ships;
+    // the inventory's `blocked` reason explains why no standalone package exists.
+    if (core.ios_framework !== undefined && typeof core.ios_framework !== 'boolean') {
+      throw new DataError(`${where}.ios_framework`, 'expected a boolean');
+    }
+    const bundled = [
+      ...(core.ios_framework === true ? IOS_FRAMEWORK_TARGETS : []),
+      ...(core.ohos_hap === undefined ? [] : ohosHapTargets(core.ohos_hap, `${where}.ohos_hap`)),
+    ].filter((triple) => triples.includes(triple));
+    for (const triple of bundled) {
+      if (supported.includes(triple)) throw new DataError(where, `${triple} is both a standalone and a bundled target`);
+      if (managerShips.has(triple)) status[triple] = { ...status[triple], status: 'static' };
+    }
     for (const [triple, reason] of targetBlocked) status[triple] = { target: triple, status: 'blocked', reason };
     const publishBlocked = text(core.publish_blocked ?? '', `${where}.publish_blocked`, 0, 1024);
-
-    let repo = SHINKIEMU_REPO;
-    let upstream: string | null = null;
-    let pinned: string | null = null;
-    let adapterBranch: string | null = null;
-    let identity: CoreIdentity | null = null;
-    if (core.source !== undefined) {
-      const source = record(core.source, `${where}.source`);
-      repo = pattern(source.repo, `${where}.source.repo`, GITHUB_REPO);
-      if (!repo.startsWith(ORG_REPO_PREFIX)) throw new DataError(`${where}.source.repo`, 'must be an organization fork');
-      const pin = pattern(source.rev, `${where}.source.rev`, COMMIT);
-      pinned = pin;
-      upstream = pattern(source.upstream, `${where}.source.upstream`, GITHUB_REPO);
-      if (upstream.startsWith(ORG_REPO_PREFIX)) throw new DataError(`${where}.source.upstream`, 'must be the original project, not the fork');
-      adapterBranch =
-        source.branch === undefined || source.branch === null ? null : coreRefName(source.branch, `${where}.source.branch`);
-      if ((source.upstream_identity === undefined) !== (source.release_sequence === undefined)) {
-        throw new DataError(where, 'source.upstream_identity and source.release_sequence must be set together');
-      }
-      if (source.upstream_identity !== undefined) {
-        if (adapterBranch === null) throw new DataError(`${where}.source.branch`, 'an external release needs an adapter branch');
-        const upstreamIdentity = parseCoreUpstream(source.upstream_identity, `${where}.source.upstream_identity`);
-        if (upstreamIdentity.repo !== upstream) {
-          throw new DataError(
-            `${where}.source.upstream_identity.repo`,
-            'must match [cores.source].upstream',
-          );
-        }
-        identity = {
-          upstream: upstreamIdentity,
-          adapter: { repo, branch: adapterBranch, commit: pattern(pin, `${where}.source.rev`, CORE_COMMIT) },
-          release_sequence: integer(
-            source.release_sequence,
-            `${where}.source.release_sequence`,
-            1,
-            CORE_RELEASE_SEQUENCE_MAX,
-          ),
-        };
-      }
-    }
-    const versionWhere = `core-versions.json.cores.${plugin_id}`;
-    const version = record(versions[plugin_id], versionWhere);
-    only(version, versionWhere, ['version', 'rev']);
-    const revision = pattern(version.rev, `${versionWhere}.rev`, COMMIT);
-    if (pinned !== null && revision !== pinned) {
-      throw new DataError(`${versionWhere}.rev`, 'does not match the pinned [cores.source].rev');
-    }
-    const versionText = text(version.version, `${versionWhere}.version`, 1, 512);
-    if (identity === null) {
-      if (versionText.length > 64) {
-        throw new DataError(`${versionWhere}.version`, 'legacy core version exceeds 64 characters');
-      }
-      pattern(versionText, `${versionWhere}.version`, SEMVER);
-    } else if (versionText !== coreIdentityLabel(identity)) {
-      throw new DataError(`${versionWhere}.version`, `must be ${coreIdentityLabel(identity)}`);
-    }
-    return {
+    const common = {
       core: text(core.display_name, `${where}.display_name`, 1, 128),
       plugin_id,
       family: text(core.family_name, `${where}.family_name`, 1, 128),
       license: text(core.license, `${where}.license`, 1, 256),
-      version: versionText,
-      revision,
-      repo,
-      upstream,
-      adapter_branch: adapterBranch,
-      identity,
+      logical_cores,
       publish_blocked: publishBlocked === '' ? null : publishBlocked,
-      static_manager_targets: staticTargets,
+      static_manager_targets: triples.filter((triple) => status[triple].status === 'static'),
       targets: triples.map((triple) => status[triple]),
+    };
+
+    const versionWhere = `core-versions.json.cores.${plugin_id}`;
+    const entry = record(versions[plugin_id], versionWhere);
+    only(entry, versionWhere, ['repo', 'rev', 'version', 'release']);
+    const repo = coreRepo(present(entry, 'repo', versionWhere), `${versionWhere}.repo`, 'adapter');
+    const designated = designatedCoreRepo(plugin_id);
+    if (designated !== null && repo !== designated) throw new DataError(`${versionWhere}.repo`, `must be ${designated}`);
+    const revValue = present(entry, 'rev', versionWhere);
+    const versionValue = present(entry, 'version', versionWhere);
+    const releaseValue = present(entry, 'release', versionWhere);
+
+    if (core.attribution !== undefined) {
+      const attributionWhere = `${where}.attribution`;
+      const attribution = record(core.attribution, attributionWhere);
+      only(attribution, attributionWhere, ['adapter_branch', 'release_sequence', 'upstream_identity']);
+      if (releaseValue !== null) throw new DataError(`${versionWhere}.release`, 'must be null for a third-party core');
+      const identity: CoreIdentity = {
+        upstream: parseCoreUpstream(attribution.upstream_identity, `${attributionWhere}.upstream_identity`),
+        adapter: {
+          repo,
+          branch: coreRefName(attribution.adapter_branch, `${attributionWhere}.adapter_branch`),
+          commit: pattern(revValue, `${versionWhere}.rev`, CORE_COMMIT),
+        },
+        release_sequence: integer(
+          attribution.release_sequence,
+          `${attributionWhere}.release_sequence`,
+          1,
+          CORE_RELEASE_SEQUENCE_MAX,
+        ),
+      };
+      const label = coreIdentityLabel(identity);
+      if (versionValue !== label) throw new DataError(`${versionWhere}.version`, `must be ${label}`);
+      return {
+        ...common,
+        version: label,
+        revision: identity.adapter.commit,
+        revision_repo: repo,
+        repo,
+        release: null,
+        upstream: identity.upstream.repo,
+        adapter_branch: identity.adapter.branch,
+        identity,
+      };
+    }
+
+    if (releaseValue === null) {
+      if (revValue !== null || versionValue !== null) {
+        throw new DataError(versionWhere, 'rev and version must be null without a catalog release');
+      }
+      return { ...common, version: null, revision: null, revision_repo: null, repo, release: null, upstream: null, adapter_branch: null, identity: null };
+    }
+    const releaseWhere = `${versionWhere}.release`;
+    const releaseRecord = record(releaseValue, releaseWhere);
+    only(releaseRecord, releaseWhere, ['repo', 'tag']);
+    const releaseRepo = present(releaseRecord, 'repo', releaseWhere);
+    if (releaseRepo !== repo && releaseRepo !== SHINKIEMU_REPO) {
+      throw new DataError(`${releaseWhere}.repo`, `must be ${repo} or ${SHINKIEMU_REPO}`);
+    }
+    const version = pattern(text(versionValue, `${versionWhere}.version`, 1, 64), `${versionWhere}.version`, SEMVER);
+    const tag = coreReleaseTag(present(releaseRecord, 'tag', releaseWhere), `${releaseWhere}.tag`);
+    // Same rule as the producer: an owner repository tags the bare version, the
+    // ShinkiEMU monorepo tagged `core-<plugin slug>-v<version>`.
+    const expectedTag =
+      releaseRepo === SHINKIEMU_REPO ? `core-${plugin_id.toLowerCase().replace(/[._]/g, '-')}-v${version}` : version;
+    if (tag !== expectedTag) throw new DataError(`${releaseWhere}.tag`, `must be ${expectedTag}`);
+    return {
+      ...common,
+      version,
+      revision: pattern(revValue, `${versionWhere}.rev`, COMMIT),
+      revision_repo: releaseRepo,
+      repo,
+      release: { repo: releaseRepo, tag },
+      upstream: null,
+      adapter_branch: null,
+      identity: null,
     };
   });
   const unknown = Object.keys(versions).filter((id) => !ids.has(id));
@@ -1207,9 +1429,44 @@ export function parseBuildInventory(targetsValue: Json, coresValue: Json, versio
   return { targets, cores };
 }
 
+/** All valid core plugin IDs accepted by compatibility reports and patches, including logical cores. */
+export function allCorePluginIds(matrix: readonly MatrixCore[]): Set<string> {
+  const known = new Set<string>();
+  for (const core of matrix) {
+    known.add(core.plugin_id);
+    for (const logical of core.logical_cores) known.add(logical.id);
+  }
+  return known;
+}
+
+/**
+ * Each first-party core version must be the newest release of that core in
+ * the catalog the portal lists, hosted at the recorded repository and tag.
+ */
+export function checkCoreCatalogVersions(matrix: readonly MatrixCore[], releases: readonly CoreRelease[]): void {
+  for (const core of matrix) {
+    const { release } = core;
+    if (release === null) continue;
+    const where = `core-versions.json.cores.${core.plugin_id}`;
+    const own = releases.filter((entry) => entry.plugin_id === core.plugin_id);
+    if (!own.some((entry) => entry.version === core.version && entry.release_tag === release.tag && entry.repo === release.repo)) {
+      throw new DataError(`${where}.release`, `${release.repo} ${release.tag} (${core.version}) is not in the core catalog`);
+    }
+    if (latestCoreRelease(own)?.version !== core.version) {
+      throw new DataError(`${where}.version`, `is not the newest catalog release of ${core.plugin_id}`);
+    }
+  }
+}
+
 export function parseSources(value: Json): SiteSources {
   const object = record(value, 'site-sources.json');
-  only(object, 'site-sources.json', ['roukaku_commit', 'shinkiemu_commit', 'manager_release_tag', 'generated_at']);
+  only(object, 'site-sources.json', [
+    'roukaku_commit',
+    'shinkiemu_commit',
+    'metadata_commit',
+    'manager_release_tag',
+    'generated_at',
+  ]);
   const generated_at = text(object.generated_at, 'site-sources.json.generated_at', 1, 64);
   if (Number.isNaN(Date.parse(generated_at))) {
     throw new DataError('site-sources.json.generated_at', 'must be an ISO 8601 timestamp');
@@ -1217,6 +1474,7 @@ export function parseSources(value: Json): SiteSources {
   return {
     roukaku_commit: pattern(object.roukaku_commit, 'site-sources.json.roukaku_commit', COMMIT),
     shinkiemu_commit: pattern(object.shinkiemu_commit, 'site-sources.json.shinkiemu_commit', COMMIT),
+    metadata_commit: pattern(object.metadata_commit, 'site-sources.json.metadata_commit', COMMIT),
     manager_release_tag:
       object.manager_release_tag === null
         ? null
@@ -1227,18 +1485,45 @@ export function parseSources(value: Json): SiteSources {
 
 export const VNDB_TITLES_SCHEMA = 'shinki.portal.vndb_titles.v1';
 export const MANAGER_RELEASE_SCHEMA = 'shinki.portal.manager_release.v1';
-const MANAGER_TAG = /^manager-v[0-9A-Za-z.+-]{1,64}$/;
+/** A Manager release tag: the bare SemVer, or the `manager-v<version>` form of releases up to 0.1.0-beta.10. */
+const MANAGER_TAG = /^(manager-v)?[0-9][0-9A-Za-z.+-]{0,63}$/;
 
-function titleMap(value: Json, where: string, id: RegExp, required: ReadonlySet<string>): Record<string, VndbTitle> {
+function parseVndbCover(value: Json | undefined, where: string): VndbCover | null {
+  if (value === undefined || value === null) return null;
+  const obj = record(value, where);
+  only(obj, where, ['url', 'width', 'height', 'sensitive']);
+  const url = optionalHttps(obj.url, `${where}.url`);
+  if (!url || !url.startsWith('https://t.vndb.org/')) {
+    throw new DataError(`${where}.url`, 'must be an HTTPS URL on t.vndb.org');
+  }
+  const width = integer(obj.width, `${where}.width`, 1, 4096);
+  const height = integer(obj.height, `${where}.height`, 1, 4096);
+  let sensitive = false;
+  if (obj.sensitive !== undefined) {
+    if (typeof obj.sensitive !== 'boolean') throw new DataError(`${where}.sensitive`, 'must be a boolean');
+    sensitive = obj.sensitive;
+  }
+  return { url, width, height, sensitive };
+}
+
+function titleMap(
+  value: Json,
+  where: string,
+  id: RegExp,
+  required: ReadonlySet<string>,
+  allowCover: boolean,
+): Record<string, VndbTitle> {
   const object = record(value, where);
   const out: Record<string, VndbTitle> = {};
+  const allowed = allowCover ? ['title', 'alttitle', 'cover'] : ['title', 'alttitle'];
   for (const [key, entry] of Object.entries(object)) {
     pattern(key, `${where} key`, id);
     const item = record(entry, `${where}.${key}`);
-    only(item, `${where}.${key}`, ['title', 'alttitle']);
+    only(item, `${where}.${key}`, allowed);
     out[key] = {
       title: text(item.title, `${where}.${key}.title`, 1, 512),
       alttitle: optionalText(item.alttitle, `${where}.${key}.alttitle`, 1, 512),
+      cover: allowCover ? parseVndbCover(item.cover, `${where}.${key}.cover`) : null,
     };
   }
   for (const key of required) {
@@ -1253,25 +1538,53 @@ export function parseVndbTitles(value: Json, vnIds: ReadonlySet<string>, release
   only(object, 'vndb.json', ['schema', 'vn', 'release']);
   if (object.schema !== VNDB_TITLES_SCHEMA) throw new DataError('vndb.json.schema', `must be ${VNDB_TITLES_SCHEMA}`);
   return {
-    vn: titleMap(object.vn, 'vndb.json.vn', VN_ID, vnIds),
-    release: titleMap(object.release, 'vndb.json.release', RELEASE_ID, releaseIds),
+    vn: titleMap(object.vn, 'vndb.json.vn', VN_ID, vnIds, true),
+    release: titleMap(object.release, 'vndb.json.release', RELEASE_ID, releaseIds, false),
   };
 }
 
 export const VNDB_COVERAGE_SCHEMA = 'shinki.portal.vndb_coverage.v1';
+/**
+ * Families whose VNDB releases carry no engine label, so `xtask site prepare`
+ * has no count to publish. Leaf's Windows releases in scope have none, and
+ * AQUAPLUS Engine (the PS3 ports) is a different engine, not a proxy.
+ */
+const UNCOUNTED_FAMILIES: readonly string[] = ['Leaf'];
 
 /**
- * VNDB release counts for exactly the engine families of `build/cores.toml`
- * (written by `xtask site prepare`). A missing or extra family, a family with
- * no releases, or counts above the denominator fail the build.
+ * VNDB release counts for the engine families of `build/cores.toml` (written
+ * by `xtask site prepare`). Every family needs a count except the explicitly
+ * uncounted ones, which are left out rather than shown as zero. A missing or
+ * extra family, a family with no releases, or counts above the denominator
+ * fail the build.
  */
 export function parseVndbCoverage(value: Json, families: readonly string[]): VndbCoverage {
   const where = 'vndb-coverage.json';
   const object = record(value, where);
-  only(object, where, ['schema', 'fetched_at', 'engine_releases', 'families']);
+  only(object, where, [
+    'schema',
+    'fetched_at',
+    'total_vns',
+    'engine_vns',
+    'supported_engine_vns',
+    'engine_releases',
+    'families',
+  ]);
   if (object.schema !== VNDB_COVERAGE_SCHEMA) throw new DataError(`${where}.schema`, `must be ${VNDB_COVERAGE_SCHEMA}`);
   const fetched_at = text(object.fetched_at, `${where}.fetched_at`, 1, 64);
   if (Number.isNaN(Date.parse(fetched_at))) throw new DataError(`${where}.fetched_at`, 'must be an ISO 8601 timestamp');
+  const total_vns = integer(object.total_vns, `${where}.total_vns`, 1);
+  const engine_vns = integer(object.engine_vns, `${where}.engine_vns`, 1);
+  const supported_engine_vns = integer(object.supported_engine_vns, `${where}.supported_engine_vns`, 1);
+  if (engine_vns > total_vns) {
+    throw new DataError(`${where}.engine_vns`, `works with an engine (${engine_vns}) exceed total VNDB works (${total_vns})`);
+  }
+  if (supported_engine_vns > engine_vns) {
+    throw new DataError(
+      `${where}.supported_engine_vns`,
+      `supported-engine works (${supported_engine_vns}) exceed works with an engine (${engine_vns})`,
+    );
+  }
   const engine_releases = integer(object.engine_releases, `${where}.engine_releases`, 1);
   const engines = new Set<string>();
   const entries = array(object.families, `${where}.families`).map((raw, i): FamilyCoverage => {
@@ -1290,7 +1603,7 @@ export function parseVndbCoverage(value: Json, families: readonly string[]): Vnd
   const listed = entries.map((entry) => entry.family);
   const duplicate = listed.find((family, i) => listed.indexOf(family) !== i);
   if (duplicate !== undefined) throw new DataError(`${where}.families`, `duplicate family "${duplicate}"`);
-  const missing = families.filter((family) => !listed.includes(family));
+  const missing = families.filter((family) => !listed.includes(family) && !UNCOUNTED_FAMILIES.includes(family));
   if (missing.length > 0) throw new DataError(`${where}.families`, `no counts for ${missing.join(', ')}`);
   const extra = listed.filter((family) => !families.includes(family));
   if (extra.length > 0) throw new DataError(`${where}.families`, `not in build-cores.toml: ${extra.join(', ')}`);
@@ -1298,28 +1611,36 @@ export function parseVndbCoverage(value: Json, families: readonly string[]): Vnd
   if (total > engine_releases) {
     throw new DataError(`${where}.engine_releases`, `family counts (${total}) exceed releases with an engine (${engine_releases})`);
   }
-  return { fetched_at: new Date(fetched_at).toISOString(), engine_releases, families: entries, total };
+  return {
+    fetched_at: new Date(fetched_at).toISOString(),
+    total_vns,
+    engine_vns,
+    supported_engine_vns,
+    engine_releases,
+    families: entries,
+    total,
+  };
 }
 
 /**
- * Manager binary assets use ZIPs for desktop/Apple, one universal APK for
- * Android, and an OpenHarmony test-signed HAP for OHOS. Source bundles end in
- * `-sources.zip` and do not match.
+ * Platform packages of a Manager release; source bundles, redistribution
+ * archives and iOS Simulator test builds do not match. Releases tagged with
+ * the bare version name their binaries `ShinkiEMU-Manager-<version>-…`: ZIPs
+ * for Windows and Linux, one Universal DMG for macOS, one universal APK, a
+ * self-re-sign iOS device IPA and an experimental test-signed OpenHarmony HAP.
+ * Earlier `manager-v<version>` releases used `shinki-emu-manager-manager-
+ * <version>-…` with per-architecture macOS ZIPs and iOS test ZIPs.
  */
-function classifyAsset(name: string, version: string): Pick<ManagerAsset, 'platform' | 'architecture' | 'variant'> | null {
-  const prefix = `shinki-emu-manager-manager-${version}-`;
+function classifyAsset(name: string, version: string, legacy: boolean): Pick<ManagerAsset, 'platform' | 'architecture' | 'variant'> | null {
+  const prefix = legacy ? `shinki-emu-manager-manager-${version}-` : `ShinkiEMU-Manager-${version}-`;
   if (!name.startsWith(prefix)) return null;
-  if (name === `${prefix}android-universal.apk`) {
-    return { platform: 'android', architecture: 'universal', variant: null };
-  }
-  if (name === `${prefix}ohos-aarch64-debug-test-signed.hap`) {
-    return { platform: 'ohos', architecture: 'aarch64', variant: 'device' };
-  }
-  if (!name.endsWith('.zip')) return null;
-  const rest = name.slice(prefix.length, -'.zip'.length);
-  const ios = /^ios-(x86_64|aarch64)-(device|simulator)-test$/.exec(rest);
-  if (ios) return { platform: 'ios', architecture: ios[1] as Architecture, variant: ios[2] as Variant };
-  const desktop = /^(windows|linux|macos)-(x86_64|aarch64)$/.exec(rest);
+  const rest = name.slice(prefix.length);
+  if (rest === 'android-universal.apk') return { platform: 'android', architecture: 'universal', variant: null };
+  if (rest === 'ios-aarch64-device-sideload.ipa') return { platform: 'ios', architecture: 'aarch64', variant: 'device' };
+  if (rest === 'ohos-aarch64-debug-test-signed.hap') return { platform: 'ohos', architecture: 'aarch64', variant: 'device' };
+  if (!legacy && rest === 'macos-universal.dmg') return { platform: 'macos', architecture: 'universal', variant: null };
+  if (legacy && rest === 'ios-aarch64-device-test.zip') return { platform: 'ios', architecture: 'aarch64', variant: 'device' };
+  const desktop = (legacy ? /^(windows|linux|macos)-(x86_64|aarch64)\.zip$/ : /^(windows|linux)-(x86_64|aarch64)\.zip$/).exec(rest);
   if (desktop) return { platform: desktop[1] as Platform, architecture: desktop[2] as Architecture, variant: null };
   return null;
 }
@@ -1340,7 +1661,8 @@ export function parseManagerRelease(value: Json, expectedTag: string | null): Ma
   const tag = pattern(release.tag, `${where}.tag`, MANAGER_TAG);
   if (tag !== expectedTag) throw new DataError(`${where}.tag`, `${tag} does not match site-sources.json (${expectedTag})`);
   const version = pattern(release.version, `${where}.version`, SEMVER);
-  if (tag !== `manager-v${version}`) throw new DataError(`${where}.version`, `does not match tag ${tag}`);
+  const legacy = tag.startsWith('manager-v');
+  if (tag !== (legacy ? `manager-v${version}` : version)) throw new DataError(`${where}.version`, `does not match tag ${tag}`);
   if (typeof release.prerelease !== 'boolean') throw new DataError(`${where}.prerelease`, 'must be a boolean');
   const published_at = text(release.published_at, `${where}.published_at`, 1, 64);
   if (Number.isNaN(Date.parse(published_at))) throw new DataError(`${where}.published_at`, 'must be an ISO 8601 timestamp');
@@ -1354,8 +1676,11 @@ export function parseManagerRelease(value: Json, expectedTag: string | null): Ma
     const name = pattern(asset.name, `${at}.name`, ASSET);
     const url = https(asset.url, `${at}.url`);
     if (url !== `${RELEASE_DOWNLOAD_PREFIX}${tag}/${name}`) throw new DataError(`${at}.url`, 'must be this release download');
-    const kind = classifyAsset(name, version);
+    const kind = classifyAsset(name, version, legacy);
     if (!kind) return;
+    if (assets.some((other) => other.platform === kind.platform && other.architecture === kind.architecture && other.variant === kind.variant)) {
+      throw new DataError(`${at}.name`, `second ${kind.platform} ${kind.architecture} package`);
+    }
     assets.push({
       name,
       url,
@@ -1364,5 +1689,6 @@ export function parseManagerRelease(value: Json, expectedTag: string | null): Ma
       ...kind,
     });
   });
+  if (!legacy && assets.length === 0) throw new DataError(`${where}.assets`, `no ShinkiEMU-Manager-${version}- package`);
   return { tag, version, prerelease: release.prerelease, published_at: new Date(published_at).toISOString(), html_url, assets };
 }

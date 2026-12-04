@@ -2,7 +2,7 @@
 import ProductLayout from '../../../layouts/ProductLayout.astro';
 import VndbTitle from '../../../components/VndbTitle.astro';
 import { formatBytes, LANG, localizedText, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
-import { corePlatformStates, PLATFORM_ORDER } from '../../../lib/platforms.ts';
+import { coreDisplayNames, corePlatformStates, corePluginOwners, PLATFORM_ORDER } from '../../../lib/platforms.ts';
 import type { Platform } from '../../../lib/site-data.ts';
 import { PATCH_ISSUE_URL, site } from '../../../lib/site.ts';
 
@@ -15,12 +15,13 @@ const lang = LANG[locale];
 const strings = STRINGS[locale];
 const t = strings.patches;
 const base = `/${locale}`;
-const coreName: Record<string, string> = Object.fromEntries(site.matrix.map((core) => [core.plugin_id, core.core]));
+const coreName = coreDisplayNames(site.matrix);
+const coreOwners = corePluginOwners(site.matrix);
 const total = site.patches.length;
 
 // Patch data has no platform field. A patch is usable where one of the cores it
 // lists is available (buildable or embedded in the Manager) in the build matrix.
-const corePlatforms = new Map(
+const packagePlatforms = new Map(
   site.matrix.map((core) => [
     core.plugin_id,
     new Set(
@@ -29,6 +30,9 @@ const corePlatforms = new Map(
         .map((item) => item.platform),
     ),
   ]),
+);
+const corePlatforms = new Map(
+  [...coreOwners.entries()].map(([id, owner]) => [id, packagePlatforms.get(owner.plugin_id) ?? new Set<Platform>()]),
 );
 
 const searchText = (parts: (string | null | undefined)[]) =>
@@ -127,9 +131,13 @@ const filters = [
     name: 'core',
     label: t.core,
     options: site.matrix
-      .map((core) => ({ core, n: countWhere((patch) => patch.emulators.includes(core.plugin_id)) }))
+      .flatMap((core) => [
+        { id: core.plugin_id, label: core.core },
+        ...core.logical_cores.map((logical) => ({ id: logical.id, label: `${core.core} (${logical.family_name})` })),
+      ])
+      .map((item) => ({ ...item, n: countWhere((patch) => patch.emulators.includes(item.id)) }))
       .filter((item) => item.n > 0)
-      .map((item) => ({ value: item.core.plugin_id, work: undefined, label: withCount(item.core.core, item.n) })),
+      .map((item) => ({ value: item.id, work: undefined, label: withCount(item.label, item.n) })),
   },
   {
     name: 'platform',
@@ -151,39 +159,6 @@ const otherLang = (value: 'zh-CN' | 'en' | 'ja') => (value === lang ? undefined 
     <div class="actions">
       <a class="button button-primary" href={PATCH_ISSUE_URL}>{t.submit}</a>
     </div>
-  </div>
-
-  <div class="container patch-intro">
-    <section class="card patch-intro-card" aria-labelledby="patch-usage-title">
-      <h2 id="patch-usage-title">{t.usageTitle}</h2>
-      <ul class="patch-intro-list">
-        <li>{t.usageOnline}</li>
-        <li>{t.usageLocal}</li>
-      </ul>
-    </section>
-    <section class="card patch-intro-card" aria-labelledby="patch-req-title">
-      <h2 id="patch-req-title">{t.reqTitle}</h2>
-      <ul class="patch-intro-list">
-        {t.reqItems.map((item) => (
-          <li>{item}</li>
-        ))}
-      </ul>
-    </section>
-    <section class="card patch-intro-card" aria-labelledby="patch-submit-title">
-      <h2 id="patch-submit-title">{t.submitTitle}</h2>
-      <p>{t.submitLead}</p>
-      <ul class="patch-intro-list">
-        {t.submitItems.map((item) => (
-          <li>{item}</li>
-        ))}
-      </ul>
-      <p class="patch-note">{t.submitNote}</p>
-      <p>
-        <a class="button button-secondary" href={PATCH_ISSUE_URL}>
-          {t.submit}
-        </a>
-      </p>
-    </section>
   </div>
 
   <div class="container patch-page">
@@ -393,90 +368,133 @@ const otherLang = (value: 'zh-CN' | 'en' | 'ja') => (value === lang ? undefined 
   {
     total > 0 && (
       <section class="section container release-section" aria-labelledby="releases-title">
-        <h2 id="releases-title">{t.releasesTitle}</h2>
+        <h2 id="releases-title" class="sr-only">{t.releasesTitle}</h2>
         {releases.length === 0 ? (
           <p class="muted">{t.noReleases}</p>
         ) : (
-          <>
-            <p class="patch-note">{t.releasesLead}</p>
-            <div class="grid grid-2 release-grid">
-              {releases.map(({ release, patchIds }) => {
-                const title = localizedText(release.title, locale);
-                const vndb = site.titles.release[release.release_id];
-                return (
-                  <article
-                    class="card release-card"
-                    id={releaseAnchor(release.release_id)}
-                    aria-labelledby={`${releaseAnchor(release.release_id)}-title`}
-                  >
-                    <header class="release-card-head">
-                      <h3 id={`${releaseAnchor(release.release_id)}-title`} lang={otherLang(title.lang)}>
-                        {title.text}
-                      </h3>
-                      <span class="chip">{release.edition}</span>
-                    </header>
-                    <p class="release-vndb">
-                      <span class="vndb-title">{vndb.title}</span>
-                      {vndb.alttitle && <span class="vndb-alt">{vndb.alttitle}</span>}
-                      <a href={`https://vndb.org/${release.release_id}`} aria-label={t.vndbLink(release.release_id)}>
-                        {release.release_id}
-                      </a>
-                    </p>
-                    <dl class="facts facts-compact">
-                      <div>
-                        <dt>{t.work}</dt>
-                        <dd>
-                          <VndbTitle id={release.vn_id} kind="vn" />
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>{t.gameVersion}</dt>
-                        <dd>{release.game_version ?? <span class="muted">{t.noGameVersion}</span>}</dd>
-                      </div>
-                      <div class="facts-wide">
-                        <dt>{t.patchesFor}</dt>
-                        <dd>
-                          <ul class="release-patches">
-                            {patchIds.map((id) => {
-                              const patch = patchById.get(id)!;
-                              return (
-                                <li>
-                                  <a href={`#patch-${id}`} lang={otherLang(patch.shownTitle.lang)}>
-                                    {patch.shownTitle.text}
-                                  </a>
-                                  <span class="patch-version">{patch.version}</span>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        </dd>
-                      </div>
-                    </dl>
-                    <details class="release-files">
-                      <summary>{t.fingerprints(release.fingerprints.length)}</summary>
-                      <ul class="fingerprint-list">
-                        {release.fingerprints.map((file) => (
-                          <li>
-                            <code class="fingerprint-path">{file.path}</code>
-                            <span class="cell-sub">
-                              {t.size} {formatBytes(file.size, locale)}
-                            </span>
-                            <span class="cell-sub">
-                              {t.sha256} <code class="hash">{file.sha256}</code>
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  </article>
-                );
-              })}
+          <details class="card release-disclosure" data-release-disclosure>
+            <summary>{t.releasesToggle(releases.length)}</summary>
+            <div class="disclosure-body">
+              <p class="patch-note">{t.releasesLead}</p>
+              <div class="grid grid-2 release-grid">
+                {releases.map(({ release, patchIds }) => {
+                  const title = localizedText(release.title, locale);
+                  const vndb = site.titles.release[release.release_id];
+                  return (
+                    <article
+                      class="card release-card"
+                      id={releaseAnchor(release.release_id)}
+                      aria-labelledby={`${releaseAnchor(release.release_id)}-title`}
+                    >
+                      <header class="release-card-head">
+                        <h3 id={`${releaseAnchor(release.release_id)}-title`} lang={otherLang(title.lang)}>
+                          {title.text}
+                        </h3>
+                        <span class="chip">{release.edition}</span>
+                      </header>
+                      <p class="release-vndb">
+                        <span class="vndb-title">{vndb.title}</span>
+                        {vndb.alttitle && <span class="vndb-alt">{vndb.alttitle}</span>}
+                        <a href={`https://vndb.org/${release.release_id}`} aria-label={t.vndbLink(release.release_id)}>
+                          {release.release_id}
+                        </a>
+                      </p>
+                      <dl class="facts facts-compact">
+                        <div>
+                          <dt>{t.work}</dt>
+                          <dd>
+                            <VndbTitle id={release.vn_id} kind="vn" />
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>{t.gameVersion}</dt>
+                          <dd>{release.game_version ?? <span class="muted">{t.noGameVersion}</span>}</dd>
+                        </div>
+                        <div class="facts-wide">
+                          <dt>{t.patchesFor}</dt>
+                          <dd>
+                            <ul class="release-patches">
+                              {patchIds.map((id) => {
+                                const patch = patchById.get(id)!;
+                                return (
+                                  <li>
+                                    <a href={`#patch-${id}`} lang={otherLang(patch.shownTitle.lang)}>
+                                      {patch.shownTitle.text}
+                                    </a>
+                                    <span class="patch-version">{patch.version}</span>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </dd>
+                        </div>
+                      </dl>
+                      <details class="release-files">
+                        <summary>{t.fingerprints(release.fingerprints.length)}</summary>
+                        <ul class="fingerprint-list">
+                          {release.fingerprints.map((file) => (
+                            <li>
+                              <code class="fingerprint-path">{file.path}</code>
+                              <span class="cell-sub">
+                                {t.size} {formatBytes(file.size, locale)}
+                              </span>
+                              <span class="cell-sub">
+                                {t.sha256} <code class="hash">{file.sha256}</code>
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    </article>
+                  );
+                })}
+              </div>
             </div>
-          </>
+          </details>
         )}
       </section>
     )
   }
+
+  <div class="container section-tail">
+    <details class="card patch-guide-disclosure">
+      <summary>{t.guideToggle}</summary>
+      <div class="disclosure-body">
+        <div class="patch-intro patch-intro-nested">
+          <section class="patch-intro-block" aria-labelledby="patch-usage-title">
+            <h2 id="patch-usage-title">{t.usageTitle}</h2>
+            <ul class="patch-intro-list">
+              <li>{t.usageOnline}</li>
+              <li>{t.usageLocal}</li>
+            </ul>
+          </section>
+          <section class="patch-intro-block" aria-labelledby="patch-req-title">
+            <h2 id="patch-req-title">{t.reqTitle}</h2>
+            <ul class="patch-intro-list">
+              {t.reqItems.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </section>
+          <section class="patch-intro-block" aria-labelledby="patch-submit-title">
+            <h2 id="patch-submit-title">{t.submitTitle}</h2>
+            <p>{t.submitLead}</p>
+            <ul class="patch-intro-list">
+              {t.submitItems.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+            <p class="patch-note">{t.submitNote}</p>
+            <p>
+              <a class="button button-secondary" href={PATCH_ISSUE_URL}>
+                {t.submit}
+              </a>
+            </p>
+          </section>
+        </div>
+      </div>
+    </details>
+  </div>
 </ProductLayout>
 
 <script>
@@ -564,13 +582,18 @@ const otherLang = (value: 'zh-CN' | 'en' | 'ja') => (value === lang ? undefined 
         history.replaceState(null, '', `${window.location.pathname}${suffix ? `?${suffix}` : ''}${window.location.hash}`);
       };
 
-      // A link to one patch (#patch-<id>) opens its details.
+      // A link to one patch (#patch-<id>) or release (#release-<id>) opens its enclosing details.
       const openTarget = () => {
-        const target = window.location.hash.startsWith('#patch-')
-          ? document.getElementById(decodeURIComponent(window.location.hash.slice(1)))
-          : null;
-        const details = target?.querySelector('details');
-        if (details) details.open = true;
+        if (window.location.hash.startsWith('#patch-')) {
+          const target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+          const details = target?.querySelector('details');
+          if (details) details.open = true;
+        } else if (window.location.hash.startsWith('#release-')) {
+          const wrapper = document.querySelector<HTMLDetailsElement>('[data-release-disclosure]');
+          if (wrapper) wrapper.open = true;
+          const target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+          target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       };
 
       form.addEventListener('input', (event) => {

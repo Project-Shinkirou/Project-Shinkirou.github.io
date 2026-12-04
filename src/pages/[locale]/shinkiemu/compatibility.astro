@@ -1,9 +1,12 @@
 ---
 import ProductLayout from '../../../layouts/ProductLayout.astro';
 import VndbTitle from '../../../components/VndbTitle.astro';
-import { formatPercent, formatUtc, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
+import { formatCount, formatCoveragePercent, formatPercent, formatUtc, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
+import { coreDisplayNames, corePluginOwners } from '../../../lib/platforms.ts';
 import { ARCHITECTURES, PLATFORMS, STATUSES, VARIANTS } from '../../../lib/site-data.ts';
-import { ISSUES_URL, site } from '../../../lib/site.ts';
+import { COMPAT_ISSUE_URL, METADATA_ISSUES_URL, site } from '../../../lib/site.ts';
+
+type Status = (typeof STATUSES)[number];
 
 export function getStaticPaths() {
   return LOCALES.map((locale) => ({ params: { locale } }));
@@ -13,9 +16,21 @@ const locale = Astro.params.locale as Locale;
 const strings = STRINGS[locale];
 const t = strings.compatibility;
 const base = `/${locale}`;
-const coreName: Record<string, string> = Object.fromEntries(site.matrix.map((core) => [core.plugin_id, core.core]));
+const coreName = coreDisplayNames(site.matrix);
+const coreOwners = corePluginOwners(site.matrix);
+
+const STATUS_RANK: Record<Status, number> = {
+  perfect: 0,
+  completable: 1,
+  flawed: 2,
+  boot_only: 3,
+  unplayable: 4,
+};
+
+// Default order: best compatibility status first, then alphabetical by work title.
 const entries = [...site.compatibility].sort(
   (a, b) =>
+    STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
     site.titles.vn[a.vn_id].title.localeCompare(site.titles.vn[b.vn_id].title, 'en') ||
     a.release_id.localeCompare(b.release_id, 'en', { numeric: true }) ||
     a.emulator.localeCompare(b.emulator) ||
@@ -23,13 +38,30 @@ const entries = [...site.compatibility].sort(
     a.architecture.localeCompare(b.architecture) ||
     a.variant.localeCompare(b.variant),
 );
+
 const total = entries.length;
+const uniqueWorks = new Set(entries.map((entry) => entry.vn_id)).size;
+const playableWorks = new Set(
+  entries.filter((entry) => entry.status === 'perfect' || entry.status === 'completable').map((entry) => entry.vn_id),
+).size;
+const playableCount = entries.filter((entry) => entry.status === 'perfect' || entry.status === 'completable').length;
+const playablePercent = formatPercent(playableCount, total, locale);
+const totalVns = site.coverage.total_vns;
+const engineVns = site.coverage.engine_vns;
+const supportedEngineVns = site.coverage.supported_engine_vns;
+const vndbCoveragePercent = formatCoveragePercent(uniqueWorks, totalVns, locale);
+const vndbCoverageRatio = totalVns > 0 ? Math.min(100, (uniqueWorks / totalVns) * 100) : 0;
+const vndbEngineEstimatedPercent = formatCoveragePercent(supportedEngineVns, engineVns, locale);
+const vndbEngineDirectPercent = formatCoveragePercent(supportedEngineVns, totalVns, locale);
+const vndbEngineEstimatedRatio = engineVns > 0 ? Math.min(100, (supportedEngineVns / engineVns) * 100) : 0;
+const vndbEngineDirectRatio = totalVns > 0 ? Math.min(100, (supportedEngineVns / totalVns) * 100) : 0;
+
 const summary = STATUSES.map((status) => {
   const count = entries.filter((entry) => entry.status === status).length;
   return { status, count, percent: formatPercent(count, total, locale) };
 });
 
-// Alphabetical index over the romanized VNDB title; non-Latin initials go to "other".
+// Alphabetical index over the romanized VNDB title; non-Latin initials go to "#".
 const OTHER = '#';
 const initialOf = (vnId: string) => {
   const first = site.titles.vn[vnId].title.trim().charAt(0).toUpperCase();
@@ -39,13 +71,46 @@ const initials = [...new Set(entries.map((entry) => initialOf(entry.vn_id)))].so
   a === OTHER ? 1 : b === OTHER ? -1 : a.localeCompare(b),
 );
 
+const SHA_SUFFIX = /^(.+)-([0-9a-f]{64})$/;
+const formatCoreVersion = (version: string) => {
+  const match = SHA_SUFFIX.exec(version);
+  return match ? `${match[1]} · ${match[2].slice(0, 7)}` : version;
+};
+
+const usedEmulators = new Set(entries.map((entry) => entry.emulator));
+const coreOptions = site.matrix.flatMap((core) => [
+  { value: core.plugin_id, label: core.core },
+  ...core.logical_cores
+    .filter((logical) => usedEmulators.has(logical.id))
+    .map((logical) => ({ value: logical.id, label: `${core.core} (${logical.family_name})` })),
+]);
+
 const filters = [
-  { name: 'core', label: t.core, options: site.matrix.map((core) => ({ value: core.plugin_id, label: core.core })) },
+  { name: 'core', label: t.core, options: coreOptions },
   { name: 'platform', label: t.platform, options: PLATFORMS.map((value) => ({ value, label: strings.platform[value] })) },
   { name: 'arch', label: t.architecture, options: ARCHITECTURES.map((value) => ({ value, label: strings.architecture[value] })) },
   { name: 'variant', label: t.variant, options: VARIANTS.map((value) => ({ value, label: strings.variant[value] })) },
 ];
-const submitUrl = `${ISSUES_URL}/new/choose`;
+
+const sortButtonAttrs = {
+  commandfor: 'compat-table',
+  command: '--sort',
+  'aria-description': t.sortable,
+} as Record<string, string>;
+
+// Localized column labels injected as CSS variables for stacked mobile cards.
+const cssLabel = (value: string) => JSON.stringify(value);
+const tableLabelStyle = [
+  `--label-2: ${cssLabel(t.columns.release)}`,
+  `--label-3: ${cssLabel(t.columns.core)}`,
+  `--label-4: ${cssLabel(t.columns.platform)}`,
+  `--label-5: ${cssLabel(t.columns.status)}`,
+  `--label-6: ${cssLabel(t.columns.versions)}`,
+  `--label-7: ${cssLabel(t.columns.notes)}`,
+  `--label-8: ${cssLabel(t.columns.report)}`,
+].join('; ');
+
+const submitUrl = COMPAT_ISSUE_URL;
 ---
 
 <ProductLayout locale={locale} title={t.title} description={t.description} current="compatibility">
@@ -59,14 +124,83 @@ const submitUrl = `${ISSUES_URL}/new/choose`;
   </div>
 
   <div class="container">
-    <compat-filter data-count={t.count} data-total={total}>
+    <compat-filter
+      data-count={t.count}
+      data-total={total}
+      data-sort-announce={t.sortAnnounce}
+      data-sort-asc={t.sortAsc}
+      data-sort-desc={t.sortDesc}
+    >
       {
         total > 0 && (
           <section class="card compat-summary" aria-labelledby="summary-title">
             <div class="summary-head">
               <h2 id="summary-title">{t.summaryTitle}</h2>
-              <p class="summary-total">{t.total(total)}</p>
+              <div class="summary-metrics">
+                <span class="summary-pill">{t.total(total)}</span>
+                <span class="summary-pill">{t.worksCount(uniqueWorks)}</span>
+                {playablePercent && <span class="chip chip-status-completable">{t.playableRate(playablePercent)}</span>}
+              </div>
             </div>
+            {(vndbCoveragePercent || vndbEngineEstimatedPercent) && (
+              <div class="compat-coverage-grid">
+                {vndbCoveragePercent && (
+                  <div class="compat-coverage">
+                    <div class="compat-coverage-head">
+                      <div class="compat-coverage-copy">
+                        <span class="compat-coverage-label">{t.vndbCoverageLabel}</span>
+                        <span class="compat-coverage-detail">
+                          {t.vndbCoverageDetail(
+                            formatCount(uniqueWorks, locale),
+                            formatCount(totalVns, locale),
+                            formatCount(playableWorks, locale),
+                          )}
+                        </span>
+                      </div>
+                      <strong class="compat-coverage-rate">{vndbCoveragePercent}</strong>
+                    </div>
+                    <div class="compat-coverage-track" aria-hidden="true">
+                      <span
+                        class="compat-coverage-fill"
+                        style={`width: ${vndbCoverageRatio.toFixed(4)}%`}
+                        data-nonzero={uniqueWorks > 0 ? 'true' : 'false'}
+                      />
+                    </div>
+                  </div>
+                )}
+                {vndbEngineEstimatedPercent && vndbEngineDirectPercent && (
+                  <div class="compat-coverage">
+                    <div class="compat-coverage-head">
+                      <div class="compat-coverage-copy">
+                        <span class="compat-coverage-label">{t.vndbEngineCoverageLabel}</span>
+                        <span class="compat-coverage-detail">
+                          {t.vndbEngineCoverageDetail(
+                            formatCount(supportedEngineVns, locale),
+                            formatCount(engineVns, locale),
+                            vndbEngineDirectPercent,
+                            formatCount(totalVns, locale),
+                          )}
+                        </span>
+                      </div>
+                      <strong class="compat-coverage-rate">
+                        {t.vndbEngineCoverageRate(vndbEngineEstimatedPercent)}
+                      </strong>
+                    </div>
+                    <div class="compat-coverage-track" aria-hidden="true">
+                      <span
+                        class="compat-coverage-fill-estimated"
+                        style={`width: ${vndbEngineEstimatedRatio.toFixed(2)}%`}
+                      />
+                      <span
+                        class="compat-coverage-fill compat-coverage-fill-direct"
+                        style={`width: ${vndbEngineDirectRatio.toFixed(2)}%`}
+                        data-nonzero={supportedEngineVns > 0 ? 'true' : 'false'}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
             <div class="status-bar" aria-hidden="true">
               {summary
                 .filter((item) => item.count > 0)
@@ -77,7 +211,13 @@ const submitUrl = `${ISSUES_URL}/new/choose`;
             <ul class="status-legend" aria-label={t.statusFilter}>
               {summary.map((item) => (
                 <li>
-                  <button type="button" class={`legend-item status-${item.status}`} data-status={item.status} aria-pressed="false">
+                  <button
+                    type="button"
+                    class={`legend-item status-${item.status}`}
+                    data-status={item.status}
+                    aria-pressed="false"
+                    disabled={item.count === 0}
+                  >
                     <span class="legend-swatch" aria-hidden="true" />
                     <span class="legend-label">{strings.status[item.status]}</span>
                     <span class="legend-numbers">
@@ -90,11 +230,22 @@ const submitUrl = `${ISSUES_URL}/new/choose`;
             </ul>
 
             <form class="filter-panel" role="search" aria-label={t.search}>
-              <div class="filter-fields">
-                <label class="field field-search">
+              <div class="filter-search-row">
+                <label class="field field-search-wide">
                   <span>{t.search}</span>
                   <input type="search" name="q" placeholder={t.searchPlaceholder} autocomplete="off" spellcheck="false" />
                 </label>
+                <label class="field field-sort">
+                  <span>{t.sortBy}</span>
+                  <select name="sort">
+                    <option value="status:ascending">{t.sortOptions.status}</option>
+                    <option value="work:ascending">{t.sortOptions.work}</option>
+                    <option value="updated:descending">{t.sortOptions.updated}</option>
+                    <option value="core:ascending">{t.sortOptions.core}</option>
+                  </select>
+                </label>
+              </div>
+              <div class="filter-select-grid">
                 {filters.map((filter) => (
                   <label class="field">
                     <span>{filter.label}</span>
@@ -127,7 +278,7 @@ const submitUrl = `${ISSUES_URL}/new/choose`;
                     </button>
                   ))}
                 </div>
-                <button type="reset" class="button button-secondary">
+                <button type="reset" class="button button-secondary filter-reset">
                   {t.reset}
                 </button>
               </div>
@@ -158,28 +309,88 @@ const submitUrl = `${ISSUES_URL}/new/choose`;
           </section>
         ) : (
           <>
-            <p class="filter-count" aria-live="polite" data-count-output>
-              {t.count.replace('{shown}', String(total)).replace('{total}', String(total))}
-            </p>
-            <div class="table-scroll" tabindex="0" role="region" aria-label={t.title}>
-              <table class="data-table compat-table">
+            <div class="compat-toolbar">
+              <p class="filter-count" aria-live="polite" data-count-output>
+                {t.count.replace('{shown}', String(total)).replace('{total}', String(total))}
+              </p>
+              <p class="sr-only" role="status" data-sort-status />
+            </div>
+            <div class="table-scroll compat-table-wrap" tabindex="0" role="region" aria-labelledby="compat-table-caption">
+              <table id="compat-table" class="data-table compat-table" style={tableLabelStyle}>
+                <caption id="compat-table-caption" class="sr-only">
+                  {t.title}
+                </caption>
                 <thead>
                   <tr>
-                    <th scope="col">{t.columns.work}</th>
+                    <th scope="col" data-sort-key="work" data-type="text">
+                      <button type="button" class="sort-btn" {...sortButtonAttrs}>
+                        <span>{t.columns.work}</span>
+                        <svg class="sort-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+                          <path class="sort-up" d="M6 1.5L9.5 5H2.5Z" fill="currentColor" />
+                          <path class="sort-down" d="M6 10.5L2.5 7H9.5Z" fill="currentColor" />
+                        </svg>
+                      </button>
+                    </th>
                     <th scope="col">{t.columns.release}</th>
-                    <th scope="col">{t.columns.core}</th>
-                    <th scope="col">{t.columns.platform}</th>
-                    <th scope="col">{t.columns.status}</th>
+                    <th scope="col" data-sort-key="core" data-type="text">
+                      <button type="button" class="sort-btn" {...sortButtonAttrs}>
+                        <span>{t.columns.core}</span>
+                        <svg class="sort-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+                          <path class="sort-up" d="M6 1.5L9.5 5H2.5Z" fill="currentColor" />
+                          <path class="sort-down" d="M6 10.5L2.5 7H9.5Z" fill="currentColor" />
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" data-sort-key="platform" data-type="text">
+                      <button type="button" class="sort-btn" {...sortButtonAttrs}>
+                        <span>{t.columns.platform}</span>
+                        <svg class="sort-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+                          <path class="sort-up" d="M6 1.5L9.5 5H2.5Z" fill="currentColor" />
+                          <path class="sort-down" d="M6 10.5L2.5 7H9.5Z" fill="currentColor" />
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" data-sort-key="status" data-type="number" aria-sort="ascending">
+                      <button type="button" class="sort-btn" {...sortButtonAttrs}>
+                        <span>{t.columns.status}</span>
+                        <svg class="sort-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+                          <path class="sort-up" d="M6 1.5L9.5 5H2.5Z" fill="currentColor" />
+                          <path class="sort-down" d="M6 10.5L2.5 7H9.5Z" fill="currentColor" />
+                        </svg>
+                      </button>
+                    </th>
                     <th scope="col">{t.columns.versions}</th>
                     <th scope="col">{t.columns.notes}</th>
-                    <th scope="col">{t.columns.report}</th>
+                    <th scope="col" data-sort-key="updated" data-type="number">
+                      <button type="button" class="sort-btn" {...sortButtonAttrs}>
+                        <span>{t.columns.report}</span>
+                        <svg class="sort-icon" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+                          <path class="sort-up" d="M6 1.5L9.5 5H2.5Z" fill="currentColor" />
+                          <path class="sort-down" d="M6 10.5L2.5 7H9.5Z" fill="currentColor" />
+                        </svg>
+                      </button>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {entries.map((entry) => {
+                  {entries.map((entry, rowIndex) => {
                     const work = site.titles.vn[entry.vn_id];
                     const release = site.titles.release[entry.release_id];
-                    const haystack = [entry.vn_id, entry.release_id, work.title, work.alttitle, release.title, release.alttitle]
+                    const displayCore = coreName[entry.emulator] ?? entry.emulator;
+                    const ownerId = coreOwners.get(entry.emulator)?.plugin_id ?? entry.emulator;
+                    const coreTokens = ownerId === entry.emulator ? entry.emulator : `${ownerId} ${entry.emulator}`;
+                    const haystack = [
+                      entry.vn_id,
+                      entry.release_id,
+                      work.title,
+                      work.alttitle,
+                      release.title,
+                      release.alttitle,
+                      displayCore,
+                      ownerId,
+                      entry.emulator,
+                      entry.notes,
+                    ]
                       .filter(Boolean)
                       .join('\n')
                       .toLowerCase();
@@ -187,20 +398,66 @@ const submitUrl = `${ISSUES_URL}/new/choose`;
                       <tr
                         data-search={haystack}
                         data-letter={initialOf(entry.vn_id)}
-                        data-core={entry.emulator}
+                        data-core={coreTokens}
                         data-platform={entry.platform}
                         data-arch={entry.architecture}
                         data-variant={entry.variant}
                         data-status={entry.status}
                       >
-                        <td>
-                          <VndbTitle id={entry.vn_id} kind="vn" />
-                        </td>
+                        <th scope="row" class="compat-work-cell" data-value={work.title}>
+                          <div class="compat-work">
+                            {work.cover ? (
+                              work.cover.sensitive ? (
+                                <button
+                                  type="button"
+                                  class="compat-cover compat-cover-toggle"
+                                  data-sensitive-cover
+                                  aria-pressed="false"
+                                  aria-label={t.revealCover}
+                                  data-label-show={t.revealCover}
+                                  data-label-hide={t.hideCover}
+                                >
+                                  <img
+                                    src={work.cover.url}
+                                    width={work.cover.width}
+                                    height={work.cover.height}
+                                    alt=""
+                                    loading={rowIndex < 4 ? 'eager' : 'lazy'}
+                                    decoding="async"
+                                    referrerpolicy="no-referrer"
+                                    class="compat-cover-img is-sensitive"
+                                  />
+                                  <span class="compat-cover-badge" aria-hidden="true">
+                                    18+
+                                  </span>
+                                </button>
+                              ) : (
+                                <a class="compat-cover" href={`https://vndb.org/${entry.vn_id}`} tabindex="-1" aria-hidden="true">
+                                  <img
+                                    src={work.cover.url}
+                                    width={work.cover.width}
+                                    height={work.cover.height}
+                                    alt=""
+                                    loading={rowIndex < 4 ? 'eager' : 'lazy'}
+                                    decoding="async"
+                                    referrerpolicy="no-referrer"
+                                    class="compat-cover-img"
+                                  />
+                                </a>
+                              )
+                            ) : (
+                              <span class="compat-cover compat-cover-fallback" aria-hidden="true">
+                                {initialOf(entry.vn_id)}
+                              </span>
+                            )}
+                            <VndbTitle id={entry.vn_id} kind="vn" />
+                          </div>
+                        </th>
                         <td>
                           <VndbTitle id={entry.release_id} kind="release" />
                         </td>
-                        <td>
-                          {coreName[entry.emulator]}
+                        <td data-value={displayCore}>
+                          <span class="compat-core-name">{displayCore}</span>
                           <code class="cell-sub plugin-id">
                             {entry.emulator.split('.').map((part, i) => (
                               <>
@@ -214,36 +471,42 @@ const submitUrl = `${ISSUES_URL}/new/choose`;
                             ))}
                           </code>
                         </td>
-                        <td class="nowrap">
+                        <td class="nowrap" data-value={`${entry.platform} ${entry.architecture} ${entry.variant}`}>
                           {strings.platform[entry.platform]}
                           <span class="cell-sub">
                             {strings.architecture[entry.architecture]} · {strings.variant[entry.variant]}
                           </span>
                         </td>
-                        <td>
-                          <span class={`chip chip-status-${entry.status}`}>{strings.status[entry.status]}</span>
+                        <td data-value={STATUS_RANK[entry.status]}>
+                          <span class={`chip chip-status-${entry.status}`}>
+                            <span class="status-dot" aria-hidden="true" />
+                            {strings.status[entry.status]}
+                          </span>
                         </td>
-                        <td class="nowrap">
+                        <td class="compat-versions">
                           {entry.emulator_version && (
-                            <span class="cell-sub">
-                              {t.coreVersion} {entry.emulator_version}
+                            <span class="version-line">
+                              <span class="version-tag">{t.coreVersion}</span>
+                              <code class="version-code" title={entry.emulator_version}>
+                                {formatCoreVersion(entry.emulator_version)}
+                              </code>
                             </span>
                           )}
                           {entry.manager_version && (
-                            <span class="cell-sub">
-                              {t.managerVersion} {entry.manager_version}
+                            <span class="version-line">
+                              <span class="version-tag">{t.managerVersion}</span>
+                              <code class="version-code">{entry.manager_version}</code>
                             </span>
                           )}
                         </td>
-                        <td class="notes">{entry.notes}</td>
-                        <td class="report-cell">
-                          {entry.issue === null ? (
-                            <span class="muted">{t.noIssue}</span>
-                          ) : (
-                            <a href={`${ISSUES_URL}/${entry.issue}`}>#{entry.issue}</a>
+                        <td class="notes">{entry.notes ?? <span class="muted">—</span>}</td>
+                        <td class="report-cell" data-value={entry.updated_at_unix_ms}>
+                          {entry.issue !== null && (
+                            <a class="report-issue" href={`${METADATA_ISSUES_URL}/${entry.issue}`}>
+                              #{entry.issue}
+                            </a>
                           )}
                           <span class="cell-sub">
-                            {t.columns.updated}{' '}
                             <time datetime={new Date(entry.updated_at_unix_ms).toISOString()}>
                               {formatUtc(entry.updated_at_unix_ms, locale, false)}
                             </time>
@@ -266,40 +529,120 @@ const submitUrl = `${ISSUES_URL}/new/choose`;
 </ProductLayout>
 
 <script>
-  // Client-side filtering. Every filter is mirrored in the URL query so a
-  // filtered view can be linked directly; without JavaScript all rows show.
+  // Client-side filtering & accessible table sorting. Filter and sort state are
+  // mirrored in URL query params; without JS, the table renders pre-sorted by status.
   const SELECTS = ['core', 'platform', 'arch', 'variant'] as const;
+  type SortDirection = 'ascending' | 'descending';
+  type CommandEvent = Event & { command?: string; source?: HTMLElement | null };
+  type MoveBeforeTarget = Element & { moveBefore?: (node: Node, child: Node | null) => void };
 
   class CompatFilter extends HTMLElement {
     connectedCallback() {
       const form = this.querySelector('form');
-      if (!form) return;
-      const rows = [...this.querySelectorAll<HTMLTableRowElement>('tbody tr')];
-      const count = this.querySelector<HTMLElement>('[data-count-output]');
+      const table = this.querySelector<HTMLTableElement>('#compat-table');
+      const tbody = table?.tBodies[0];
+      if (!form || !table || !tbody) return;
+
+      const rows = [...tbody.rows];
+      const countOutput = this.querySelector<HTMLElement>('[data-count-output]');
+      const sortStatus = this.querySelector<HTMLElement>('[data-sort-status]');
       const noMatch = this.querySelector<HTMLElement>('[data-no-match]');
-      const template = (this.dataset.count ?? '').replace('{total}', this.dataset.total ?? '');
+      const countTemplate = (this.dataset.count ?? '').replace('{total}', this.dataset.total ?? '');
+      const announceTemplate = this.dataset.sortAnnounce ?? '';
+      const dirLabels: Record<SortDirection, string> = {
+        ascending: this.dataset.sortAsc ?? 'ascending',
+        descending: this.dataset.sortDesc ?? 'descending',
+      };
+
       const search = form.elements.namedItem('q') as HTMLInputElement;
+      const sortSelect = form.elements.namedItem('sort') as HTMLSelectElement;
       const selects = Object.fromEntries(
         SELECTS.map((name) => [name, form.elements.namedItem(name) as HTMLSelectElement]),
       ) as Record<(typeof SELECTS)[number], HTMLSelectElement>;
       const statusButtons = [...this.querySelectorAll<HTMLButtonElement>('button[data-status]')];
       const letterButtons = [...this.querySelectorAll<HTMLButtonElement>('button[data-letter]')];
+      const sortableHeaders = [...table.tHead!.rows[0].cells].filter((th) => th.dataset.sortKey);
+      const headerByKey = new Map(sortableHeaders.map((th) => [th.dataset.sortKey!, th]));
+
+      const collator = new Intl.Collator(document.documentElement.lang || undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      });
+
       let status = '';
       let letter = '';
+      let sortKey = 'status';
+      let sortDir: SortDirection = 'ascending';
+      let visibleCount = rows.length;
 
-      // Unknown values (stale links) fall back to "all" instead of hiding everything.
-      const params = new URLSearchParams(window.location.search);
-      search.value = params.get('q') ?? '';
-      for (const name of SELECTS) {
-        const wanted = params.get(name) ?? '';
-        selects[name].value = [...selects[name].options].some((option) => option.value === wanted) ? wanted : '';
-      }
-      const wantedStatus = params.get('status') ?? '';
-      if (statusButtons.some((button) => button.dataset.status === wantedStatus)) status = wantedStatus;
-      const wantedLetter = params.get('letter') ?? '';
-      if (letterButtons.some((button) => button.dataset.letter === wantedLetter)) letter = wantedLetter;
+      const reorderRows = (ordered: HTMLTableRowElement[]) => {
+        const mover = tbody as MoveBeforeTarget;
+        if ('moveBefore' in Element.prototype && typeof mover.moveBefore === 'function') {
+          for (const row of ordered) mover.moveBefore(row, null);
+        } else {
+          for (const row of ordered) tbody.appendChild(row);
+        }
+      };
 
-      const apply = (updateUrl: boolean) => {
+      const sortRows = (key: string, direction: SortDirection, announce: boolean) => {
+        const th = headerByKey.get(key);
+        if (!th) return;
+        sortKey = key;
+        sortDir = direction;
+
+        for (const header of table.tHead!.rows[0].cells) header.removeAttribute('aria-sort');
+        th.setAttribute('aria-sort', direction);
+
+        const colIndex = th.cellIndex;
+        const isNumber = th.dataset.type === 'number';
+        const factor = direction === 'ascending' ? 1 : -1;
+
+        // Read each row's raw sort value once before sorting.
+        const keyed = [...tbody.rows].map((row) => {
+          const cell = row.cells[colIndex];
+          const raw = cell?.dataset.value ?? cell?.textContent?.trim() ?? '';
+          return { row, value: isNumber ? Number(raw) : raw };
+        });
+
+        keyed.sort((a, b) => {
+          if (isNumber) {
+            return factor * ((a.value as number) - (b.value as number));
+          }
+          return factor * collator.compare(a.value as string, b.value as string);
+        });
+
+        reorderRows(keyed.map((item) => item.row));
+
+        const selectVal = `${key}:${direction}`;
+        if ([...sortSelect.options].some((opt) => opt.value === selectVal)) {
+          sortSelect.value = selectVal;
+        }
+
+        if (announce && sortStatus && announceTemplate) {
+          const colLabel = th.querySelector('button span')?.textContent?.trim() ?? key;
+          sortStatus.textContent = announceTemplate
+            .replace('{column}', colLabel)
+            .replace('{direction}', dirLabels[direction])
+            .replace('{shown}', String(visibleCount));
+        }
+      };
+
+      const syncUrl = () => {
+        const query = search.value.trim().toLowerCase();
+        const next = new URLSearchParams();
+        if (query !== '') next.set('q', query);
+        for (const name of SELECTS) if (selects[name].value !== '') next.set(name, selects[name].value);
+        if (status !== '') next.set('status', status);
+        if (letter !== '') next.set('letter', letter);
+        if (sortKey !== 'status' || sortDir !== 'ascending') {
+          next.set('sort', sortKey);
+          next.set('dir', sortDir);
+        }
+        const suffix = next.toString();
+        history.replaceState(null, '', `${window.location.pathname}${suffix ? `?${suffix}` : ''}${window.location.hash}`);
+      };
+
+      const applyFilters = (updateUrl: boolean) => {
         const query = search.value.trim().toLowerCase();
         for (const button of statusButtons) button.setAttribute('aria-pressed', String(button.dataset.status === status));
         for (const button of letterButtons) button.setAttribute('aria-pressed', String(button.dataset.letter === letter));
@@ -309,43 +652,100 @@ const submitUrl = `${ISSUES_URL}/new/choose`;
             (query === '' || (row.dataset.search ?? '').includes(query)) &&
             (status === '' || row.dataset.status === status) &&
             (letter === '' || row.dataset.letter === letter) &&
-            SELECTS.every((name) => selects[name].value === '' || row.dataset[name] === selects[name].value);
+            SELECTS.every(
+              (name) => selects[name].value === '' || (row.dataset[name] ?? '').split(' ').includes(selects[name].value),
+            );
           row.hidden = !visible;
           if (visible) shown += 1;
         }
-        if (count) count.textContent = template.replace('{shown}', String(shown));
+        visibleCount = shown;
+        if (countOutput) countOutput.textContent = countTemplate.replace('{shown}', String(shown));
         if (noMatch) noMatch.hidden = shown !== 0;
-        if (!updateUrl) return;
-        const next = new URLSearchParams();
-        if (query !== '') next.set('q', query);
-        for (const name of SELECTS) if (selects[name].value !== '') next.set(name, selects[name].value);
-        if (status !== '') next.set('status', status);
-        if (letter !== '') next.set('letter', letter);
-        const suffix = next.toString();
-        history.replaceState(null, '', `${window.location.pathname}${suffix ? `?${suffix}` : ''}${window.location.hash}`);
+        if (updateUrl) syncUrl();
       };
+
+      const handleSortButton = (button: HTMLElement | null) => {
+        const th = button?.closest('th');
+        const key = th?.dataset.sortKey;
+        if (!th || !key) return;
+        const current = th.getAttribute('aria-sort');
+        const nextDir: SortDirection =
+          current === 'ascending' ? 'descending' : current === 'descending' ? 'ascending' : key === 'updated' ? 'descending' : 'ascending';
+        sortRows(key, nextDir, true);
+        syncUrl();
+      };
+
+      // Invoker Commands API (`commandfor` / `command="--sort"`) with feature-detected fallback.
+      table.addEventListener('command', (event) => {
+        const cmd = event as CommandEvent;
+        if (cmd.command === '--sort') handleSortButton(cmd.source ?? null);
+      });
+      if (!('commandForElement' in HTMLButtonElement.prototype)) {
+        for (const button of table.tHead!.querySelectorAll<HTMLButtonElement>('button[command="--sort"]')) {
+          button.addEventListener('click', () => handleSortButton(button));
+        }
+      }
+
+      // Restore filters & sort from URL query params.
+      const params = new URLSearchParams(window.location.search);
+      search.value = params.get('q') ?? '';
+      for (const name of SELECTS) {
+        const wanted = params.get(name) ?? '';
+        selects[name].value = [...selects[name].options].some((option) => option.value === wanted) ? wanted : '';
+      }
+      const wantedStatus = params.get('status') ?? '';
+      if (statusButtons.some((button) => button.dataset.status === wantedStatus && !button.disabled)) {
+        status = wantedStatus;
+      }
+      const wantedLetter = params.get('letter') ?? '';
+      if (letterButtons.some((button) => button.dataset.letter === wantedLetter)) letter = wantedLetter;
+
+      const wantedSort = params.get('sort') ?? '';
+      const wantedDir = params.get('dir');
+      if (headerByKey.has(wantedSort)) {
+        const dir: SortDirection = wantedDir === 'descending' ? 'descending' : 'ascending';
+        sortRows(wantedSort, dir, false);
+      }
 
       for (const button of statusButtons) {
         button.addEventListener('click', () => {
           status = status === button.dataset.status ? '' : (button.dataset.status ?? '');
-          apply(true);
+          applyFilters(true);
         });
       }
       for (const button of letterButtons) {
         button.addEventListener('click', () => {
           letter = button.dataset.letter ?? '';
-          apply(true);
+          applyFilters(true);
         });
       }
-      form.addEventListener('input', () => apply(true));
+      tbody.addEventListener('click', (event) => {
+        const toggle = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-sensitive-cover]');
+        if (!toggle) return;
+        const revealed = toggle.getAttribute('aria-pressed') === 'true';
+        const next = !revealed;
+        toggle.setAttribute('aria-pressed', String(next));
+        toggle.setAttribute('aria-label', next ? (toggle.dataset.labelHide ?? '') : (toggle.dataset.labelShow ?? ''));
+      });
+      sortSelect.addEventListener('change', () => {
+        const [key, dir] = sortSelect.value.split(':') as [string, SortDirection];
+        sortRows(key, dir === 'descending' ? 'descending' : 'ascending', true);
+        syncUrl();
+      });
+      form.addEventListener('input', (event) => {
+        if (event.target === sortSelect) return;
+        applyFilters(true);
+      });
       form.addEventListener('submit', (event) => event.preventDefault());
-      // `reset` fires before the controls are cleared.
       form.addEventListener('reset', () => {
         status = '';
         letter = '';
-        setTimeout(() => apply(true));
+        setTimeout(() => {
+          sortRows('status', 'ascending', false);
+          applyFilters(true);
+        });
       });
-      apply(false);
+      applyFilters(false);
     }
   }
   customElements.define('compat-filter', CompatFilter);

@@ -39,12 +39,12 @@ const links: { section: Section; href: string; label: string }[] = [
   { section: 'compatibility', href: `${base}/shinkiemu/compatibility/`, label: t.compatibility },
   { section: 'cores', href: `${base}/shinkiemu/cores/`, label: t.cores },
   { section: 'patches', href: `${base}/shinkiemu/patches/`, label: t.patches },
-  { section: 'roukaku', href: `${base}/roukaku/`, label: t.roukaku },
+  { section: 'faq', href: `${base}/shinkiemu/faq/`, label: t.faq },
 ];
 const docs: { section?: Section; href: string; label: string }[] = [
   { href: `${base}/shinkiemu/docs/`, label: t.shinkiemuDocs },
+  { section: 'roukaku', href: `${base}/roukaku/`, label: t.roukaku },
   { href: `${base}/roukaku/docs/`, label: t.roukakuDocs },
-  { section: 'faq', href: `${base}/shinkiemu/faq/`, label: t.faq },
   { section: 'status', href: `${base}/status/`, label: t.projectStatus },
 ];
 ---
@@ -57,6 +57,7 @@ const docs: { section?: Section; href: string; label: string }[] = [
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {!multilingual && <link rel="canonical" href={canonical} />}
     <meta property="og:title" content={pageTitle} />
     <meta property="og:type" content="website" />
@@ -117,6 +118,7 @@ const docs: { section?: Section; href: string; label: string }[] = [
         </nav>
 
         <div class="site-controls">
+          <a class="nav-cta" href={`${base}/shinkiemu/#download`}>{t.download}</a>
           {
             !multilingual && (
               <details class="nav-dropdown lang-switcher" data-dropdown>

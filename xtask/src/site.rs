@@ -22,6 +22,7 @@ pub fn http_client() -> Result<Client> {
 struct Sources {
     roukaku_commit: String,
     shinkiemu_commit: String,
+    metadata_commit: String,
     /// Latest published Manager release; part of the deployed record so the
     /// scheduled check redeploys when a release is published.
     manager_release_tag: Option<String>,
@@ -29,6 +30,23 @@ struct Sources {
 
 fn github_token() -> Option<String> {
     std::env::var("GITHUB_TOKEN").ok().filter(|s| !s.is_empty())
+}
+
+/// Bounded GET of `https://api.github.com/<path>`; non-success statuses are errors.
+pub fn github_api(client: &Client, token: Option<&str>, path: &str) -> Result<Vec<u8>> {
+    let mut request = client
+        .get(format!("https://api.github.com/{path}"))
+        .header("Accept", "application/vnd.github+json")
+        .header("X-GitHub-Api-Version", "2022-11-28");
+    if let Some(token) = token {
+        request = request.bearer_auth(token);
+    }
+    let response = request
+        .send()
+        .with_context(|| format!("fetching {path}"))?
+        .error_for_status()
+        .with_context(|| format!("fetching {path}"))?;
+    crate::snapshot::read_bounded(response, 1024 * 1024)
 }
 
 #[derive(Serialize, Deserialize)]
@@ -49,15 +67,6 @@ pub fn sources(out: &Path) -> Result<()> {
     let client = http_client()?;
     let token = github_token();
     let resolve = |repo: &str| -> Result<String> {
-        let url =
-            format!("https://api.github.com/repos/Project-Shinkirou/{repo}/git/ref/heads/main");
-        let mut request = client
-            .get(url)
-            .header("Accept", "application/vnd.github+json")
-            .header("X-GitHub-Api-Version", "2022-11-28");
-        if let Some(token) = &token {
-            request = request.bearer_auth(token);
-        }
         #[derive(Deserialize)]
         struct GitRef {
             object: GitObject,
@@ -68,8 +77,11 @@ pub fn sources(out: &Path) -> Result<()> {
             #[serde(rename = "type")]
             kind: String,
         }
-        let bytes =
-            crate::snapshot::read_bounded(request.send()?.error_for_status()?, 1024 * 1024)?;
+        let bytes = github_api(
+            &client,
+            token.as_deref(),
+            &format!("repos/Project-Shinkirou/{repo}/git/ref/heads/main"),
+        )?;
         let reference: GitRef = serde_json::from_slice(&bytes)?;
         ensure!(
             reference.object.kind == "commit" && crate::snapshot::is_commit(&reference.object.sha),
@@ -82,6 +94,7 @@ pub fn sources(out: &Path) -> Result<()> {
         &Sources {
             roukaku_commit: resolve("RoukakuEngine")?,
             shinkiemu_commit: resolve("ShinkiEMU")?,
+            metadata_commit: resolve("shinki-metadata")?,
             manager_release_tag: crate::external::latest_manager_release(
                 &client,
                 token.as_deref(),
@@ -136,14 +149,16 @@ fn new_directory(out: &Path) -> Result<PathBuf> {
     Ok(dunce::canonicalize(out)?)
 }
 
-pub fn prepare(roukaku: &Path, shinkiemu: &Path, out: &Path) -> Result<()> {
+pub fn prepare(roukaku: &Path, shinkiemu: &Path, metadata: &Path, out: &Path) -> Result<()> {
     // Claim the destination before starting any subprocess; never touch existing output.
     let out = new_directory(out)?;
     let result = (|| -> Result<()> {
         let roukaku = dunce::canonicalize(roukaku).context("opening RoukakuEngine checkout")?;
         let shinkiemu = dunce::canonicalize(shinkiemu).context("opening ShinkiEMU checkout")?;
+        let metadata = dunce::canonicalize(metadata).context("opening shinki-metadata checkout")?;
         let (roukaku_commit, roukaku_time) = revision(&roukaku)?;
         let (shinkiemu_commit, shinkiemu_time) = revision(&shinkiemu)?;
+        let (metadata_commit, metadata_time) = revision(&metadata)?;
         let prepared = Prepared {
             roukaku_docs_dir: dunce::canonicalize(roukaku.join("docs"))?,
             shinkiemu_docs_dir: dunce::canonicalize(shinkiemu.join("docs"))?,
@@ -152,9 +167,12 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, out: &Path) -> Result<()> {
             prepared.roukaku_docs_dir.is_dir() && prepared.shinkiemu_docs_dir.is_dir(),
             "product docs must be directories"
         );
-        let generated_at = DateTime::<Utc>::from_timestamp(roukaku_time.max(shinkiemu_time), 0)
-            .context("invalid source commit time")?
-            .to_rfc3339_opts(SecondsFormat::Secs, true);
+        let generated_at = DateTime::<Utc>::from_timestamp(
+            roukaku_time.max(shinkiemu_time).max(metadata_time),
+            0,
+        )
+        .context("invalid source commit time")?
+        .to_rfc3339_opts(SecondsFormat::Secs, true);
         let data = out.join("data");
         let metadata_target = std::env::var_os("CARGO_TARGET_DIR")
             .map(|dir| PathBuf::from(dir).join("metadata"))
@@ -162,7 +180,9 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, out: &Path) -> Result<()> {
         run(
             Command::new("cargo")
                 .current_dir(&shinkiemu)
-                .args(["xtask", "metadata", "build", "--out"])
+                .args(["xtask", "metadata", "build", "--root"])
+                .arg(&metadata)
+                .arg("--out")
                 .arg(&data)
                 // The product checkout's xtask alias runs Cargo with --locked.
                 .env("CARGO_TARGET_DIR", metadata_target),
@@ -178,15 +198,22 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, out: &Path) -> Result<()> {
         let token = github_token();
         let inventory = fs::read_to_string(data.join("build-cores.toml"))
             .context("reading build/cores.toml")?;
+        let producers = fs::read_to_string(shinkiemu.join("build/core-producers.toml"))
+            .context("reading build/core-producers.toml")?;
+        // The newest catalog the snapshot publishes; v3 is indexed only when it
+        // carries owner-repository releases.
+        let catalog = ["cores-v3.json", "cores-v2.json", "cores.json"]
+            .into_iter()
+            .map(|name| data.join(name))
+            .find(|path| path.is_file())
+            .context("metadata snapshot has no core catalog")?;
+        let catalog =
+            fs::read(&catalog).with_context(|| format!("reading {}", catalog.display()))?;
         write_json(
             &data.join("core-versions.json"),
-            &crate::versions::core_versions(
-                &shinkiemu,
-                &shinkiemu_commit,
-                &inventory,
-                &client,
-                token.as_deref(),
-            )?,
+            &crate::versions::core_versions(&inventory, &producers, &catalog, &mut |repo, tag| {
+                crate::versions::tag_commit(&client, token.as_deref(), repo, tag)
+            })?,
         )?;
         let release = crate::external::latest_manager_release(&client, token.as_deref())?;
         let manager_release_tag = release.as_ref().map(|release| release.tag.clone());
@@ -199,14 +226,19 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, out: &Path) -> Result<()> {
                 &fs::read(data.join(name)).with_context(|| format!("reading {name}"))?,
             )?)
         };
-        // patches-v2.json is additive; older snapshots only have patches.json.
+        // compatibility-v5.json and patches-v2.json are additive; older snapshots only have v4/v1.
+        let compatibility_file = if data.join("compatibility-v5.json").is_file() {
+            "compatibility-v5.json"
+        } else {
+            "compatibility.json"
+        };
         let patches_v2 = data
             .join("patches-v2.json")
             .is_file()
             .then(|| read("patches-v2.json"))
             .transpose()?;
         let (vn_ids, release_ids) = crate::external::referenced_ids(
-            &read("compatibility.json")?,
+            &read(compatibility_file)?,
             &read("patches.json")?,
             patches_v2.as_ref(),
         )?;
@@ -224,13 +256,16 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, out: &Path) -> Result<()> {
                 commits: Sources {
                     roukaku_commit: roukaku_commit.clone(),
                     shinkiemu_commit: shinkiemu_commit.clone(),
+                    metadata_commit: metadata_commit.clone(),
                     manager_release_tag,
                 },
                 generated_at,
             },
         )?;
         ensure!(
-            revision(&roukaku)?.0 == roukaku_commit && revision(&shinkiemu)?.0 == shinkiemu_commit,
+            revision(&roukaku)?.0 == roukaku_commit
+                && revision(&shinkiemu)?.0 == shinkiemu_commit
+                && revision(&metadata)?.0 == metadata_commit,
             "checkout revisions changed during preparation"
         );
         write_json(&out.join("prepared.json"), &prepared)?;
@@ -328,6 +363,7 @@ mod tests {
             prepare(
                 Path::new("missing-roukaku"),
                 Path::new("missing-shinkiemu"),
+                Path::new("missing-metadata"),
                 &out
             )
             .is_err()
@@ -340,7 +376,15 @@ mod tests {
     fn failed_prepare_removes_only_its_new_output() {
         let temp = tempfile::tempdir().unwrap();
         let out = temp.path().join("new");
-        assert!(prepare(&temp.path().join("missing"), temp.path(), &out).is_err());
+        assert!(
+            prepare(
+                &temp.path().join("missing"),
+                temp.path(),
+                temp.path(),
+                &out
+            )
+            .is_err()
+        );
         assert!(!out.exists());
         assert!(temp.path().exists());
     }

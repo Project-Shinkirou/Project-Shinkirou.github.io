@@ -33,8 +33,36 @@ const VNDB_ENGINES: &[(&str, &[&str])] = &[
     ("KiriKiri", &["KiriKiri"]),
     ("Ethornell / BGI", &["BGI/Ethornell"]),
     ("CMVS", &["CMVS"]),
+    // CMVS is counted in its own row; this shared family contributes CVNS.
+    ("CMVS / CVNS", &["CVNS"]),
+    ("ADV32", &["adv32"]),
+    ("Lucifen", &["Lucifen"]),
     ("MAGES.", &["MAGES. Engine"]),
     ("Ren’Py", &["Ren'Py"]),
+    // Multi-engine CrySirror core: count only exact VNDB engine strings not
+    // already covered by a dedicated family above, so no release counts twice.
+    (
+        "CrySirror",
+        &[
+            "QLIE",
+            "AVG32",
+            "RealLive",
+            "NScripter",
+            "ONScripter",
+            "CatSystem2",
+            "Majiro",
+            "AliceSoft System4.X",
+            "System-NNN",
+            "codeX RScript",
+            "N2System",
+            "Malie",
+            "ExHibit",
+            "Cocos2d",
+            "TyranoScript",
+            "Unity",
+            "Flash Player",
+        ],
+    ),
 ];
 
 #[derive(Serialize)]
@@ -91,7 +119,29 @@ fn github_get(client: &Client, token: Option<&str>, url: &str) -> Result<Vec<u8>
     crate::snapshot::read_bounded(request.send()?.error_for_status()?, 8 * 1024 * 1024)
 }
 
-/// Newest published (non-draft) `manager-v*` release, or `None` before the first one.
+fn manager_version(release: &GhRelease) -> Option<&str> {
+    let legacy = release.tag_name.strip_prefix("manager-v");
+    let version = legacy.unwrap_or(&release.tag_name);
+    if !(1..=64).contains(&version.len())
+        || !version.as_bytes()[0].is_ascii_digit()
+        || !version
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b".+-".contains(&byte))
+    {
+        return None;
+    }
+    (legacy.is_some()
+        || release.assets.iter().any(|asset| {
+            asset
+                .name
+                .strip_prefix("ShinkiEMU-Manager-")
+                .and_then(|suffix| suffix.strip_prefix(version))
+                .is_some_and(|suffix| suffix.starts_with('-'))
+        }))
+    .then_some(version)
+}
+
+/// Newest published Manager release, including old prefixed tags.
 pub fn latest_manager_release(
     client: &Client,
     token: Option<&str>,
@@ -103,20 +153,22 @@ pub fn latest_manager_release(
     )
     .context("listing ShinkiEMU releases")?;
     let releases: Vec<GhRelease> = serde_json::from_slice(&bytes)?;
+    select_manager_release(releases)
+}
+
+fn select_manager_release(releases: Vec<GhRelease>) -> Result<Option<ManagerRelease>> {
     let newest = releases
         .into_iter()
-        .filter(|release| !release.draft && release.tag_name.starts_with("manager-v"))
-        .filter_map(|release| release.published_at.clone().map(|at| (at, release)))
-        .max_by(|(a, _), (b, _)| a.cmp(b));
-    let Some((published_at, release)) = newest else {
+        .filter(|release| !release.draft)
+        .filter_map(|mut release| {
+            let published_at = release.published_at.take()?;
+            let version = manager_version(&release)?.to_owned();
+            Some((published_at, version, release))
+        })
+        .max_by(|(a, ..), (b, ..)| a.cmp(b));
+    let Some((published_at, version, release)) = newest else {
         return Ok(None);
     };
-    let version = release.tag_name["manager-v".len()..].to_owned();
-    ensure!(
-        !version.is_empty(),
-        "release tag {} has no version",
-        release.tag_name
-    );
     let assets = release
         .assets
         .into_iter()
@@ -162,12 +214,30 @@ pub fn manager_release_file(release: Option<ManagerRelease>) -> ManagerReleaseFi
     }
 }
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
+pub struct Cover {
+    /// VNDB thumbnail URL (`https://t.vndb.org/...`).
+    pub url: String,
+    pub width: u32,
+    pub height: u32,
+    /// True when VNDB flags the cover as suggestive/explicit (`sexual >= 1`) or violent (`violence >= 1`).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub sensitive: bool,
+}
+
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct Title {
     /// VNDB main title (romanized when the original script is not Latin).
     pub title: String,
     /// Title in the original script, when it differs.
     pub alttitle: Option<String>,
+    /// VNDB cover thumbnail for visual novels (`vn` endpoint only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover: Option<Cover>,
 }
 
 #[derive(Serialize)]
@@ -183,10 +253,44 @@ struct VndbPage {
 }
 
 #[derive(Deserialize)]
+struct VndbImage {
+    thumbnail: Option<String>,
+    thumbnail_dims: Option<[u32; 2]>,
+    sexual: Option<f64>,
+    violence: Option<f64>,
+}
+
+#[derive(Deserialize)]
 struct VndbItem {
     id: String,
     title: String,
     alttitle: Option<String>,
+    #[serde(default)]
+    image: Option<VndbImage>,
+}
+
+fn parse_vndb_cover(image: Option<VndbImage>) -> Result<Option<Cover>> {
+    let Some(image) = image else {
+        return Ok(None);
+    };
+    let (Some(url), Some([width, height])) = (image.thumbnail, image.thumbnail_dims) else {
+        return Ok(None);
+    };
+    ensure!(
+        url.starts_with("https://t.vndb.org/")
+            && !url.contains('#')
+            && !url.contains('@')
+            && width > 0
+            && height > 0,
+        "unexpected VNDB cover thumbnail: {url} ({width}x{height})"
+    );
+    let sensitive = image.sexual.unwrap_or(0.0) >= 1.0 || image.violence.unwrap_or(0.0) >= 1.0;
+    Ok(Some(Cover {
+        url,
+        width,
+        height,
+        sensitive,
+    }))
 }
 
 fn vndb_query(
@@ -196,6 +300,11 @@ fn vndb_query(
 ) -> Result<BTreeMap<String, Title>> {
     let mut titles = BTreeMap::new();
     let ids: Vec<&String> = ids.iter().collect();
+    let fields = if endpoint == "vn" {
+        "title, alttitle, image.thumbnail, image.thumbnail_dims, image.sexual, image.violence"
+    } else {
+        "title, alttitle"
+    };
     for chunk in ids.chunks(VNDB_PAGE) {
         let filters: Vec<Value> = chunk.iter().map(|id| json!(["id", "=", id])).collect();
         let filters = if filters.len() == 1 {
@@ -207,7 +316,7 @@ fn vndb_query(
         };
         let response = client
             .post(format!("{VNDB_API}/{endpoint}"))
-            .json(&json!({ "filters": filters, "fields": "title, alttitle", "results": VNDB_PAGE }))
+            .json(&json!({ "filters": filters, "fields": fields, "results": VNDB_PAGE }))
             .send()
             .with_context(|| format!("querying VNDB /{endpoint}"))?
             .error_for_status()
@@ -218,11 +327,17 @@ fn vndb_query(
             let alttitle = item
                 .alttitle
                 .filter(|alt| !alt.trim().is_empty() && *alt != item.title);
+            let cover = if endpoint == "vn" {
+                parse_vndb_cover(item.image)?
+            } else {
+                None
+            };
             titles.insert(
                 item.id,
                 Title {
                     title: item.title,
                     alttitle,
+                    cover,
                 },
             );
         }
@@ -315,7 +430,13 @@ pub fn vndb_titles(
 pub struct VndbCoverage {
     schema: &'static str,
     fetched_at: String,
-    /// VNDB releases with any engine recorded; the share's denominator.
+    /// Total visual novels recorded in VNDB (`GET /kana/stats` `vn`).
+    total_vns: u64,
+    /// Unique VNDB visual novels that have at least one release with an engine recorded.
+    engine_vns: u64,
+    /// Unique VNDB visual novels that have at least one release using a supported engine.
+    supported_engine_vns: u64,
+    /// VNDB releases with any engine recorded; the release share's denominator.
     engine_releases: u64,
     families: Vec<FamilyCoverage>,
 }
@@ -337,13 +458,16 @@ struct InventoryFamily {
     family_name: String,
 }
 
-/// Engine families of `build/cores.toml` in order of first appearance, each
-/// with its VNDB engine strings. A family without a mapping fails the build.
+/// VNDB labels for the classified families, in inventory order.
+/// The Windows Leaf releases in scope do not have a VNDB engine label.
 fn family_engines(inventory: &str) -> Result<Vec<(String, &'static [&'static str])>> {
     let inventory: InventoryFamilies =
         toml::from_str(inventory).context("parsing build/cores.toml family names")?;
     let mut families: Vec<(String, &'static [&'static str])> = Vec::new();
     for core in inventory.cores {
+        if core.family_name == "Leaf" {
+            continue;
+        }
         if families
             .iter()
             .any(|(family, _)| *family == core.family_name)
@@ -382,38 +506,81 @@ fn engine_filter(engines: &[&str]) -> Value {
     }
 }
 
+fn supported_engine_vn_filter(families: &[(String, &'static [&'static str])]) -> Value {
+    let all_engines: Vec<&str> = families
+        .iter()
+        .flat_map(|(_, engines)| engines.iter().copied())
+        .collect();
+    json!(["release", "=", engine_filter(&all_engines)])
+}
+
+#[derive(Deserialize)]
+struct VndbStats {
+    vn: u64,
+}
+
+fn vndb_total_vns(client: &Client) -> Result<u64> {
+    let response = client
+        .get(format!("{VNDB_API}/stats"))
+        .send()
+        .context("querying VNDB /stats")?
+        .error_for_status()
+        .context("VNDB /stats request failed")?;
+    let stats: VndbStats =
+        serde_json::from_slice(&crate::snapshot::read_bounded(response, 64 * 1024)?)
+            .context("VNDB /stats response has an unexpected shape")?;
+    ensure!(stats.vn > 0, "VNDB /stats reported zero visual novels");
+    Ok(stats.vn)
+}
+
 #[derive(Deserialize)]
 struct VndbCount {
     count: u64,
     results: Vec<Value>,
 }
 
-fn vndb_release_count(client: &Client, filters: &Value) -> Result<u64> {
+fn vndb_count(client: &Client, endpoint: &str, filters: &Value) -> Result<u64> {
     let response = client
-        .post(format!("{VNDB_API}/release"))
+        .post(format!("{VNDB_API}/{endpoint}"))
         .json(&json!({ "filters": filters, "count": true, "results": 0 }))
         .send()
-        .with_context(|| format!("querying VNDB /release count for {filters}"))?
+        .with_context(|| format!("querying VNDB /{endpoint} count for {filters}"))?
         .error_for_status()
-        .with_context(|| format!("VNDB /release count request failed for {filters}"))?;
+        .with_context(|| format!("VNDB /{endpoint} count request failed for {filters}"))?;
     let page: VndbCount =
         serde_json::from_slice(&crate::snapshot::read_bounded(response, 64 * 1024)?).with_context(
-            || format!("VNDB /release count response for {filters} has an unexpected shape"),
+            || format!("VNDB /{endpoint} count response for {filters} has an unexpected shape"),
         )?;
     ensure!(
         page.results.is_empty(),
-        "VNDB /release returned results for a count-only query ({filters})"
+        "VNDB /{endpoint} returned results for a count-only query ({filters})"
     );
     Ok(page.count)
 }
 
-/// VNDB release counts for every engine family in `build/cores.toml`, and the
-/// number of VNDB releases with any engine recorded.
+/// VNDB release and work counts for every engine family in `build/cores.toml`,
+/// alongside VNDB catalog totals.
 pub fn vndb_coverage(client: &Client, inventory: &str) -> Result<VndbCoverage> {
-    let engine_releases = vndb_release_count(client, &json!(["engine", "!=", ""]))?;
+    let total_vns = vndb_total_vns(client)?;
+    let family_list = family_engines(inventory)?;
+    let engine_vns = vndb_count(client, "vn", &json!(["release", "=", ["engine", "!=", ""]]))?;
+    let supported_engine_vns = vndb_count(client, "vn", &supported_engine_vn_filter(&family_list))?;
+    ensure!(
+        supported_engine_vns > 0,
+        "VNDB has no visual novel using any supported engine"
+    );
+    ensure!(
+        supported_engine_vns <= engine_vns,
+        "VNDB supported-engine works ({supported_engine_vns}) exceed works with an engine ({engine_vns})"
+    );
+    ensure!(
+        engine_vns <= total_vns,
+        "VNDB works with an engine ({engine_vns}) exceed total VNDB works ({total_vns})"
+    );
+    let engine_releases = vndb_count(client, "release", &json!(["engine", "!=", ""]))?;
     let mut families = Vec::new();
-    for (family, engines) in family_engines(inventory)? {
-        let releases = vndb_release_count(client, &engine_filter(engines))?;
+    for (family, engines) in family_list {
+        let releases = vndb_count(client, "release", &engine_filter(engines))?;
         // A renamed or mistyped engine string matches nothing instead of failing the query.
         ensure!(
             releases > 0,
@@ -433,6 +600,9 @@ pub fn vndb_coverage(client: &Client, inventory: &str) -> Result<VndbCoverage> {
     Ok(VndbCoverage {
         schema: VNDB_COVERAGE_SCHEMA,
         fetched_at: fetch_time()?,
+        total_vns,
+        engine_vns,
+        supported_engine_vns,
         engine_releases,
         families,
     })
@@ -454,6 +624,59 @@ fn fetch_time() -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn selects_newest_manager_without_mistaking_core_or_draft_for_it() {
+        let release = |tag: &str, date: &str, draft: bool, asset: &str| {
+            serde_json::from_value::<GhRelease>(json!({
+                "tag_name": tag, "draft": draft, "prerelease": true,
+                "published_at": date,
+                "html_url": format!("https://github.com/Project-Shinkirou/ShinkiEMU/releases/tag/{tag}"),
+                "assets": [{
+                    "name": asset, "size": 1,
+                    "browser_download_url": format!("{DOWNLOAD_PREFIX}{tag}/{asset}"),
+                    "digest": null
+                }]
+            }))
+            .unwrap()
+        };
+        let legacy = || {
+            release(
+                "manager-v0.1.0-beta.10",
+                "2026-11-26T00:00:00Z",
+                false,
+                "shinki-emu-manager-manager-0.1.0-beta.10-windows-x86_64.zip",
+            )
+        };
+        let version = select_manager_release(vec![legacy()]).unwrap().unwrap();
+        assert_eq!(version.version, "0.1.0-beta.10");
+        let result = select_manager_release(vec![
+            legacy(),
+            release(
+                "0.1.0-beta.12",
+                "2026-11-28T00:00:00Z",
+                false,
+                "ShinkiEMU-Manager-0.1.0-beta.12-macos-universal.dmg",
+            ),
+            release(
+                "0.1.0-beta.13",
+                "2026-11-29T00:00:00Z",
+                false,
+                "shinki-emu-core-0.1.0-beta.13-windows-x86_64.zip",
+            ),
+            release(
+                "0.1.0-beta.14",
+                "2026-11-30T00:00:00Z",
+                true,
+                "ShinkiEMU-Manager-0.1.0-beta.14-windows-x86_64.zip",
+            ),
+        ])
+        .unwrap()
+        .unwrap();
+        assert_eq!(result.tag, "0.1.0-beta.12");
+        assert_eq!(result.version, result.tag);
+        assert!(result.assets[0].url.ends_with("-macos-universal.dmg"));
+    }
 
     #[test]
     fn referenced_ids_cover_reports_and_patch_scopes() {
@@ -508,6 +731,34 @@ mod tests {
     }
 
     #[test]
+    fn maps_new_families_without_counting_cmvs_twice_or_guessing_leaf() {
+        let families = family_engines(
+            r#"
+            [[cores]]
+            family_name = "CMVS"
+            [[cores]]
+            family_name = "CMVS / CVNS"
+            [[cores]]
+            family_name = "Leaf"
+            [[cores]]
+            family_name = "ADV32"
+            [[cores]]
+            family_name = "Lucifen"
+            "#,
+        )
+        .unwrap();
+        assert_eq!(
+            families,
+            [
+                ("CMVS".into(), &["CMVS"][..]),
+                ("CMVS / CVNS".into(), &["CVNS"][..]),
+                ("ADV32".into(), &["adv32"][..]),
+                ("Lucifen".into(), &["Lucifen"][..]),
+            ]
+        );
+    }
+
+    #[test]
     fn family_engines_reject_an_unmapped_family() {
         let error = family_engines("[[cores]]\nfamily_name = \"RealLive\"\n").unwrap_err();
         assert!(error.to_string().contains("RealLive"));
@@ -520,5 +771,58 @@ mod tests {
             engine_filter(&["A", "B"]),
             json!(["or", ["engine", "=", "A"], ["engine", "=", "B"]])
         );
+        assert_eq!(
+            supported_engine_vn_filter(&[
+                ("CMVS".into(), &["CMVS"][..]),
+                ("FVP".into(), &["FVP"][..]),
+            ]),
+            json!([
+                "release",
+                "=",
+                ["or", ["engine", "=", "CMVS"], ["engine", "=", "FVP"]]
+            ])
+        );
+    }
+
+    #[test]
+    fn parse_vndb_cover_validates_host_dims_and_sensitivity() {
+        let safe: VndbImage = serde_json::from_value(json!({
+            "thumbnail": "https://t.vndb.org/cv.t/35/75835.jpg",
+            "thumbnail_dims": [256, 384],
+            "sexual": 0.33,
+            "violence": 0.0
+        }))
+        .unwrap();
+        assert_eq!(
+            parse_vndb_cover(Some(safe)).unwrap(),
+            Some(Cover {
+                url: "https://t.vndb.org/cv.t/35/75835.jpg".into(),
+                width: 256,
+                height: 384,
+                sensitive: false,
+            })
+        );
+        let sensitive: VndbImage = serde_json::from_value(json!({
+            "thumbnail": "https://t.vndb.org/cv.t/12/12345.jpg",
+            "thumbnail_dims": [256, 360],
+            "sexual": 1.2,
+            "violence": 0.0
+        }))
+        .unwrap();
+        assert!(
+            parse_vndb_cover(Some(sensitive))
+                .unwrap()
+                .unwrap()
+                .sensitive
+        );
+        let bad_host: VndbImage = serde_json::from_value(json!({
+            "thumbnail": "https://example.org/evil.jpg",
+            "thumbnail_dims": [256, 360],
+            "sexual": 0.0,
+            "violence": 0.0
+        }))
+        .unwrap();
+        assert!(parse_vndb_cover(Some(bad_host)).is_err());
+        assert_eq!(parse_vndb_cover(None).unwrap(), None);
     }
 }

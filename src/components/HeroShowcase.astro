@@ -1,0 +1,18 @@
+---
+import ManagerShot from './ManagerShot.astro';
+import { STRINGS, type Locale } from '../lib/i18n.ts';
+
+interface Props {
+  locale: Locale;
+  shotId?: 'library' | 'cores';
+}
+
+const { locale, shotId = 'library' } = Astro.props;
+const shots = STRINGS[locale].shinkiemu.shots;
+const shot = shots.find((item) => item.id === shotId) ?? shots[0];
+---
+
+<div class="hero-showcase shot-pair">
+  <div class="shot-desktop"><ManagerShot {locale} {shot} device="desktop" hero /></div>
+  <div class="shot-phone"><ManagerShot {locale} {shot} device="phone" hero /></div>
+</div>

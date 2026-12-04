@@ -1,5 +1,7 @@
 ---
-// Full-width hero over the mirage scene. Actions go in the default slot.
+// Full-width hero over the mirage scene. Primary actions go in the default slot;
+// optional `meta` slot renders compact trust/stat chips beneath actions, and
+// optional `media` slot enables a two-column split hero with an app showcase.
 import MirageScene from './MirageScene.astro';
 
 interface Props {
@@ -12,15 +14,26 @@ interface Props {
 }
 
 const { eyebrow, title, pitch, lead, tone = 'cyan', size = 'product' } = Astro.props;
+const hasMedia = Astro.slots.has('media');
 ---
 
-<section class:list={['hero', `hero-${size}`, `tone-${tone}`]} aria-labelledby="hero-title">
+<section class:list={['hero', `hero-${size}`, `tone-${tone}`, { 'hero-has-media': hasMedia }]} aria-labelledby="hero-title">
   <MirageScene tone={tone} />
-  <div class="container hero-inner">
-    <p class="eyebrow">{eyebrow}</p>
-    <h1 id="hero-title" class="hero-title">{title}</h1>
-    <p class="hero-pitch">{pitch}</p>
-    {lead && <p class="hero-lead">{lead}</p>}
-    {Astro.slots.has('default') && <div class="actions"><slot /></div>}
+  <div class:list={['container', 'hero-inner', { 'hero-split': hasMedia }]}>
+    <div class="hero-copy">
+      <p class="eyebrow">{eyebrow}</p>
+      <h1 id="hero-title" class="hero-title">{title}</h1>
+      <p class="hero-pitch">{pitch}</p>
+      {lead && <p class="hero-lead">{lead}</p>}
+      {Astro.slots.has('default') && <div class="actions"><slot /></div>}
+      {Astro.slots.has('meta') && <div class="hero-meta"><slot name="meta" /></div>}
+    </div>
+    {
+      hasMedia && (
+        <div class="hero-media">
+          <slot name="media" />
+        </div>
+      )
+    }
   </div>
 </section>

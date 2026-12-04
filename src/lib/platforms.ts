@@ -9,7 +9,7 @@ import type { BuildTarget, ManagerAsset, ManagerRelease, MatrixCore, Platform } 
 /** Order of platform cards and icons on product pages. */
 export const PLATFORM_ORDER: readonly Platform[] = ['windows', 'macos', 'linux', 'android', 'ios', 'ohos'];
 
-/** `static`: no standalone package, but the Manager embeds the core statically. */
+/** `static`: no standalone package, but the core ships inside the Manager package (iOS Framework or OHOS HAP library). */
 export type PlatformState = 'supported' | 'static' | 'blocked' | 'none';
 
 /** Fragment id of a core's card on the cores page (linked from the product pages). */
@@ -17,9 +17,31 @@ export function coreAnchor(pluginId: string): string {
   return `core-${pluginId.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 }
 
+/** Display names for every top-level core and logical engine plugin ID. */
+export function coreDisplayNames(matrix: readonly MatrixCore[]): Record<string, string> {
+  const names: Record<string, string> = {};
+  for (const core of matrix) {
+    names[core.plugin_id] = core.core;
+    for (const logical of core.logical_cores) {
+      names[logical.id] = `${core.core} (${logical.family_name})`;
+    }
+  }
+  return names;
+}
+
+/** Maps every top-level core and logical engine plugin ID to its owning MatrixCore package. */
+export function corePluginOwners(matrix: readonly MatrixCore[]): Map<string, MatrixCore> {
+  const owners = new Map<string, MatrixCore>();
+  for (const core of matrix) {
+    owners.set(core.plugin_id, core);
+    for (const logical of core.logical_cores) owners.set(logical.id, core);
+  }
+  return owners;
+}
+
 /**
  * One core per platform: buildable when any of its targets there is buildable,
- * otherwise static when any target embeds it in the Manager. Both are green.
+ * otherwise static when any target bundles it in the Manager. Both are green.
  */
 export function corePlatformStates(
   core: MatrixCore,
@@ -72,7 +94,7 @@ export function managerPlatforms(targets: readonly BuildTarget[]): { available: 
   return { available, blocked: listed.filter((platform) => !available.includes(platform)) };
 }
 
-/** Per platform, the cores the Manager embeds statically there (platforms without any are left out). */
+/** Per platform, the cores bundled in the Manager package there (platforms without any are left out). */
 export function embeddedCores(
   matrix: readonly MatrixCore[],
   targets: readonly BuildTarget[],

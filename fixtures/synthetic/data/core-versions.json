@@ -1,49 +1,95 @@
 {
-  "schema": "shinki.portal.core_versions.v1",
+  "schema": "shinki.portal.core_versions.v2",
   "cores": {
     "ReMinori": {
-      "version": "0.1.0",
-      "rev": "595b3e337e29fd4e3b711b45d02a7237459b01f8"
+      "repo": "https://github.com/Project-Shinkirou/ReMinori",
+      "rev": "595b3e337e29fd4e3b711b45d02a7237459b01f8",
+      "version": "main@05a22db444ea (adapter 595b3e337e29)",
+      "release": null
     },
     "art3m1s-core": {
-      "version": "0.1.0",
-      "rev": "bc8c17a9b3c7ac7f6a3e20ce6d301f5dff4ebe5f"
+      "repo": "https://github.com/Project-Shinkirou/art3m1s-core",
+      "rev": "bc8c17a9b3c7ac7f6a3e20ce6d301f5dff4ebe5f",
+      "version": "main@aa30320ad297 (adapter bc8c17a9b3c7)",
+      "release": null
     },
     "ethornell-rs": {
-      "version": "0.1.0",
-      "rev": "f8362be7d2f4d634c25a98a317dfe56ffae56346"
+      "repo": "https://github.com/Project-Shinkirou/ethornell-rs",
+      "rev": "f8362be7d2f4d634c25a98a317dfe56ffae56346",
+      "version": "main@91a9e9c31474 (adapter f8362be7d2f4)",
+      "release": null
     },
     "impacto": {
-      "version": "0.1.0",
-      "rev": "876657c4e54e2d6d97296a33edb36cb5dc9cb6f0"
+      "repo": "https://github.com/Project-Shinkirou/impacto",
+      "rev": "876657c4e54e2d6d97296a33edb36cb5dc9cb6f0",
+      "version": "main@c4602f61360d (adapter 876657c4e54e)",
+      "release": null
     },
     "kirikiroid2-web": {
-      "version": "0.1.0",
-      "rev": "c46d994feff822d59ce7a825584257842871aac4"
+      "repo": "https://github.com/Project-Shinkirou/kirikiroid2-web",
+      "rev": "c46d994feff822d59ce7a825584257842871aac4",
+      "version": "main@4391a05d572d (adapter c46d994feff8)",
+      "release": null
     },
     "renpy": {
-      "version": "0.1.0",
-      "rev": "3b7c96bdd79bcf445dab33e44c64dc59332c32d3"
+      "repo": "https://github.com/Project-Shinkirou/renpy",
+      "rev": "3b7c96bdd79bcf445dab33e44c64dc59332c32d3",
+      "version": "main@10b5399b7c90 (adapter 3b7c96bdd79b)",
+      "release": null
     },
     "rfvp": {
-      "version": "v0.2.0@111111111111 (adapter 7c241b477fb1)",
-      "rev": "7c241b477fb10efd981b20af67b1fb9745ec97fe"
+      "repo": "https://github.com/Project-Shinkirou/rfvp",
+      "rev": "3c0ffee0d15ea5e5c0ffee0d15ea5e5c0ffee0d1",
+      "version": "v0.2.0@111111111111 (adapter 3c0ffee0d15e)",
+      "release": null
     },
     "sena-rs": {
-      "version": "0.1.0",
-      "rev": "696a83ccaf096d3dd49c3c9a7c1f948c35acfed8"
+      "repo": "https://github.com/Project-Shinkirou/sena-rs",
+      "rev": "696a83ccaf096d3dd49c3c9a7c1f948c35acfed8",
+      "version": "main@57f0324af710 (adapter 696a83ccaf09)",
+      "release": null
+    },
+    "shinki.emu.adv32": {
+      "repo": "https://github.com/Project-Shinkirou/shinki-emu-adv32",
+      "rev": null,
+      "version": null,
+      "release": null
     },
     "shinki.emu.cmvs": {
-      "version": "0.1.0",
-      "rev": "5e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e"
+      "repo": "https://github.com/Project-Shinkirou/shinki-emu-cmvs",
+      "rev": null,
+      "version": null,
+      "release": null
+    },
+    "shinki.emu.lucifen": {
+      "repo": "https://github.com/Project-Shinkirou/shinki-emu-lucifen",
+      "rev": "7777777777777777777777777777777777777777",
+      "version": "0.1.0-beta.1",
+      "release": {
+        "repo": "https://github.com/Project-Shinkirou/shinki-emu-lucifen",
+        "tag": "0.1.0-beta.1"
+      }
     },
     "shinki.emu.musica": {
-      "version": "0.1.0",
-      "rev": "5e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e"
+      "repo": "https://github.com/Project-Shinkirou/shinki-emu-musica",
+      "rev": "6666666666666666666666666666666666666666",
+      "version": "0.1.0-beta.2",
+      "release": {
+        "repo": "https://github.com/Project-Shinkirou/shinki-emu-musica",
+        "tag": "0.1.0-beta.2"
+      }
     },
     "siglus_rs": {
+      "repo": "https://github.com/Project-Shinkirou/siglus_rs",
+      "rev": "2436c25fc966306e03cdada833b507eec97b51c4",
       "version": "feature/save-load@222222222222 (adapter 2436c25fc966)",
-      "rev": "2436c25fc966306e03cdada833b507eec97b51c4"
+      "release": null
+    },
+    "whitealbum2-Android": {
+      "repo": "https://github.com/Project-Shinkirou/shinki-leaf",
+      "rev": "5555555555555555555555555555555555555555",
+      "version": "main@444444444444 (adapter 555555555555)",
+      "release": null
     }
   }
 }

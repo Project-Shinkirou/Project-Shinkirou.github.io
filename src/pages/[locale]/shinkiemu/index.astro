@@ -2,13 +2,14 @@
 import DownloadButton from '../../../components/DownloadButton.astro';
 import DownloadCards from '../../../components/DownloadCards.astro';
 import EngineGrid from '../../../components/EngineGrid.astro';
+import HeroShowcase from '../../../components/HeroShowcase.astro';
 import ManagerShots from '../../../components/ManagerShots.astro';
 import PageHero from '../../../components/PageHero.astro';
 import ResourceLinks from '../../../components/ResourceLinks.astro';
 import ShinkiFacts from '../../../components/ShinkiFacts.astro';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
-import { LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
-import { engineFamilies } from '../../../lib/platforms.ts';
+import { LANG, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
+import { engineFamilies, managerPlatforms } from '../../../lib/platforms.ts';
 import { site } from '../../../lib/site.ts';
 
 export function getStaticPaths() {
@@ -18,8 +19,12 @@ export function getStaticPaths() {
 const locale = Astro.params.locale as Locale;
 const strings = STRINGS[locale];
 const t = strings.shinkiemu;
+const stats = strings.home.stats;
 const base = `/${locale}`;
 const families = engineFamilies(site.matrix, site.targets).length;
+const platforms = managerPlatforms(site.targets).available.length;
+const number = new Intl.NumberFormat(LANG[locale]);
+const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1000);
 ---
 
 <ProductLayout locale={locale} title={t.title} description={t.description} current="shinkiemu">
@@ -27,7 +32,31 @@ const families = engineFamilies(site.matrix, site.targets).length;
     <DownloadButton locale={locale} href="#download" />
     <a class="button button-secondary" href="#download">{strings.download.allPlatforms}</a>
     <a class="button button-ghost" href={`${base}/shinkiemu/compatibility/`}>{t.compatibility}</a>
+
+    <ul class="hero-stats" slot="meta">
+      {
+        site.manager_release && (
+          <li>
+            <strong>{site.manager_release.version}</strong>
+          </li>
+        )
+      }
+      <li>{stats.engines(families)}</li>
+      <li>{stats.releases(roundedReleases)}</li>
+      <li>{stats.platforms(platforms)}</li>
+      <li>{stats.freeOpen}</li>
+    </ul>
+
+    <HeroShowcase locale={locale} slot="media" />
   </PageHero>
+
+  <section class="section container" id="download" aria-labelledby="download-title" tabindex="-1">
+    <div class="section-head">
+      <h2 id="download-title">{t.downloadTitle}</h2>
+      <p>{t.downloadLead}</p>
+    </div>
+    <DownloadCards locale={locale} />
+  </section>
 
   <section class="section container" aria-labelledby="shots-title">
     <div class="section-head">
@@ -35,13 +64,6 @@ const families = engineFamilies(site.matrix, site.targets).length;
       <p>{t.shotsLead}</p>
     </div>
     <ManagerShots locale={locale} />
-  </section>
-
-  <section class="section container" aria-labelledby="facts-title">
-    <div class="section-head">
-      <h2 id="facts-title">{strings.facts.title}</h2>
-    </div>
-    <ShinkiFacts locale={locale} />
   </section>
 
   <section class="section container" aria-labelledby="steps-title">
@@ -64,8 +86,15 @@ const families = engineFamilies(site.matrix, site.targets).length;
       }
     </ol>
     <p class="section-foot">
-      <a href={`${base}/shinkiemu/docs/user-guide/`}>{t.guide}</a>
+      <a class="button button-secondary" href={`${base}/shinkiemu/docs/user-guide/`}>{t.guide}</a>
     </p>
+  </section>
+
+  <section class="section container" aria-labelledby="facts-title">
+    <div class="section-head">
+      <h2 id="facts-title">{strings.facts.title}</h2>
+    </div>
+    <ShinkiFacts locale={locale} />
   </section>
 
   <section class="section container" aria-labelledby="engines-title">
@@ -78,14 +107,6 @@ const families = engineFamilies(site.matrix, site.targets).length;
     <p class="section-foot">
       <a class="button button-secondary" href={`${base}/shinkiemu/cores/`}>{strings.engines.allCores}</a>
     </p>
-  </section>
-
-  <section class="section container" id="download" aria-labelledby="download-title" tabindex="-1">
-    <div class="section-head">
-      <h2 id="download-title">{t.downloadTitle}</h2>
-      <p>{t.downloadLead}</p>
-    </div>
-    <DownloadCards locale={locale} />
   </section>
 
   <section class="section container" aria-labelledby="resources-title">

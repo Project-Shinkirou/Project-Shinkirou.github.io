@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { localizedText } from '../src/lib/i18n.ts';
 import { readFileSync } from 'node:fs';
+import { parse as parseToml } from 'smol-toml';
 import { managerDownloads } from '../src/lib/platforms.ts';
 import {
   BUILD_CORES_SCHEMA,
@@ -14,10 +15,14 @@ import {
   COMPATIBILITY_V5_SCHEMA,
   CORES_SCHEMA,
   CORES_V2_SCHEMA,
+  CORES_V3_SCHEMA,
   CORE_VERSIONS_SCHEMA,
   PATCHES_V2_SCHEMA,
   RELEASE_DOWNLOAD_PREFIX,
   VNDB_COVERAGE_SCHEMA,
+  VNDB_TITLES_SCHEMA,
+  allCorePluginIds,
+  checkCoreCatalogVersions,
   coreReleaseLabel,
   latestCoreRelease,
   parseBuildInventory,
@@ -28,114 +33,245 @@ import {
   parsePatchesV2,
   legacyPatchView,
   parseVndbCoverage,
+  parseVndbTitles,
   sortCoreReleases,
   type CoreIdentity,
+  type ManagerRelease,
 } from '../src/lib/site-data.ts';
 
 const FORK_REV = 'a'.repeat(40);
 const OWNED_REV = 'b'.repeat(40);
+const ORG = 'https://github.com/Project-Shinkirou/';
+const IOS_BUNDLED = 'Bundled as a signed iOS Manager framework; standalone core packages are not supported.';
+const HAP_BUNDLED = 'Bundled as a signed OHOS Manager HAP library; standalone core packages are not supported.';
 
 const targets = {
   schema: BUILD_TARGETS_SCHEMA,
   targets: [
     { triple: 'x86_64-pc-windows-msvc', platform: 'windows', architecture: 'x86_64', variant: 'desktop', manager_supported: true },
     { triple: 'aarch64-apple-ios', platform: 'ios', architecture: 'aarch64', variant: 'device', manager_supported: true },
+    {
+      triple: 'aarch64-unknown-linux-ohos', platform: 'ohos', architecture: 'aarch64', variant: 'device',
+      runner: 'local-only', manager_supported: true, manager_local_build: true,
+    },
+    {
+      triple: 'x86_64-unknown-linux-ohos', platform: 'ohos', architecture: 'x86_64', variant: 'simulator',
+      runner: 'local-only', manager_supported: false, manager_blocked: 'Simulator HAP is local QA only.',
+    },
   ],
 };
 
-function cores(staticTargets: string[]): unknown {
+type InventoryCore = Record<string, unknown>;
+
+function cores(): { schema: string; cores: InventoryCore[] } {
   return {
     schema: BUILD_CORES_SCHEMA,
     cores: [
       {
-        id: 'forked',
-        display_name: 'Forked',
-        family_name: 'Forked',
-        license: 'MIT',
+        id: 'rfvp',
+        family_id: 'fvp',
+        display_name: 'RFVP',
+        family_name: 'FVP',
+        license: 'MPL-2.0',
         supported_targets: ['x86_64-pc-windows-msvc'],
-        blocked: [{ target: 'aarch64-apple-ios', reason: 'no standalone iOS package' }],
-        static_manager_targets: staticTargets,
-        source: {
-          repo: 'https://github.com/Project-Shinkirou/forked',
-          rev: FORK_REV,
-          upstream: 'https://github.com/original/forked',
+        ios_framework: true,
+        android_dynamic: { minimum_release: 4, requires_context: true },
+        attribution: {
+          adapter_branch: 'fix/sakura-font',
+          release_sequence: 4,
+          upstream_identity: { repo: 'https://github.com/xmoezzz/rfvp', ref_kind: 'tag', ref_name: '0.7.0', commit: '1'.repeat(40) },
         },
+        blocked: [
+          { target: 'aarch64-apple-ios', reason: IOS_BUNDLED },
+          { target: 'aarch64-unknown-linux-ohos', reason: 'No OHOS adapter.' },
+        ],
       },
       {
-        id: 'owned',
-        display_name: 'Owned',
-        family_name: 'Owned',
-        license: 'MIT',
-        supported_targets: ['x86_64-pc-windows-msvc', 'aarch64-apple-ios'],
+        id: 'shinki.emu.musica',
+        family_id: 'musica',
+        display_name: 'Shinki Musica',
+        family_name: 'Musica',
+        license: 'MIT OR Apache-2.0',
+        supported_targets: ['x86_64-pc-windows-msvc'],
+        ohos_hap: { library: 'libshinki_emu_core_musica.so', abis: ['arm64-v8a'] },
+        blocked: [
+          { target: 'aarch64-apple-ios', reason: 'No signed iOS Framework.' },
+          { target: 'aarch64-unknown-linux-ohos', reason: HAP_BUNDLED },
+        ],
       },
     ],
   };
 }
 
-function versions(forkRev: string): unknown {
+type VersionEntry = { repo: string; rev: string | null; version: string | null; release: { repo: string; tag: string } | null };
+
+function versions(): { schema: string; cores: Record<string, VersionEntry> } {
   return {
     schema: CORE_VERSIONS_SCHEMA,
-    cores: { forked: { version: '1.2.3', rev: forkRev }, owned: { version: '0.4.0', rev: OWNED_REV } },
+    cores: {
+      rfvp: { repo: `${ORG}rfvp`, rev: FORK_REV, version: '0.7.0@111111111111 (adapter aaaaaaaaaaaa)', release: null },
+      'shinki.emu.musica': {
+        repo: `${ORG}shinki-emu-musica`,
+        rev: OWNED_REV,
+        version: '0.1.0-beta.6',
+        release: { repo: `${ORG}shinki-emu-musica`, tag: '0.1.0-beta.6' },
+      },
+    },
   };
 }
 
-test('a static Manager target overrides the blocked package state and keeps its reason', () => {
-  const [forked] = parseBuildInventory(targets, cores(['aarch64-apple-ios']), versions(FORK_REV)).cores;
-  assert.deepEqual(forked.targets, [
-    { target: 'x86_64-pc-windows-msvc', status: 'supported', reason: null },
-    { target: 'aarch64-apple-ios', status: 'static', reason: 'no standalone iOS package' },
+test('signed iOS Frameworks and OHOS HAP libraries are bundled targets; the private OHOS simulator is left out', () => {
+  const inventory = parseBuildInventory(targets, cores(), versions());
+  assert.deepEqual(inventory.targets.map((target) => target.triple), [
+    'x86_64-pc-windows-msvc',
+    'aarch64-apple-ios',
+    'aarch64-unknown-linux-ohos',
   ]);
+  const [rfvp, musica] = inventory.cores;
+  assert.deepEqual(rfvp.targets, [
+    { target: 'x86_64-pc-windows-msvc', status: 'supported', reason: null },
+    { target: 'aarch64-apple-ios', status: 'static', reason: IOS_BUNDLED },
+    { target: 'aarch64-unknown-linux-ohos', status: 'blocked', reason: 'No OHOS adapter.' },
+  ]);
+  assert.deepEqual(rfvp.static_manager_targets, ['aarch64-apple-ios']);
+  assert.deepEqual(musica.targets.map((target) => target.status), ['supported', 'blocked', 'static']);
+  assert.deepEqual(musica.static_manager_targets, ['aarch64-unknown-linux-ohos']);
 });
 
-test('without static_manager_targets a blocked target stays blocked', () => {
-  const [forked] = parseBuildInventory(targets, cores([]), versions(FORK_REV)).cores;
-  assert.equal(forked.targets[1].status, 'blocked');
+test('a bundled core is not available where the Manager itself is blocked, and cannot also be standalone there', () => {
+  const blockedIos = {
+    ...targets,
+    targets: targets.targets.map((target) =>
+      target.triple === 'aarch64-apple-ios' ? { ...target, manager_supported: false, manager_blocked: 'No signed iOS Manager.' } : target,
+    ),
+  };
+  const [rfvp] = parseBuildInventory(blockedIos, cores(), versions()).cores;
+  assert.equal(rfvp.targets[1].status, 'blocked');
+  const inventory = cores();
+  inventory.cores[0].supported_targets = ['x86_64-pc-windows-msvc', 'aarch64-apple-ios'];
+  inventory.cores[0].blocked = [{ target: 'aarch64-unknown-linux-ohos', reason: 'No OHOS adapter.' }];
+  assert.throws(() => parseBuildInventory(targets, inventory, versions()), /aarch64-apple-ios is both a standalone and a bundled target/);
 });
 
-test('third-party cores carry the fork, pinned revision and upstream; owned cores have no upstream', () => {
-  const [forked, owned] = parseBuildInventory(targets, cores([]), versions(FORK_REV)).cores;
-  assert.equal(forked.version, '1.2.3');
-  assert.equal(forked.revision, FORK_REV);
-  assert.equal(forked.repo, 'https://github.com/Project-Shinkirou/forked');
-  assert.equal(forked.upstream, 'https://github.com/original/forked');
-  assert.equal(owned.revision, OWNED_REV);
-  assert.equal(owned.repo, 'https://github.com/Project-Shinkirou/ShinkiEMU');
-  assert.equal(owned.upstream, null);
+test('cores describe only published targets', () => {
+  const inventory = cores();
+  (inventory.cores[1].blocked as unknown[]).push({ target: 'x86_64-unknown-linux-ohos', reason: 'QA only' });
+  assert.throws(() => parseBuildInventory(targets, inventory, versions()), /not a published target/);
 });
 
-test('a version resolved at a different revision than the fork pin is rejected', () => {
+test('third-party cores carry the reviewed fork pin; first-party cores carry their owner repo and catalog release', () => {
+  const [rfvp, musica] = parseBuildInventory(targets, cores(), versions()).cores;
+  assert.equal(rfvp.repo, `${ORG}rfvp`);
+  assert.equal(rfvp.revision, FORK_REV);
+  assert.equal(rfvp.revision_repo, `${ORG}rfvp`);
+  assert.equal(rfvp.release, null);
+  assert.equal(rfvp.upstream, 'https://github.com/xmoezzz/rfvp');
+  assert.equal(rfvp.adapter_branch, 'fix/sakura-font');
+  assert.deepEqual(rfvp.identity?.adapter, { repo: `${ORG}rfvp`, branch: 'fix/sakura-font', commit: FORK_REV });
+  assert.equal(rfvp.identity?.release_sequence, 4);
+  assert.equal(rfvp.version, '0.7.0@111111111111 (adapter aaaaaaaaaaaa)');
+  assert.equal(musica.repo, `${ORG}shinki-emu-musica`);
+  assert.equal(musica.version, '0.1.0-beta.6');
+  assert.equal(musica.revision, OWNED_REV);
+  assert.deepEqual(musica.release, { repo: `${ORG}shinki-emu-musica`, tag: '0.1.0-beta.6' });
+  assert.equal(musica.revision_repo, `${ORG}shinki-emu-musica`);
+  assert.equal(musica.upstream, null);
+  assert.equal(musica.identity, null);
+});
+
+test('a first-party core without a catalog release has no version, revision or release', () => {
+  const file = versions();
+  file.cores['shinki.emu.musica'] = { repo: `${ORG}shinki-emu-musica`, rev: null, version: null, release: null };
+  const [, musica] = parseBuildInventory(targets, cores(), file).cores;
+  assert.equal(musica.version, null);
+  assert.equal(musica.revision, null);
+  assert.equal(musica.revision_repo, null);
+  assert.equal(musica.release, null);
+  file.cores['shinki.emu.musica'].rev = OWNED_REV;
+  assert.throws(() => parseBuildInventory(targets, cores(), file), /rev and version must be null without a catalog release/);
+  const { release: _release, ...missing } = versions().cores['shinki.emu.musica'];
   assert.throws(
-    () => parseBuildInventory(targets, cores([]), versions('c'.repeat(40))),
-    /core-versions\.json\.cores\.forked\.rev: does not match the pinned \[cores\.source\]\.rev/,
+    () => parseBuildInventory(targets, cores(), { ...versions(), cores: { ...versions().cores, 'shinki.emu.musica': missing } }),
+    /shinki\.emu\.musica\.release: is missing/,
   );
 });
 
-test('a blocked target overrides supported_targets, static targets and manager_supported', () => {
+test('a legacy ShinkiEMU release keeps the owner repo and uses the monorepo tag', () => {
+  const file = versions();
+  file.cores['shinki.emu.musica'].version = '0.1.0-beta.5';
+  file.cores['shinki.emu.musica'].release = { repo: 'https://github.com/Project-Shinkirou/ShinkiEMU', tag: 'core-shinki-emu-musica-v0.1.0-beta.5' };
+  const [, musica] = parseBuildInventory(targets, cores(), file).cores;
+  assert.equal(musica.repo, `${ORG}shinki-emu-musica`);
+  assert.equal(musica.revision_repo, 'https://github.com/Project-Shinkirou/ShinkiEMU');
+  file.cores['shinki.emu.musica'].release = { repo: 'https://github.com/Project-Shinkirou/ShinkiEMU', tag: '0.1.0-beta.5' };
+  assert.throws(() => parseBuildInventory(targets, cores(), file), /release\.tag: must be core-shinki-emu-musica-v0\.1\.0-beta\.5/);
+  file.cores['shinki.emu.musica'].release = { repo: `${ORG}shinki-emu-cmvs`, tag: '0.1.0-beta.5' };
+  assert.throws(() => parseBuildInventory(targets, cores(), file), /release\.repo: must be/);
+});
+
+test('core repositories must be the designated owner repositories', () => {
+  const file = versions();
+  file.cores['shinki.emu.musica'].repo = 'https://github.com/Project-Shinkirou/ShinkiEMU';
+  assert.throws(() => parseBuildInventory(targets, cores(), file), /shinki\.emu\.musica\.repo: must be https:\/\/github\.com\/Project-Shinkirou\/shinki-emu-musica/);
+  const fork = versions();
+  fork.cores.rfvp.repo = 'https://github.com/xmoezzz/rfvp';
+  assert.throws(() => parseBuildInventory(targets, cores(), fork), /organization fork/);
+});
+
+test('a third-party core validates its label, pin and missing release', () => {
+  const file = versions();
+  file.cores.rfvp.version = '0.7.0';
+  assert.throws(() => parseBuildInventory(targets, cores(), file), /rfvp\.version: must be 0\.7\.0@111111111111 \(adapter aaaaaaaaaaaa\)/);
+  const released = versions();
+  released.cores.rfvp.release = { repo: `${ORG}rfvp`, tag: '0.7.0-shinki-4' };
+  assert.throws(() => parseBuildInventory(targets, cores(), released), /must be null for a third-party core/);
+  const unpinned = versions();
+  unpinned.cores.rfvp.rev = null;
+  assert.throws(() => parseBuildInventory(targets, cores(), unpinned), /rfvp\.rev/);
+  const inventory = cores();
+  (inventory.cores[0].attribution as Record<string, unknown>).source = 'x';
+  assert.throws(() => parseBuildInventory(targets, inventory, versions()), /unknown field "source"/);
+});
+
+test('a blocked target overrides supported_targets, bundled targets and manager_supported', () => {
   const reason = 'Apple builds are excluded from current CI and releases until the cross-build toolchain is validated.';
   const blockedTargets = {
     ...targets,
     targets: targets.targets.map((target) => (target.triple === 'aarch64-apple-ios' ? { ...target, blocked: reason } : target)),
   };
-  const inventory = parseBuildInventory(blockedTargets, cores(['aarch64-apple-ios']), versions(FORK_REV));
-  assert.deepEqual(
-    inventory.targets.map((target) => target.manager),
-    [
-      { target: 'x86_64-pc-windows-msvc', status: 'supported', reason: null },
-      { target: 'aarch64-apple-ios', status: 'blocked', reason },
-    ],
-  );
+  const inventory = parseBuildInventory(blockedTargets, cores(), versions());
+  assert.deepEqual(inventory.targets[1].manager, { target: 'aarch64-apple-ios', status: 'blocked', reason });
   for (const core of inventory.cores) {
-    assert.deepEqual(core.targets, [
-      { target: 'x86_64-pc-windows-msvc', status: 'supported', reason: null },
-      { target: 'aarch64-apple-ios', status: 'blocked', reason },
-    ]);
+    assert.deepEqual(core.targets[1], { target: 'aarch64-apple-ios', status: 'blocked', reason });
   }
 });
 
 test('an empty blocked string leaves the target unaffected', () => {
   const emptyBlocked = { ...targets, targets: targets.targets.map((target) => ({ ...target, blocked: '' })) };
-  const [, owned] = parseBuildInventory(emptyBlocked, cores([]), versions(FORK_REV)).cores;
-  assert.equal(owned.targets[1].status, 'supported');
+  const [rfvp] = parseBuildInventory(emptyBlocked, cores(), versions()).cores;
+  assert.equal(rfvp.targets[1].status, 'static');
+});
+
+test('multi-engine cores expose logical core IDs and reject duplicates', () => {
+  const inventory = cores();
+  inventory.cores[0].logical_cores = [
+    { id: 'rfvp-sub1', family_id: 'sub1', family_name: 'Sub1' },
+    { id: 'rfvp-sub2', family_id: 'sub2', family_name: 'Sub2' },
+  ];
+  const parsed = parseBuildInventory(targets, inventory, versions());
+  assert.deepEqual(
+    parsed.cores[0].logical_cores.map((entry) => entry.id),
+    ['rfvp-sub1', 'rfvp-sub2'],
+  );
+  const plugins = allCorePluginIds(parsed.cores);
+  assert.ok(plugins.has('rfvp'));
+  assert.ok(plugins.has('rfvp-sub1'));
+  assert.ok(plugins.has('rfvp-sub2'));
+
+  inventory.cores[0].logical_cores = [
+    { id: 'rfvp', family_id: 'sub1', family_name: 'Sub1' },
+  ];
+  assert.throws(() => parseBuildInventory(targets, inventory, versions()), /duplicate core "rfvp"/);
 });
 
 const UPSTREAM_COMMIT = '1'.repeat(40);
@@ -234,7 +370,7 @@ function catalogV2(entries: unknown[]): unknown {
 }
 
 test('legacy cores.v1 entries stay SemVer and carry no identity', () => {
-  const [release] = parseCores({ schema: CORES_SCHEMA, entries: [legacyEntry()] }, new Set(['rfvp']));
+  const [release] = parseCores({ schema: CORES_SCHEMA, entries: [legacyEntry()] }, new Set(['rfvp']), 'cores.json');
   assert.equal(release.version, '0.1.0-beta.1');
   assert.equal(release.identity, null);
   assert.equal(coreReleaseLabel(release), '0.1.0-beta.1');
@@ -244,7 +380,7 @@ test('cores-v2 keeps legacy history and validates a tag identity digest', () => 
   const identity = coreIdentity();
   const version = 'tag-v0-2-0-c905156a27f88c96c23ed0e2b4248dc9d6edbaaa8cc2c525a7d6844422e1d3b8';
   assert.equal(catalogVersion(identity), version);
-  const releases = parseCores(catalogV2([legacyEntry(), externalEntry('rfvp', identity, { version })]), new Set(['rfvp']));
+  const releases = parseCores(catalogV2([legacyEntry(), externalEntry('rfvp', identity, { version })]), new Set(['rfvp']), 'cores-v2.json');
   assert.equal(releases.length, 2);
   assert.equal(releases[1].version, version);
   assert.deepEqual(releases[1].identity, identity);
@@ -269,7 +405,7 @@ test('a slash branch keeps its raw ref and a 16-byte digest slug', () => {
   const version = catalogVersion(identity);
   assert.match(version, /^branch-feature-save-loa-[0-9a-f]{64}$/);
   assert.equal(version.length, 88);
-  const [release] = parseCores(catalogV2([externalEntry('siglus_rs', identity)]), new Set(['siglus_rs']));
+  const [release] = parseCores(catalogV2([externalEntry('siglus_rs', identity)]), new Set(['siglus_rs']), 'cores-v2.json');
   assert.equal(release.identity?.upstream.ref_name, 'feature/save-load');
   assert.equal(release.version, version);
   assert.equal(coreReleaseLabel(release), 'feature/save-load@222222222222 (adapter 2436c25fc966)');
@@ -278,11 +414,11 @@ test('a slash branch keeps its raw ref and a 16-byte digest slug', () => {
 test('cores.v1 rejects identity and v2 rejects a null identity', () => {
   const identity = coreIdentity();
   assert.throws(
-    () => parseCores({ schema: CORES_SCHEMA, entries: [externalEntry('rfvp', identity)] }, new Set(['rfvp'])),
-    /only shinki\.emu\.cores\.v2 entries carry identity/,
+    () => parseCores({ schema: CORES_SCHEMA, entries: [externalEntry('rfvp', identity)] }, new Set(['rfvp']), 'cores.json'),
+    /shinki\.emu\.cores\.v1 entries carry no identity/,
   );
   assert.throws(
-    () => parseCores(catalogV2([{ ...legacyEntry(), identity: null }]), new Set(['rfvp'])),
+    () => parseCores(catalogV2([{ ...legacyEntry(), identity: null }]), new Set(['rfvp']), 'cores-v2.json'),
     /identity: must be omitted, not null/,
   );
 });
@@ -290,18 +426,18 @@ test('cores.v1 rejects identity and v2 rejects a null identity', () => {
 test('identity version and release tag must match the provenance digest', () => {
   const identity = coreIdentity();
   assert.throws(
-    () => parseCores(catalogV2([externalEntry('rfvp', identity, { version: `tag-v0-2-0-${'0'.repeat(64)}` })]), new Set(['rfvp'])),
+    () => parseCores(catalogV2([externalEntry('rfvp', identity, { version: `tag-v0-2-0-${'0'.repeat(64)}` })]), new Set(['rfvp']), 'cores-v2.json'),
     /does not match the provenance digest/,
   );
   assert.throws(
-    () => parseCores(catalogV2([externalEntry('rfvp', identity, { release_tag: 'core-other-wrong' })]), new Set(['rfvp'])),
+    () => parseCores(catalogV2([externalEntry('rfvp', identity, { release_tag: 'core-other-wrong' })]), new Set(['rfvp']), 'cores-v2.json'),
     /release_tag: must be core-rfvp-/,
   );
 });
 
 test('identity fields reject unsupported refs, repos, commits and sequences', () => {
   const invalid = (identity: CoreIdentity) =>
-    parseCores(catalogV2([externalEntry('rfvp', identity)]), new Set(['rfvp']));
+    parseCores(catalogV2([externalEntry('rfvp', identity)]), new Set(['rfvp']), 'cores-v2.json');
   assert.throws(() => invalid(coreIdentity({ upstream: upstreamIdentity({ ref_kind: 'commit' as 'tag' }) })), /ref_kind/);
   assert.throws(() => invalid(coreIdentity({ upstream: upstreamIdentity({ commit: 'A'.repeat(40) }) })), /upstream\.commit/);
   assert.throws(() => invalid(coreIdentity({ upstream: upstreamIdentity({ ref_name: 'feature branch' }) })), /valid Git ref/);
@@ -312,10 +448,10 @@ test('identity fields reject unsupported refs, repos, commits and sequences', ()
 
 test('Git refs accept the backend charset and reject unsafe segments', () => {
   const valid = coreIdentity({ upstream: upstreamIdentity({ ref_name: 'A-1_2.3+4/abc' }) });
-  const [release] = parseCores(catalogV2([externalEntry('rfvp', valid)]), new Set(['rfvp']));
+  const [release] = parseCores(catalogV2([externalEntry('rfvp', valid)]), new Set(['rfvp']), 'cores-v2.json');
   assert.equal(release.identity?.upstream.ref_name, 'A-1_2.3+4/abc');
   const invalidRef = (ref: string) =>
-    parseCores(catalogV2([externalEntry('rfvp', coreIdentity({ upstream: upstreamIdentity({ ref_name: ref }) }))]), new Set(['rfvp']));
+    parseCores(catalogV2([externalEntry('rfvp', coreIdentity({ upstream: upstreamIdentity({ ref_name: ref }) }))]), new Set(['rfvp']), 'cores-v2.json');
   for (const ref of [
     '../evil',
     '.hidden',
@@ -337,7 +473,7 @@ test('Git refs accept the backend charset and reject unsafe segments', () => {
 
 test('core repositories reject dot segments, forks and .git suffixes', () => {
   const invalid = (identity: CoreIdentity) =>
-    parseCores(catalogV2([externalEntry('rfvp', identity)]), new Set(['rfvp']));
+    parseCores(catalogV2([externalEntry('rfvp', identity)]), new Set(['rfvp']), 'cores-v2.json');
   for (const repo of ['https://github.com/./rfvp', 'https://github.com/../rfvp', 'https://github.com/xmoezzz/..']) {
     assert.throws(
       () => invalid(coreIdentity({ upstream: upstreamIdentity({ repo }) })),
@@ -371,6 +507,7 @@ test('legacy core versions stay within 64 characters', () => {
           ],
         },
         new Set(['rfvp']),
+        'cores.json',
       ),
     /legacy core version exceeds 64 characters/,
   );
@@ -409,10 +546,48 @@ test('compatibility v4 caps emulator versions at 64 and v5 allows 88', () => {
   );
 });
 
+test('compatibility records key by (vn_id, release_id) pair for bundled releases', () => {
+  const entry = (vn_id: string) => ({
+    vn_id,
+    release_id: 'r126102',
+    emulator: 'cmvs-rs',
+    status: 'completable',
+    notes: null,
+    emulator_version: '0.1.0',
+    manager_version: '0.1.0-beta.12',
+    platform: 'windows',
+    architecture: 'x86_64',
+    variant: 'desktop',
+    issue: null,
+    updated_at_unix_ms: 1,
+  });
+  const parsed = parseCompatibility(
+    {
+      schema: COMPATIBILITY_V5_SCHEMA,
+      generated_at_unix_ms: 0,
+      entries: [entry('v10957'), entry('v13108')],
+    },
+    new Set(['cmvs-rs']),
+  );
+  assert.equal(parsed.length, 2);
+  assert.throws(
+    () =>
+      parseCompatibility(
+        {
+          schema: COMPATIBILITY_V5_SCHEMA,
+          generated_at_unix_ms: 0,
+          entries: [entry('v10957'), entry('v10957')],
+        },
+        new Set(['cmvs-rs']),
+      ),
+    /duplicate record key v10957\/r126102\/cmvs-rs\/windows\/x86_64\/desktop/,
+  );
+});
+
 test('external core slugs stay inside the 32-byte release tag budget', () => {
   const pluginId = 'a'.repeat(33);
   assert.throws(
-    () => parseCores(catalogV2([externalEntry(pluginId, coreIdentity())]), new Set([pluginId])),
+    () => parseCores(catalogV2([externalEntry(pluginId, coreIdentity())]), new Set([pluginId]), 'cores-v2.json'),
     /external core slug exceeds 32 characters/,
   );
 });
@@ -425,6 +600,7 @@ test('one release_sequence may span platforms but not versions', () => {
       externalEntry('rfvp', identity, { platform: 'linux-x86_64' }),
     ]),
     new Set(['rfvp']),
+    'cores-v2.json',
   );
   assert.equal(releases.length, 2);
   assert.equal(new Set(releases.map((release) => release.version)).size, 1);
@@ -432,7 +608,7 @@ test('one release_sequence may span platforms but not versions', () => {
     upstream: upstreamIdentity({ ref_name: 'v0.3.0', commit: '3'.repeat(40) }),
   });
   assert.throws(
-    () => parseCores(catalogV2([externalEntry('rfvp', identity), externalEntry('rfvp', another)]), new Set(['rfvp'])),
+    () => parseCores(catalogV2([externalEntry('rfvp', identity), externalEntry('rfvp', another)]), new Set(['rfvp']), 'cores-v2.json'),
     /is reused with a different version/,
   );
 });
@@ -455,6 +631,7 @@ test('release order uses release_sequence and SemVer, never branch text', () => 
       externalEntry('rfvp', sequence10, { platform: 'windows-x86_64' }),
     ]),
     new Set(['rfvp']),
+    'cores-v2.json',
   );
   const sorted = sortCoreReleases(releases);
   assert.deepEqual(
@@ -472,82 +649,142 @@ test('legacy-only cores pick the highest SemVer, including prerelease numbers', 
       legacyEntry({ version: '0.1.0', platform: 'macos-aarch64', release_tag: 'core-rfvp-v0.1.0', url: `${RELEASE_DOWNLOAD_PREFIX}core-rfvp-v0.1.0/c.zip` }),
     ]),
     new Set(['rfvp']),
+    'cores-v2.json',
   );
   assert.equal(latestCoreRelease(releases)?.version, '0.1.0');
   assert.deepEqual(sortCoreReleases(releases).map((release) => release.version), ['0.1.0', '0.1.0-beta.10', '0.1.0-beta.9']);
 });
 
-test('build inventory carries the adapter branch and validates the readable label', () => {
-  const inventory = cores([]) as {
-    schema: string;
-    cores: { source?: Record<string, unknown> }[];
+function ownerEntry(pluginId: string, repo: string, version: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    plugin_id: pluginId,
+    display_name: 'Owned',
+    family_name: 'Owned',
+    version,
+    abi: 'shinki.emu.native.c.v3',
+    platform: 'windows-x86_64',
+    url: `${ORG}${repo}/releases/download/${version}/core-${version}-windows-x86_64.zip`,
+    sha256: 'c'.repeat(64),
+    size: 4096,
+    license: 'MIT OR Apache-2.0',
+    release_tag: version,
+    ...overrides,
   };
-  inventory.cores[0].source = {
-    repo: 'https://github.com/Project-Shinkirou/forked',
-    branch: 'shinki',
-    rev: FORK_REV,
-    upstream: 'https://github.com/original/forked',
-    upstream_identity: {
-      repo: 'https://github.com/original/forked',
-      ref_kind: 'tag',
-      ref_name: 'v0.2.0',
-      commit: UPSTREAM_COMMIT,
-    },
-    release_sequence: 2,
-  };
-  const versionsFile = versions(FORK_REV) as {
-    schema: string;
-    cores: Record<string, { version: string; rev: string }>;
-  };
-  versionsFile.cores.forked.version = 'v0.2.0@111111111111 (adapter aaaaaaaaaaaa)';
-  const [forked] = parseBuildInventory(targets, inventory, versionsFile).cores;
-  assert.equal(forked.adapter_branch, 'shinki');
-  assert.equal(forked.identity?.upstream.ref_name, 'v0.2.0');
-  assert.equal(forked.version, 'v0.2.0@111111111111 (adapter aaaaaaaaaaaa)');
-  versionsFile.cores.forked.version = '0.2.0';
-  assert.throws(
-    () => parseBuildInventory(targets, inventory, versionsFile),
-    /core-versions\.json\.cores\.forked\.version: must be v0\.2\.0@111111111111 \(adapter aaaaaaaaaaaa\)/,
-  );
+}
 
-  versionsFile.cores.forked.version = 'v0.2.0@111111111111 (adapter aaaaaaaaaaaa)';
-  const source = inventory.cores[0].source!;
-  (source.upstream_identity as Record<string, unknown>).repo = 'https://github.com/other/forked';
-  assert.throws(
-    () => parseBuildInventory(targets, inventory, versionsFile),
-    /source\.upstream_identity\.repo: must match \[cores\.source\]\.upstream/,
-  );
+const catalogV3 = (entries: unknown[]) => ({ schema: CORES_V3_SCHEMA, entries });
 
-  const legacyVersions = versions(FORK_REV) as {
-    schema: string;
-    cores: Record<string, { version: string; rev: string }>;
-  };
-  legacyVersions.cores.forked.version = `1.2.3-${'a'.repeat(60)}`;
+test('cores-v3 accepts the designated owner repository next to the published monorepo entries', () => {
+  const known = new Set(['rfvp', 'shinki.emu.lucifen', 'krkr2']);
+  const identity = coreIdentity({ adapter: adapterIdentity({ repo: `${ORG}rfvp` }), release_sequence: 4 });
+  const owned = externalEntry('rfvp', identity, {
+    release_tag: '0.7.0-shinki-4',
+    url: `${ORG}rfvp/releases/download/0.7.0-shinki-4/shinki-emu-core-rfvp-${catalogVersion(identity)}-windows-x86_64.zip`,
+  });
+  const releases = parseCores(
+    catalogV3([legacyEntry(), ownerEntry('shinki.emu.lucifen', 'shinki-emu-lucifen', '0.1.0-beta.2'), owned]),
+    known,
+    'cores-v3.json',
+  );
+  assert.deepEqual(releases.map((release) => release.repo), [
+    'https://github.com/Project-Shinkirou/ShinkiEMU',
+    `${ORG}shinki-emu-lucifen`,
+    `${ORG}rfvp`,
+  ]);
+  assert.equal(latestCoreRelease(releases.filter((release) => release.plugin_id === 'rfvp'))?.release_tag, '0.7.0-shinki-4');
+  for (const name of ['cores.json', 'cores-v2.json'] as const) {
+    assert.throws(
+      () => parseCores({ schema: name === 'cores.json' ? CORES_SCHEMA : CORES_V2_SCHEMA, entries: [ownerEntry('shinki.emu.lucifen', 'shinki-emu-lucifen', '0.1.0-beta.2')] }, known, name),
+      /url: must be https:\/\/github\.com\/Project-Shinkirou\/ShinkiEMU\/releases\/download\/0\.1\.0-beta\.2\/<asset>$/,
+    );
+  }
+  assert.throws(() => parseCores(catalogV3([]), known, 'cores-v2.json'), /schema: expected shinki\.emu\.cores\.v2/);
+});
+
+test('cores-v3 binds each owner URL to the exact designated repository', () => {
+  const known = new Set(['rfvp', 'shinki.emu.lucifen', 'unknown-core']);
+  const parse = (entry: unknown) => parseCores(catalogV3([entry]), known, 'cores-v3.json');
+  const base = `${ORG}shinki-emu-lucifen/releases/download`;
+  for (const url of [
+    `${ORG}shinki-emu-cmvs/releases/download/0.1.0/a.zip`,
+    `${ORG}Shinki-Emu-Lucifen/releases/download/0.1.0/a.zip`,
+    `https://github.com/another-org/shinki-emu-lucifen/releases/download/0.1.0/a.zip`,
+    `${base}/0.1.0/../a.zip`,
+    `${base}/0.1.0/%2e%2e`,
+    `${base}/0.1.0/..`,
+    `${base}/0.1.0/nested/a.zip`,
+    `${base}/0.1.0/`,
+    `${base}/0.1.0/a.zip?x=1`,
+    `${base}/0.1.0/a.zip#x`,
+    `${base}/0.1.1/a.zip`,
+    `${base}/0.1.0/${'a'.repeat(257)}`,
+  ]) {
+    assert.throws(() => parse(ownerEntry('shinki.emu.lucifen', 'shinki-emu-lucifen', '0.1.0', { url })), /\.url: must be/, url);
+  }
+  assert.throws(() => parse(ownerEntry('unknown-core', 'unknown-core', '0.1.0')), /\.url: must be/);
+  const identity = coreIdentity({ adapter: adapterIdentity({ repo: `${ORG}siglus_rs` }) });
   assert.throws(
-    () => parseBuildInventory(targets, cores([]), legacyVersions),
-    /legacy core version exceeds 64 characters/,
+    () => parse(externalEntry('rfvp', identity, { release_tag: 'r1', url: `${ORG}rfvp/releases/download/r1/a.zip` })),
+    /\.url: must be/,
+  );
+  assert.equal(parse(ownerEntry('shinki.emu.lucifen', 'shinki-emu-lucifen', '0.1.0+build.1'))[0].release_tag, '0.1.0+build.1');
+});
+
+test('first-party core versions must be the newest catalog release at the recorded repository and tag', () => {
+  const [, musica] = parseBuildInventory(targets, cores(), versions()).cores;
+  const known = new Set(['shinki.emu.musica']);
+  const releases = (...entries: unknown[]) => parseCores(catalogV3(entries), known, 'cores-v3.json');
+  const legacy = (version: string) =>
+    legacyEntry({
+      plugin_id: 'shinki.emu.musica',
+      version,
+      release_tag: `core-shinki-emu-musica-v${version}`,
+      url: `${RELEASE_DOWNLOAD_PREFIX}core-shinki-emu-musica-v${version}/a.zip`,
+    });
+  checkCoreCatalogVersions([musica], releases(legacy('0.1.0-beta.5'), ownerEntry('shinki.emu.musica', 'shinki-emu-musica', '0.1.0-beta.6')));
+  assert.throws(
+    () => checkCoreCatalogVersions([musica], releases(legacy('0.1.0-beta.5'))),
+    /shinki-emu-musica 0\.1\.0-beta\.6 \(0\.1\.0-beta\.6\) is not in the core catalog/,
+  );
+  assert.throws(
+    () =>
+      checkCoreCatalogVersions(
+        [musica],
+        releases(ownerEntry('shinki.emu.musica', 'shinki-emu-musica', '0.1.0-beta.6'), ownerEntry('shinki.emu.musica', 'shinki-emu-musica', '0.1.0-beta.7')),
+      ),
+    /is not the newest catalog release/,
   );
 });
 
-test('the synthetic v2 snapshot keeps every legacy entry and adds typed history', () => {
-  const data = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/synthetic/data/${name}`, import.meta.url), 'utf8'));
-  const known = new Set(Object.keys(data('core-versions.json').cores));
-  const legacy = parseCores(data('cores.json'), known);
-  const catalog = parseCores(data('cores-v2.json'), known);
-  assert.equal(catalog.length, legacy.length + 2);
+test('the synthetic snapshot keeps every legacy entry, lists owner releases in v3 and matches core-versions.json', () => {
+  const raw = (name: string) => readFileSync(new URL(`../fixtures/synthetic/data/${name}`, import.meta.url), 'utf8');
+  const data = (name: string) => JSON.parse(raw(name));
+  const inventory = parseBuildInventory(parseToml(raw('build-targets.toml')), parseToml(raw('build-cores.toml')), data('core-versions.json'));
+  const known = new Set(inventory.cores.map((core) => core.plugin_id));
+  const legacy = parseCores(data('cores.json'), known, 'cores.json');
+  const v2 = parseCores(data('cores-v2.json'), known, 'cores-v2.json');
+  const v3 = parseCores(data('cores-v3.json'), known, 'cores-v3.json');
+  assert.equal(v2.length, legacy.length + 2);
   for (let i = 0; i < legacy.length; i += 1) {
-    const { identity: catalogIdentity, ...fields } = catalog[i];
+    const { identity: catalogIdentity, ...fields } = v2[i];
     const { identity: legacyIdentity, ...legacyFields } = legacy[i];
     assert.equal(catalogIdentity, null);
     assert.equal(legacyIdentity, null);
     assert.deepEqual(fields, legacyFields);
   }
-  const rfvp = sortCoreReleases(catalog.filter((release) => release.plugin_id === 'rfvp'));
-  assert.equal(rfvp[0].identity?.upstream.ref_name, 'v0.2.0');
-  assert.equal(rfvp[1].version, '0.1.0-beta.1');
-  const siglus = catalog.find((release) => release.plugin_id === 'siglus_rs');
-  assert.equal(siglus?.identity?.upstream.ref_name, 'feature/save-load');
+  assert.deepEqual(v3.slice(0, v2.length), v2);
+  assert.ok(v3.slice(v2.length).every((release) => release.repo !== 'https://github.com/Project-Shinkirou/ShinkiEMU'));
+  checkCoreCatalogVersions(inventory.cores, v3);
+  const rfvp = sortCoreReleases(v3.filter((release) => release.plugin_id === 'rfvp'));
+  assert.equal(rfvp[0].repo, `${ORG}rfvp`);
+  assert.equal(rfvp[0].identity?.release_sequence, 3);
+  assert.equal(rfvp[2].version, '0.1.0-beta.1');
+  const siglus = v3.find((release) => release.plugin_id === 'siglus_rs');
   assert.equal(coreReleaseLabel(siglus!), 'feature/save-load@222222222222 (adapter 2436c25fc966)');
+  const byId = Object.fromEntries(inventory.cores.map((core) => [core.plugin_id, core]));
+  assert.equal(byId['shinki.emu.adv32'].version, null);
+  assert.equal(byId['whitealbum2-Android'].repo, `${ORG}shinki-leaf`);
+  assert.ok(!inventory.targets.some((target) => target.variant === 'simulator' && target.platform === 'ohos'));
 });
 
 const v2Release = (id: string, vn: string, edition = 'DL') => ({
@@ -780,13 +1017,121 @@ test('an OHOS test-signed HAP is classified as a device test package while prese
   assert.equal(ohos?.direct, null);
   assert.equal(ohos?.assets.length, 1);
 
-  const fixture = JSON.parse(readFileSync(new URL('../fixtures/synthetic/data/manager-release.json', import.meta.url), 'utf8'));
-  const parsedFixture = parseManagerRelease(fixture, 'manager-v0.1.0-beta.2');
+});
+
+function managerReleaseFile(tag: string, version: string, names: string[]): unknown {
+  return {
+    schema: 'shinki.portal.manager_release.v1',
+    release: {
+      tag,
+      version,
+      prerelease: true,
+      published_at: '2026-12-01T01:07:05Z',
+      html_url: `https://github.com/Project-Shinkirou/ShinkiEMU/releases/tag/${tag}`,
+      assets: names.map((name) => ({ name, url: `${RELEASE_DOWNLOAD_PREFIX}${tag}/${name}`, size: 1, sha256: null })),
+    },
+  };
+}
+
+const kinds = (release: ManagerRelease | null) =>
+  release?.assets.map(({ name, platform, architecture, variant }) => ({ name, platform, architecture, variant }));
+
+test('a bare SemVer Manager release lists its six ShinkiEMU-Manager packages and no simulator build', () => {
+  const version = '0.1.0-beta.12';
+  const binary = (suffix: string) => `ShinkiEMU-Manager-${version}-${suffix}`;
+  const release = parseManagerRelease(
+    managerReleaseFile(version, version, [
+      binary('android-universal.apk'),
+      binary('ios-aarch64-device-sideload.ipa'),
+      binary('linux-x86_64.zip'),
+      binary('macos-universal.dmg'),
+      binary('ohos-aarch64-debug-test-signed.hap'),
+      binary('windows-x86_64.zip'),
+      binary('ios-aarch64-simulator-test.zip'),
+      binary('macos-aarch64.zip'),
+      `shinki-emu-manager-manager-${version}-windows-x86_64.zip`,
+      'redistribution-manager-source-inputs.zip',
+    ]),
+    version,
+  );
+  assert.equal(release?.tag, version);
+  assert.deepEqual(kinds(release), [
+    { name: binary('android-universal.apk'), platform: 'android', architecture: 'universal', variant: null },
+    { name: binary('ios-aarch64-device-sideload.ipa'), platform: 'ios', architecture: 'aarch64', variant: 'device' },
+    { name: binary('linux-x86_64.zip'), platform: 'linux', architecture: 'x86_64', variant: null },
+    { name: binary('macos-universal.dmg'), platform: 'macos', architecture: 'universal', variant: null },
+    { name: binary('ohos-aarch64-debug-test-signed.hap'), platform: 'ohos', architecture: 'aarch64', variant: 'device' },
+    { name: binary('windows-x86_64.zip'), platform: 'windows', architecture: 'x86_64', variant: null },
+  ]);
+  const macos = managerDownloads(
+    [
+      {
+        triple: 'aarch64-apple-darwin',
+        platform: 'macos',
+        architecture: 'aarch64',
+        variant: 'desktop',
+        manager: { target: 'aarch64-apple-darwin', status: 'supported', reason: null },
+      },
+    ],
+    release,
+  ).find((card) => card.platform === 'macos');
+  assert.equal(macos?.state, 'download');
+  assert.equal(macos?.direct?.name, binary('macos-universal.dmg'));
+});
+
+test('Manager tags are the bare version or the legacy manager-v form, each with its own binary names', () => {
+  const version = '0.1.0-beta.12';
+  assert.throws(
+    () => parseManagerRelease(managerReleaseFile(version, version, [`shinki-emu-manager-manager-${version}-windows-x86_64.zip`]), version),
+    /no ShinkiEMU-Manager-0\.1\.0-beta\.12- package/,
+  );
+  assert.throws(
+    () => parseManagerRelease(managerReleaseFile(version, '0.1.0-beta.11', [`ShinkiEMU-Manager-${version}-windows-x86_64.zip`]), version),
+    /does not match tag/,
+  );
+  assert.throws(() => parseManagerRelease(managerReleaseFile('v0.1.0', '0.1.0', []), 'v0.1.0'), /tag: must match/);
+  const legacyTag = 'manager-v0.1.0-beta.10';
+  const legacy = (suffix: string) => `shinki-emu-manager-manager-0.1.0-beta.10-${suffix}`;
+  const release = parseManagerRelease(
+    managerReleaseFile(legacyTag, '0.1.0-beta.10', [
+      legacy('android-universal.apk'),
+      legacy('ios-aarch64-device-sideload.ipa'),
+      legacy('ios-aarch64-simulator-test.zip'),
+      legacy('ios-x86_64-simulator-test.zip'),
+      legacy('linux-x86_64.zip'),
+      legacy('macos-aarch64.zip'),
+      legacy('macos-x86_64.zip'),
+      legacy('ohos-aarch64-debug-test-signed.hap'),
+      legacy('windows-x86_64.zip'),
+      `ShinkiEMU-Manager-0.1.0-beta.10-macos-universal.dmg`,
+      'redistribution.zip',
+    ]),
+    legacyTag,
+  );
   assert.deepEqual(
-    parsedFixture?.assets.map(({ platform, architecture, variant }) => ({ platform, architecture, variant })),
+    release?.assets.map((asset) => [asset.platform, asset.architecture, asset.variant]),
+    [
+      ['android', 'universal', null],
+      ['ios', 'aarch64', 'device'],
+      ['linux', 'x86_64', null],
+      ['macos', 'aarch64', null],
+      ['macos', 'x86_64', null],
+      ['ohos', 'aarch64', 'device'],
+      ['windows', 'x86_64', null],
+    ],
+  );
+});
+
+test('the synthetic Manager release uses the bare tag recorded in site-sources.json', () => {
+  const data = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/synthetic/data/${name}`, import.meta.url), 'utf8'));
+  const tag = data('site-sources.json').manager_release_tag;
+  const parsed = parseManagerRelease(data('manager-release.json'), tag);
+  assert.deepEqual(
+    parsed?.assets.map(({ platform, architecture, variant }) => ({ platform, architecture, variant })),
     [
       { platform: 'windows', architecture: 'x86_64', variant: null },
       { platform: 'linux', architecture: 'x86_64', variant: null },
+      { platform: 'macos', architecture: 'universal', variant: null },
       { platform: 'android', architecture: 'universal', variant: null },
       { platform: 'ios', architecture: 'aarch64', variant: 'device' },
       { platform: 'ohos', architecture: 'aarch64', variant: 'device' },
@@ -794,9 +1139,18 @@ test('an OHOS test-signed HAP is classified as a device test package while prese
   );
 });
 
-const coverage = (families: unknown[], engine_releases = 1000) => ({
+const coverage = (
+  families: unknown[],
+  engine_releases = 1000,
+  total_vns = 50000,
+  engine_vns = 30000,
+  supported_engine_vns = 15000,
+) => ({
   schema: VNDB_COVERAGE_SCHEMA,
   fetched_at: '2026-10-30T00:00:00Z',
+  total_vns,
+  engine_vns,
+  supported_engine_vns,
   engine_releases,
   families,
 });
@@ -805,6 +1159,9 @@ const family = (name: string, engine: string, releases: number) => ({ family: na
 test('VNDB coverage sums the family counts against releases with an engine', () => {
   const parsed = parseVndbCoverage(coverage([family('CMVS', 'CMVS', 70), family('Ren’Py', "Ren'Py", 300)]), ['CMVS', 'Ren’Py']);
   assert.equal(parsed.total, 370);
+  assert.equal(parsed.total_vns, 50000);
+  assert.equal(parsed.engine_vns, 30000);
+  assert.equal(parsed.supported_engine_vns, 15000);
   assert.equal(parsed.engine_releases, 1000);
   assert.deepEqual(parsed.families.map((entry) => entry.family), ['CMVS', 'Ren’Py']);
 });
@@ -817,6 +1174,13 @@ test('VNDB coverage must list exactly the inventory families', () => {
   );
 });
 
+test('only Leaf, which VNDB does not label with an engine, may go uncounted', () => {
+  const parsed = parseVndbCoverage(coverage([family('CMVS', 'CMVS', 70)]), ['CMVS', 'Leaf']);
+  assert.deepEqual(parsed.families.map((entry) => entry.family), ['CMVS']);
+  assert.throws(() => parseVndbCoverage(coverage([]), ['CMVS', 'Leaf']), /no counts for CMVS$/);
+  assert.throws(() => parseVndbCoverage(coverage([family('Leaf', 'AQUAPLUS Engine', 0)]), ['Leaf']), /releases: must be an integer/);
+});
+
 test('VNDB coverage rejects zero counts, shared engine strings, inflated totals and unknown fields', () => {
   assert.throws(() => parseVndbCoverage(coverage([family('CMVS', 'CMVS', 0)]), ['CMVS']), /releases: must be an integer/);
   assert.throws(
@@ -824,6 +1188,51 @@ test('VNDB coverage rejects zero counts, shared engine strings, inflated totals 
     /"X" is mapped to two families/,
   );
   assert.throws(() => parseVndbCoverage(coverage([family('CMVS', 'CMVS', 70)], 10), ['CMVS']), /exceed releases with an engine/);
+  assert.throws(
+    () => parseVndbCoverage(coverage([family('CMVS', 'CMVS', 70)], 1000, 10000, 12000, 5000), ['CMVS']),
+    /exceed total VNDB works/,
+  );
+  assert.throws(
+    () => parseVndbCoverage(coverage([family('CMVS', 'CMVS', 70)], 1000, 50000, 10000, 12000), ['CMVS']),
+    /exceed works with an engine/,
+  );
   assert.throws(() => parseVndbCoverage({ ...coverage([]), share: 0.5 }, []), /unknown field "share"/);
   assert.throws(() => parseVndbCoverage({ ...coverage([]), schema: 'v0' }, []), /schema: must be/);
+});
+
+test('VNDB titles accept validated t.vndb.org cover thumbnails and reject external hosts', () => {
+  const base = (cover: unknown) => ({
+    schema: VNDB_TITLES_SCHEMA,
+    vn: {
+      v14018: {
+        title: 'CHAOS;CHILD',
+        alttitle: null,
+        ...(cover !== undefined ? { cover } : {}),
+      },
+    },
+    release: {
+      r61617: { title: 'CHAOS;CHILD', alttitle: null },
+    },
+  });
+  const parsed = parseVndbTitles(
+    base({ url: 'https://t.vndb.org/cv.t/35/75835.jpg', width: 256, height: 384, sensitive: true }),
+    new Set(['v14018']),
+    new Set(['r61617']),
+  );
+  assert.deepEqual(parsed.vn.v14018.cover, {
+    url: 'https://t.vndb.org/cv.t/35/75835.jpg',
+    width: 256,
+    height: 384,
+    sensitive: true,
+  });
+  assert.equal(parseVndbTitles(base(undefined), new Set(['v14018']), new Set(['r61617'])).vn.v14018.cover, null);
+  assert.throws(
+    () =>
+      parseVndbTitles(
+        base({ url: 'https://example.org/cover.jpg', width: 256, height: 384 }),
+        new Set(['v14018']),
+        new Set(['r61617']),
+      ),
+    /t\.vndb\.org/,
+  );
 });
