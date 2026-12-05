@@ -3,6 +3,7 @@ use chrono::{DateTime, SecondsFormat, Utc};
 use reqwest::blocking::Client;
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::BTreeSet,
     fs,
     io::Write,
     path::{Path, PathBuf},
@@ -54,6 +55,8 @@ pub fn github_api(client: &Client, token: Option<&str>, path: &str) -> Result<Ve
 struct Prepared {
     roukaku_docs_dir: PathBuf,
     shinkiemu_docs_dir: PathBuf,
+    #[serde(default)]
+    metadata_v2: bool,
 }
 
 #[derive(Serialize)]
@@ -61,6 +64,7 @@ struct SiteSources {
     #[serde(flatten)]
     commits: Sources,
     generated_at: String,
+    metadata_v2: bool,
 }
 
 pub fn sources(out: &Path) -> Result<()> {
@@ -149,6 +153,54 @@ fn new_directory(out: &Path) -> Result<PathBuf> {
     Ok(dunce::canonicalize(out)?)
 }
 
+fn metadata_help_supports_build_runtime(help_stdout: &str) -> Result<bool> {
+    let mut commands = BTreeSet::new();
+    let mut in_commands = false;
+    for line in help_stdout.lines() {
+        let trimmed = line.trim();
+        if trimmed == "Commands:" {
+            in_commands = true;
+            continue;
+        }
+        if !in_commands {
+            continue;
+        }
+        if trimmed.is_empty() || !line.starts_with(char::is_whitespace) {
+            in_commands = false;
+            continue;
+        }
+        // Clap prints subcommands at two-space indent; wrapped descriptions indent further.
+        if let Some(rest) = line.strip_prefix("  ")
+            && !rest.starts_with(char::is_whitespace)
+            && let Some(name) = rest.split_whitespace().next()
+        {
+            commands.insert(name);
+        }
+    }
+    ensure!(
+        commands.contains("build"),
+        "unexpected `cargo xtask metadata --help` output: missing `build` subcommand"
+    );
+    Ok(commands.contains("build-runtime"))
+}
+
+fn prepare_runtime_snapshot(
+    data_v2: &Path,
+    mut metadata_help: impl FnMut() -> Result<String>,
+    mut run_build_runtime: impl FnMut(&Path) -> Result<()>,
+) -> Result<bool> {
+    let help = metadata_help()?;
+    if !metadata_help_supports_build_runtime(&help)? {
+        return Ok(false);
+    }
+    run_build_runtime(data_v2)?;
+    ensure!(
+        data_v2.join("index.json").is_file(),
+        "ShinkiEMU metadata build-runtime did not produce index.json"
+    );
+    Ok(true)
+}
+
 pub fn prepare(roukaku: &Path, shinkiemu: &Path, metadata: &Path, out: &Path) -> Result<()> {
     // Claim the destination before starting any subprocess; never touch existing output.
     let out = new_directory(out)?;
@@ -159,12 +211,10 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, metadata: &Path, out: &Path) ->
         let (roukaku_commit, roukaku_time) = revision(&roukaku)?;
         let (shinkiemu_commit, shinkiemu_time) = revision(&shinkiemu)?;
         let (metadata_commit, metadata_time) = revision(&metadata)?;
-        let prepared = Prepared {
-            roukaku_docs_dir: dunce::canonicalize(roukaku.join("docs"))?,
-            shinkiemu_docs_dir: dunce::canonicalize(shinkiemu.join("docs"))?,
-        };
+        let roukaku_docs_dir = dunce::canonicalize(roukaku.join("docs"))?;
+        let shinkiemu_docs_dir = dunce::canonicalize(shinkiemu.join("docs"))?;
         ensure!(
-            prepared.roukaku_docs_dir.is_dir() && prepared.shinkiemu_docs_dir.is_dir(),
+            roukaku_docs_dir.is_dir() && shinkiemu_docs_dir.is_dir(),
             "product docs must be directories"
         );
         let generated_at = DateTime::<Utc>::from_timestamp(
@@ -185,8 +235,40 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, metadata: &Path, out: &Path) ->
                 .arg("--out")
                 .arg(&data)
                 // The product checkout's xtask alias runs Cargo with --locked.
-                .env("CARGO_TARGET_DIR", metadata_target),
+                .env("CARGO_TARGET_DIR", &metadata_target),
             "ShinkiEMU metadata build",
+        )?;
+        let data_v2 = out.join("data-v2");
+        let metadata_v2 = prepare_runtime_snapshot(
+            &data_v2,
+            || {
+                let output = Command::new("cargo")
+                    .current_dir(&shinkiemu)
+                    .args(["xtask", "metadata", "--help"])
+                    .env("CARGO_TARGET_DIR", &metadata_target)
+                    .output()
+                    .context("starting ShinkiEMU metadata --help")?;
+                ensure!(
+                    output.status.success(),
+                    "ShinkiEMU metadata --help failed with {}: {}",
+                    output.status,
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                String::from_utf8(output.stdout)
+                    .context("decoding ShinkiEMU metadata --help output")
+            },
+            |dest| {
+                run(
+                    Command::new("cargo")
+                        .current_dir(&shinkiemu)
+                        .args(["xtask", "metadata", "build-runtime", "--root"])
+                        .arg(&metadata)
+                        .arg("--out")
+                        .arg(dest)
+                        .env("CARGO_TARGET_DIR", &metadata_target),
+                    "ShinkiEMU metadata build-runtime",
+                )
+            },
         )?;
         for (source, destination) in [
             ("cores.toml", "build-cores.toml"),
@@ -260,6 +342,7 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, metadata: &Path, out: &Path) ->
                     manager_release_tag,
                 },
                 generated_at,
+                metadata_v2,
             },
         )?;
         ensure!(
@@ -268,6 +351,11 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, metadata: &Path, out: &Path) ->
                 && revision(&metadata)?.0 == metadata_commit,
             "checkout revisions changed during preparation"
         );
+        let prepared = Prepared {
+            roukaku_docs_dir,
+            shinkiemu_docs_dir,
+            metadata_v2,
+        };
         write_json(&out.join("prepared.json"), &prepared)?;
         println!("Prepared site inputs: {}", out.display());
         Ok(())
@@ -300,6 +388,17 @@ pub fn npm(root: &Path, prepared: Option<&Path>, dev: Option<(&str, u16)>) -> Re
                 dir.join("data/index.json").is_file(),
                 "prepared snapshot is missing index.json"
             );
+            if inputs.metadata_v2 {
+                ensure!(
+                    dir.join("data-v2/index.json").is_file(),
+                    "prepared v2 snapshot is missing index.json"
+                );
+            } else {
+                ensure!(
+                    !dir.join("data-v2").exists(),
+                    "prepared directory has unexpected data-v2 without metadata_v2 enabled"
+                );
+            }
             Ok((dir, inputs))
         })
         .transpose()?;
@@ -310,6 +409,7 @@ pub fn npm(root: &Path, prepared: Option<&Path>, dev: Option<(&str, u16)>) -> Re
         for key in [
             "SITE_PRODUCTION",
             "SHINKI_DATA_DIR",
+            "SHINKI_DATA_V2_DIR",
             "ROUKAKU_DOCS_DIR",
             "SHINKIEMU_DOCS_DIR",
         ] {
@@ -320,6 +420,9 @@ pub fn npm(root: &Path, prepared: Option<&Path>, dev: Option<(&str, u16)>) -> Re
                 .env("SHINKI_DATA_DIR", dir.join("data"))
                 .env("ROUKAKU_DOCS_DIR", &inputs.roukaku_docs_dir)
                 .env("SHINKIEMU_DOCS_DIR", &inputs.shinkiemu_docs_dir);
+            if inputs.metadata_v2 {
+                cmd.env("SHINKI_DATA_V2_DIR", dir.join("data-v2"));
+            }
         }
         cmd
     };
@@ -387,5 +490,101 @@ mod tests {
         );
         assert!(!out.exists());
         assert!(temp.path().exists());
+    }
+
+    #[test]
+    fn metadata_help_detects_build_runtime_and_rejects_unexpected_output() {
+        let legacy_help = "\
+Usage: cargo xtask metadata <COMMAND>
+
+Commands:
+  schema
+  validate
+  build
+  resolve-core  Resolve an installable published core
+                  build-runtime is only mentioned in wrapped help text
+  intake
+";
+        assert!(!metadata_help_supports_build_runtime(legacy_help).unwrap());
+
+        let runtime_help = "\
+Usage: cargo xtask metadata <COMMAND>
+
+Commands:
+  schema
+  validate
+  build
+  build-runtime  Build the v2 runtime feed, without publishing legacy core packages
+  resolve-core
+  intake
+";
+        assert!(metadata_help_supports_build_runtime(runtime_help).unwrap());
+
+        assert!(metadata_help_supports_build_runtime("Usage: cargo xtask metadata").is_err());
+    }
+
+    #[test]
+    fn prepare_runtime_snapshot_enables_v2_only_when_supported_and_never_swallows_failures() {
+        let temp = tempfile::tempdir().unwrap();
+        let legacy_help = "Usage: cargo xtask metadata <COMMAND>\n\nCommands:\n  build\n";
+        let runtime_help =
+            "Usage: cargo xtask metadata <COMMAND>\n\nCommands:\n  build\n  build-runtime\n";
+
+        // Unsupported checkout: skips without invoking build-runtime.
+        let mut called = false;
+        let enabled = prepare_runtime_snapshot(
+            &temp.path().join("skip"),
+            || Ok(legacy_help.into()),
+            |_| {
+                called = true;
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert!(!enabled);
+        assert!(!called);
+
+        // Supported checkout: runs build-runtime and requires index.json.
+        let enabled = prepare_runtime_snapshot(
+            &temp.path().join("ok"),
+            || Ok(runtime_help.into()),
+            |dest| {
+                fs::create_dir(dest)?;
+                fs::write(dest.join("index.json"), b"{}")?;
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert!(enabled);
+
+        // Supported checkout failure: error propagates instead of disabling v2.
+        let err = prepare_runtime_snapshot(
+            &temp.path().join("fail"),
+            || Ok(runtime_help.into()),
+            |_| anyhow::bail!("build-runtime failed"),
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("build-runtime failed"));
+
+        // Broken --help probe: error propagates instead of disabling v2.
+        let err = prepare_runtime_snapshot(
+            &temp.path().join("bad-help"),
+            || anyhow::bail!("metadata --help failed"),
+            |_| Ok(()),
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("metadata --help failed"));
+
+        // Supported checkout that produces no index.json is rejected.
+        let err = prepare_runtime_snapshot(
+            &temp.path().join("empty"),
+            || Ok(runtime_help.into()),
+            |dest| {
+                fs::create_dir(dest)?;
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("did not produce index.json"));
     }
 }

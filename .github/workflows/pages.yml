@@ -68,6 +68,8 @@ jobs:
   build:
     needs: sources
     if: github.event_name != 'schedule' || needs.sources.outputs.changed == 'true'
+    outputs:
+      metadata_v2: ${{ steps.record.outputs.metadata_v2 }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -113,6 +115,14 @@ jobs:
         run: cargo xtask site build --prepared .work/prepared
       - name: Test portal data contract
         run: npm test
+      - name: Record published metadata roots
+        id: record
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const sources = JSON.parse(fs.readFileSync('dist/data/shinkiemu/site-sources.json', 'utf8'));
+            core.setOutput('metadata_v2', String(sources.metadata_v2 === true));
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -135,4 +145,9 @@ jobs:
       - name: Set up Rust from rust-toolchain.toml
         run: rustup show active-toolchain
       - name: Verify published metadata bytes
-        run: cargo xtask site verify --base-url https://project-shinkirou.github.io
+        run: |
+          if [ "${{ needs.build.outputs.metadata_v2 }}" = "true" ]; then
+            cargo xtask site verify --base-url https://project-shinkirou.github.io --require-v2
+          else
+            cargo xtask site verify --base-url https://project-shinkirou.github.io
+          fi

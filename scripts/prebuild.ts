@@ -1,23 +1,27 @@
 // Prepares every build input for Astro:
 // - validates the ShinkiEMU metadata snapshot (index hashes, schemas) and writes
 //   the normalized `src/generated/site-data.json` read by the pages;
-// - copies exactly the indexed snapshot files to `public/data/shinkiemu/v1/` so
-//   the deployed pages and the published data come from one snapshot, and the
-//   validated source record to `public/data/shinkiemu/site-sources.json`;
+// - copies exactly the indexed snapshot files to `public/data/shinkiemu/v1/` and
+//   (when `metadata_v2` is enabled) `public/data/shinkiemu/v2/` so the deployed
+//   pages and published data come from one snapshot, and writes the validated
+//   source record to `public/data/shinkiemu/site-sources.json`;
 // - imports the RoukakuEngine and ShinkiEMU markdown docs into the Starlight
 //   content collection.
 //
 // Environment:
-//   SHINKI_DATA_DIR     metadata snapshot, plus site-sources.json, vndb.json,
+//   SHINKI_DATA_DIR     v1 metadata snapshot, plus site-sources.json, vndb.json,
 //                       vndb-coverage.json, manager-release.json,
 //                       core-versions.json (core source repositories, pinned
 //                       revisions and catalog versions from
 //                       `xtask site prepare`) and verbatim copies of ShinkiEMU
 //                       build/targets.toml and build/cores.toml as
 //                       build-targets.toml and build-cores.toml
+//   SHINKI_DATA_V2_DIR  v2 runtime metadata snapshot emitted by
+//                       `cargo xtask metadata build-runtime` when enabled by
+//                       `site-sources.json` (`metadata_v2: true`)
 //   ROUKAKU_DOCS_DIR    RoukakuEngine docs/ tree with zh-cn/, en/ and ja/
 //   SHINKIEMU_DOCS_DIR  ShinkiEMU docs/ tree with zh-cn/, en/ and ja/
-//   SITE_PRODUCTION=1   all three are required; synthetic fixtures are refused
+//   SITE_PRODUCTION=1   required inputs must be set; synthetic fixtures are refused
 // Unset inputs fall back to fixtures/synthetic/ outside production.
 
 import { createHash } from 'node:crypto';
@@ -35,6 +39,7 @@ import {
   checkCoreCatalogVersions,
   isSafeRelativePath,
   parseCompatibility,
+  parseCoreRepositoryV2,
   parseCores,
   parseIndex,
   parseBuildInventory,
@@ -54,7 +59,7 @@ const fixtures = path.join(root, 'fixtures', 'synthetic');
 const SYNTHETIC_MARKER = 'SYNTHETIC';
 const LOCALES = ['zh-cn', 'en', 'ja'] as const;
 const REQUIRED_DATA_FILES = ['compatibility.json', 'cores.json', 'patches.json'];
-
+const V2_FORBIDDEN_DATA_FILES = ['cores-v2.json', 'cores-v3.json'];
 const production = process.env.SITE_PRODUCTION === '1';
 let synthetic = false;
 
@@ -201,20 +206,88 @@ function loadData(dataDir: string): LoadedSnapshot {
   return { data, files };
 }
 
+/** Validated v2 runtime metadata snapshot bytes to publish under `/data/shinkiemu/v2/`. */
+interface LoadedRuntimeSnapshot {
+  files: Map<string, Buffer>;
+  coresCount: number;
+}
+
+function loadRuntimeData(
+  dataV2Dir: string,
+  expectedCommit: string,
+  knownPlugins: ReadonlySet<string>,
+): LoadedRuntimeSnapshot {
+  const indexBytes = readInside(dataV2Dir, 'index.json');
+  const index = parseIndex(parseJson(indexBytes, 'v2/index.json'));
+  if (index.source_commit !== expectedCommit) {
+    throw new DataError(
+      'v2/index.json.source_commit',
+      `${index.source_commit} does not match v1 index (${expectedCommit})`,
+    );
+  }
+  const files = new Map<string, Buffer>();
+  for (const file of index.files) {
+    const bytes = readInside(dataV2Dir, file.path);
+    if (bytes.length !== file.size) {
+      throw new DataError(`v2/${file.path}`, `size ${bytes.length} != indexed ${file.size}`);
+    }
+    if (createHash('sha256').update(bytes).digest('hex') !== file.sha256) {
+      throw new DataError(`v2/${file.path}`, 'sha256 does not match v2/index.json');
+    }
+    files.set(file.path, bytes);
+  }
+  for (const required of REQUIRED_DATA_FILES) {
+    if (!files.has(required)) throw new DataError('v2/index.json', `${required} is not indexed`);
+  }
+  for (const forbidden of V2_FORBIDDEN_DATA_FILES) {
+    if ([...files.keys()].some((name) => name.toLowerCase() === forbidden)) {
+      throw new DataError('v2/index.json', `legacy file ${forbidden} must not be indexed in v2`);
+    }
+  }
+  const json = (name: string) => parseJson(files.get(name)!, `v2/${name}`);
+  const runtimeCores = parseCoreRepositoryV2(json('cores.json'));
+  const v2KnownPlugins = new Set(knownPlugins);
+  for (const core of runtimeCores) {
+    v2KnownPlugins.add(core.plugin_id);
+    for (const impl of core.runtime.implementations) v2KnownPlugins.add(impl.plugin_id);
+  }
+  parseCompatibility(
+    json(files.has('compatibility-v5.json') ? 'compatibility-v5.json' : 'compatibility.json'),
+    v2KnownPlugins,
+  );
+  parsePatches(json('patches.json'), v2KnownPlugins);
+  if (files.has('patches-v2.json')) {
+    parsePatchesV2(json('patches-v2.json'), v2KnownPlugins);
+  }
+  files.set('index.json', indexBytes);
+  return { files, coresCount: runtimeCores.length };
+}
+
 /**
- * Publishes exactly the indexed snapshot under `v1/`, plus the validated source
- * record beside it at `/data/shinkiemu/site-sources.json`. The Pages workflow
- * fetches that record to compare the deployed product commits; it stays out of
- * `v1/` so the snapshot directory matches its index.
+ * Publishes exactly the indexed v1 snapshot under `v1/`, the indexed v2
+ * runtime snapshot under `v2/` (when enabled), and the validated source record
+ * beside them at `/data/shinkiemu/site-sources.json`. The Pages workflow
+ * fetches that record to compare deployed product commits; it stays outside
+ * `v1/` and `v2/` so each snapshot directory matches its index.
  */
-function writePublishedSnapshot(files: Map<string, Buffer>, sources: SiteSources): void {
+function writePublishedSnapshot(
+  v1Files: Map<string, Buffer>,
+  v2Files: Map<string, Buffer> | null,
+  sources: SiteSources,
+): void {
   const dataRoot = path.join(root, 'public', 'data', 'shinkiemu');
   rmSync(dataRoot, { recursive: true, force: true });
-  const out = path.join(dataRoot, 'v1');
-  for (const [relative, bytes] of files) {
-    const target = path.join(out, ...relative.split('/'));
-    mkdirSync(path.dirname(target), { recursive: true });
-    writeFileSync(target, bytes);
+  const writeTree = (subdir: string, files: Map<string, Buffer>) => {
+    const out = path.join(dataRoot, subdir);
+    for (const [relative, bytes] of files) {
+      const target = path.join(out, ...relative.split('/'));
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(target, bytes);
+    }
+  };
+  writeTree('v1', v1Files);
+  if (v2Files !== null) {
+    writeTree('v2', v2Files);
   }
   writeFileSync(path.join(dataRoot, 'site-sources.json'), JSON.stringify(sources, null, 2) + '\n');
 }
@@ -421,6 +494,22 @@ function main(): void {
     throw error;
   }
   const { sources } = loaded.data;
+  let loadedV2: LoadedRuntimeSnapshot | null = null;
+  if (sources.metadata_v2) {
+    const dataV2Dir = inputDir('SHINKI_DATA_V2_DIR', 'data-v2');
+    try {
+      loadedV2 = loadRuntimeData(
+        dataV2Dir,
+        loaded.data.index.source_commit,
+        allCorePluginIds(loaded.data.matrix),
+      );
+    } catch (error) {
+      if (error instanceof DataError) fail(`invalid ShinkiEMU v2 data in ${dataV2Dir}: ${error.message}`);
+      throw error;
+    }
+  } else if (process.env.SHINKI_DATA_V2_DIR !== undefined && process.env.SHINKI_DATA_V2_DIR !== '') {
+    fail('SHINKI_DATA_V2_DIR is set, but site-sources.json has metadata_v2=false.');
+  }
 
   const contentRoot = path.join(root, 'src', 'content', 'docs');
   rmSync(contentRoot, { recursive: true, force: true });
@@ -434,17 +523,18 @@ function main(): void {
       contentRoot,
     );
 
-  // `synthetic` may have been set by a docs input after the data was loaded.
+  // `synthetic` may have been set by a docs or v2 input after the v1 data was loaded.
   loaded.data.synthetic = synthetic;
   const generated = path.join(root, 'src', 'generated');
   mkdirSync(generated, { recursive: true });
   writeFileSync(path.join(generated, 'site-data.json'), JSON.stringify(loaded.data, null, 2) + '\n');
-  writePublishedSnapshot(loaded.files, sources);
+  writePublishedSnapshot(loaded.files, loadedV2?.files ?? null, sources);
 
   const { data } = loaded;
   console.log(
     `prebuild: ${data.compatibility.length} compatibility reports, ${data.cores.length} core releases, ` +
       `${data.patches.length} patches, ${data.matrix.length} cores in matrix, ${pages} docs pages` +
+      (loadedV2 !== null ? `, v2 metadata (${loadedV2.coresCount} runtime releases)` : ', v2 metadata disabled') +
       (synthetic ? ' [SYNTHETIC — not for deployment]' : ''),
   );
 }

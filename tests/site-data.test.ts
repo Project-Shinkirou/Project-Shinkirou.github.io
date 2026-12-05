@@ -16,6 +16,8 @@ import {
   CORES_SCHEMA,
   CORES_V2_SCHEMA,
   CORES_V3_SCHEMA,
+  CORE_ABI_V3,
+  CORE_REPOSITORY_V2_SCHEMA,
   CORE_VERSIONS_SCHEMA,
   PATCHES_V2_SCHEMA,
   RELEASE_DOWNLOAD_PREFIX,
@@ -24,13 +26,17 @@ import {
   allCorePluginIds,
   checkCoreCatalogVersions,
   coreReleaseLabel,
+  isCoreId,
   latestCoreRelease,
   parseBuildInventory,
   parseCompatibility,
+  parseCoreRepositoryV2,
   parseCores,
+  parseIndex,
   parseManagerRelease,
   parsePatches,
   parsePatchesV2,
+  parseSources,
   legacyPatchView,
   parseVndbCoverage,
   parseVndbTitles,
@@ -1235,4 +1241,192 @@ test('VNDB titles accept validated t.vndb.org cover thumbnails and reject extern
       ),
     /t\.vndb\.org/,
   );
+});
+
+function runtimeEntry(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    plugin_id: 'demo.fvp',
+    version: '1.2.3',
+    abi: CORE_ABI_V3,
+    platform: 'windows-x86_64',
+    url: `${ORG}demo-fvp/releases/download/1.2.3/demo-fvp-1.2.3-windows-x86_64.zip`,
+    size: 2048,
+    sha256: 'c'.repeat(64),
+    license: 'MIT',
+    release_tag: '1.2.3',
+    repo: `${ORG}demo-fvp`,
+    runtime: {
+      display_name: 'Demo FVP',
+      target: 'x86_64-pc-windows-msvc',
+      android_context: 'optional',
+      implementations: [{ plugin_id: 'demo.fvp', family_id: 'fvp' }],
+    },
+    ...overrides,
+  };
+}
+
+test('core_repository.v2 accepts empty feeds, new package IDs and typed identities', () => {
+  assert.deepEqual(parseCoreRepositoryV2({ schema: CORE_REPOSITORY_V2_SCHEMA, entries: [] }), []);
+
+  const identity = coreIdentity({
+    adapter: adapterIdentity({ repo: `${ORG}rfvp` }),
+    release_sequence: 5,
+  });
+  const version = catalogVersion(identity);
+  const entries = parseCoreRepositoryV2({
+    schema: CORE_REPOSITORY_V2_SCHEMA,
+    entries: [
+      runtimeEntry(),
+      runtimeEntry({
+        plugin_id: 'rfvp',
+        version,
+        platform: 'android-aarch64',
+        repo: `${ORG}rfvp`,
+        release_tag: 'r5',
+        url: `${ORG}rfvp/releases/download/r5/rfvp-r5-android-aarch64.zip`,
+        identity,
+        runtime: {
+          display_name: 'RFVP',
+          target: 'aarch64-linux-android',
+          android_context: 'required',
+          implementations: [
+            { plugin_id: 'rfvp', family_id: 'fvp' },
+            { plugin_id: 'rfvp-extra', family_id: 'fvp' },
+          ],
+        },
+      }),
+    ],
+  });
+  assert.equal(entries.length, 2);
+  assert.equal(entries[0].plugin_id, 'demo.fvp');
+  assert.equal(entries[0].identity, null);
+  assert.equal(entries[1].runtime.android_context, 'required');
+  assert.equal(entries[1].identity?.release_sequence, 5);
+});
+
+test('core_repository.v2 rejects legacy schemas, bad descriptors, mobile bundles and repo mismatches', () => {
+  const repo = (entries: unknown[]) => ({ schema: CORE_REPOSITORY_V2_SCHEMA, entries });
+
+  assert.throws(
+    () => parseCoreRepositoryV2({ schema: CORES_V2_SCHEMA, entries: [] }),
+    /schema: expected shinki\.emu\.core_repository\.v2/,
+  );
+  assert.throws(() => parseCoreRepositoryV2(repo([runtimeEntry({ version: '0.0.0-local' })])), /0\.0\.0-local/);
+  assert.throws(() => parseCoreRepositoryV2(repo([runtimeEntry({ abi: 'shinki.emu.native.c.v2' })])), /abi: expected/);
+  assert.throws(() => parseCoreRepositoryV2(repo([runtimeEntry({ platform: 'linux-x86_64' })])), /platform: must match/);
+  assert.throws(
+    () =>
+      parseCoreRepositoryV2(
+        repo([
+          runtimeEntry({
+            platform: 'ios-aarch64',
+            runtime: {
+              display_name: 'iOS',
+              target: 'aarch64-apple-ios',
+              android_context: 'optional',
+              implementations: [{ plugin_id: 'demo.fvp', family_id: 'fvp' }],
+            },
+          }),
+        ]),
+      ),
+    /bundled mobile targets/,
+  );
+  assert.throws(
+    () =>
+      parseCoreRepositoryV2(
+        repo([
+          runtimeEntry({
+            runtime: {
+              display_name: 'Desktop',
+              target: 'x86_64-pc-windows-msvc',
+              android_context: 'required',
+              implementations: [{ plugin_id: 'demo.fvp', family_id: 'fvp' }],
+            },
+          }),
+        ]),
+      ),
+    /only valid on Android/,
+  );
+  assert.throws(
+    () =>
+      parseCoreRepositoryV2(
+        repo([
+          runtimeEntry({
+            runtime: {
+              display_name: 'Unsorted',
+              target: 'x86_64-pc-windows-msvc',
+              android_context: 'optional',
+              implementations: [
+                { plugin_id: 'b.core', family_id: 'fvp' },
+                { plugin_id: 'a.core', family_id: 'fvp' },
+              ],
+            },
+          }),
+        ]),
+      ),
+    /strictly sorted/,
+  );
+  assert.throws(
+    () =>
+      parseCoreRepositoryV2(
+        repo([
+          runtimeEntry({
+            url: `${ORG}other-repo/releases/download/1.2.3/demo.zip`,
+          }),
+        ]),
+      ),
+    /url: must start with/,
+  );
+  assert.throws(
+    () =>
+      parseCoreRepositoryV2(
+        repo([
+          runtimeEntry({
+            url: `${ORG}demo-fvp/releases/download/1.2.3/demo.tar.gz`,
+          }),
+        ]),
+      ),
+    /valid \.zip release asset/,
+  );
+  assert.throws(
+    () =>
+      parseCoreRepositoryV2(
+        repo([runtimeEntry({ repo: 'https://github.com/someone/demo-fvp' })]),
+      ),
+    /organization fork/,
+  );
+  assert.throws(() => parseCoreRepositoryV2(repo([runtimeEntry(), runtimeEntry()])), /duplicate release/);
+  assert.equal(isCoreId('CON.fvp'), false);
+  assert.equal(isCoreId('demo.fvp'), true);
+});
+
+test('site-sources.json validates metadata_v2 and defaults omitted flag to false', () => {
+  const base = {
+    roukaku_commit: FORK_REV,
+    shinkiemu_commit: OWNED_REV,
+    metadata_commit: OWNED_REV,
+    manager_release_tag: null,
+    generated_at: '2026-10-24T00:00:00Z',
+  };
+  assert.equal(parseSources(base).metadata_v2, false);
+  assert.equal(parseSources({ ...base, metadata_v2: true }).metadata_v2, true);
+  assert.throws(() => parseSources({ ...base, metadata_v2: 'true' }), /metadata_v2: must be a boolean/);
+});
+
+test('the synthetic v2 snapshot verifies cleanly alongside v1 with an empty runtime core feed', () => {
+  const readV1 = (name: string) => readFileSync(new URL(`../fixtures/synthetic/data/${name}`, import.meta.url));
+  const readV2 = (name: string) => readFileSync(new URL(`../fixtures/synthetic/data-v2/${name}`, import.meta.url));
+  const sources = parseSources(JSON.parse(readV1('site-sources.json').toString('utf8')));
+  assert.equal(sources.metadata_v2, true);
+  const v1Index = parseIndex(JSON.parse(readV1('index.json').toString('utf8')));
+  const v2Index = parseIndex(JSON.parse(readV2('index.json').toString('utf8')));
+  assert.equal(v2Index.source_commit, v1Index.source_commit);
+  for (const file of v2Index.files) {
+    assert.notEqual(file.path, 'cores-v2.json');
+    assert.notEqual(file.path, 'cores-v3.json');
+    const bytes = readV2(file.path);
+    assert.equal(bytes.length, file.size, file.path);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256, file.path);
+  }
+  assert.deepEqual(parseCoreRepositoryV2(JSON.parse(readV2('cores.json').toString('utf8'))), []);
 });

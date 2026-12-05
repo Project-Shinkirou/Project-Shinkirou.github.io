@@ -1,0 +1,27 @@
+{
+  "schema": "shinki.emu.metadata.index.v1",
+  "generated_at_unix_ms": 1792800000000,
+  "source_commit": "5e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e",
+  "files": [
+    {
+      "path": "compatibility.json",
+      "sha256": "ede4db1f42eda20246a162f99b8672779fe850639f933218e53b37b49219a707",
+      "size": 2473
+    },
+    {
+      "path": "cores.json",
+      "sha256": "1f15282ab25c1311f47912bec23dc336afc66d18f82a143a2e46f9f2d816edce",
+      "size": 65
+    },
+    {
+      "path": "patches.json",
+      "sha256": "da3eae38ab57d5e67853090d6bf35073cf92a0eb0c648cd5aa6cb51437e6747b",
+      "size": 3792
+    },
+    {
+      "path": "patches-v2.json",
+      "sha256": "a7ae95361118e3cf63b84478d0cb01b06440e3dd84dded5cdf7347afaef69b13",
+      "size": 6135
+    }
+  ]
+}

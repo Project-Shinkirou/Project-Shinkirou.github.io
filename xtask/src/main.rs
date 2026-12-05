@@ -54,10 +54,13 @@ enum SiteCommand {
         #[arg(long)]
         prepared: Option<PathBuf>,
     },
-    /// Download the deployed index and verify every indexed file.
+    /// Download the deployed metadata indexes and verify every indexed file.
     Verify {
         #[arg(long)]
         base_url: String,
+        /// Require `/data/shinkiemu/v2/` to be published and verified.
+        #[arg(long)]
+        require_v2: bool,
     },
 }
 
@@ -78,6 +81,9 @@ fn main() -> Result<()> {
             port,
             prepared,
         } => site::npm(&root, prepared.as_deref(), Some((&host, port))),
-        SiteCommand::Verify { base_url } => snapshot::verify(&base_url),
+        SiteCommand::Verify {
+            base_url,
+            require_v2,
+        } => snapshot::verify(&base_url, require_v2),
     }
 }

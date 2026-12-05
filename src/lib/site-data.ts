@@ -16,6 +16,11 @@ export const COMPATIBILITY_V5_SCHEMA = 'shinki.emu.compatibility.v5';
 export const CORES_SCHEMA = 'shinki.emu.cores.v1';
 export const CORES_V2_SCHEMA = 'shinki.emu.cores.v2';
 export const CORES_V3_SCHEMA = 'shinki.emu.cores.v3';
+export const CORE_REPOSITORY_V2_SCHEMA = 'shinki.emu.core_repository.v2';
+export const CORE_ABI_V3 = 'shinki.emu.native.c.v3';
+export const ANDROID_CONTEXT_MODES = ['optional', 'required'] as const;
+export type AndroidContextMode = (typeof ANDROID_CONTEXT_MODES)[number];
+export const MAX_CORE_IMPLEMENTATIONS = 128;
 /** Core catalog files of a snapshot, newest first; the portal reads the first one indexed. */
 export const CORE_CATALOG_FILES = ['cores-v3.json', 'cores-v2.json', 'cores.json'] as const;
 export type CoreCatalogFile = (typeof CORE_CATALOG_FILES)[number];
@@ -152,6 +157,36 @@ export interface CoreRelease {
   repo: string;
   /** Present on new third-party releases; null for legacy and self-owned SemVer entries. */
   identity: CoreIdentity | null;
+}
+
+/** One runnable logical implementation advertised by a v2 core package. */
+export interface CoreImplementation {
+  plugin_id: string;
+  family_id: string;
+}
+
+/** Package-level runtime descriptor carried by v2 core manifests and repository rows. */
+export interface RuntimeDescriptor {
+  display_name: string;
+  target: string;
+  android_context: AndroidContextMode;
+  implementations: CoreImplementation[];
+}
+
+/** One downloadable core package in the official v2 core repository feed. */
+export interface RuntimeCoreRelease {
+  plugin_id: string;
+  version: string;
+  abi: string;
+  platform: string;
+  url: string;
+  size: number;
+  sha256: string;
+  license: string;
+  release_tag: string;
+  runtime: RuntimeDescriptor;
+  identity: CoreIdentity | null;
+  repo: string;
 }
 
 export interface LocalizedText {
@@ -320,6 +355,8 @@ export interface SiteSources {
   /** Latest published Manager release tag at build time, `null` before the first release. */
   manager_release_tag: string | null;
   generated_at: string;
+  /** True when `/data/shinkiemu/v2/` is prepared and published alongside v1. */
+  metadata_v2: boolean;
 }
 
 /** VNDB cover thumbnail fetched at build time for visual novels. */
@@ -858,6 +895,180 @@ export function parseCores(value: Json, cores: ReadonlySet<string>, name: CoreCa
       release_tag,
       repo: location.repo,
       identity,
+    };
+    const key = `${parsed.plugin_id}/${parsed.platform}/${parsed.version}`;
+    if (keys.has(key)) throw new DataError(where, `duplicate release ${key}`);
+    keys.add(key);
+    if (identity !== null) {
+      const sequenceKey = `${parsed.plugin_id}/${identity.release_sequence}`;
+      const known = sequences.get(sequenceKey);
+      if (known !== undefined && known !== version) {
+        throw new DataError(`${where}.identity.release_sequence`, 'is reused with a different version');
+      }
+      sequences.set(sequenceKey, version);
+    }
+    return parsed;
+  });
+}
+
+const WINDOWS_DEVICE_STEM = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
+const ENGINE_FAMILY_ID = /^[a-z][a-z0-9-]{0,63}$/;
+const RUNTIME_TARGET_PLATFORMS: Readonly<Record<string, string>> = {
+  'x86_64-pc-windows-msvc': 'windows-x86_64',
+  'x86_64-unknown-linux-gnu': 'linux-x86_64',
+  'x86_64-apple-darwin': 'macos-x86_64',
+  'aarch64-apple-darwin': 'macos-aarch64',
+  'x86_64-linux-android': 'android-x86_64',
+  'aarch64-linux-android': 'android-aarch64',
+  'aarch64-apple-ios': 'ios-aarch64',
+  'aarch64-apple-ios-sim': 'ios-aarch64',
+  'x86_64-apple-ios': 'ios-x86_64',
+  'aarch64-unknown-linux-ohos': 'ohos-aarch64',
+  'x86_64-unknown-linux-ohos': 'ohos-x86_64',
+};
+
+/** Safe case-sensitive package/plugin ID (mirrors Rust `is_core_id`). */
+export function isCoreId(value: string): boolean {
+  if (!PLUGIN_ID.test(value) || value.includes('..') || value.endsWith('.')) return false;
+  const dot = value.indexOf('.');
+  const stem = dot === -1 ? value : value.slice(0, dot);
+  return !WINDOWS_DEVICE_STEM.test(stem);
+}
+
+function boundedSingleLineText(value: Json, where: string, min: number, max: number): string {
+  const raw = text(value, where, min, max);
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(raw)) {
+    throw new DataError(where, 'contains control characters');
+  }
+  return raw;
+}
+
+function parseRuntimeDescriptor(value: Json, where: string): RuntimeDescriptor {
+  const descriptor = record(value, where);
+  only(descriptor, where, ['display_name', 'target', 'android_context', 'implementations']);
+  const display_name = boundedSingleLineText(descriptor.display_name, `${where}.display_name`, 1, 64);
+  if (display_name.trim().length === 0) {
+    throw new DataError(`${where}.display_name`, 'must not be blank');
+  }
+  const target = text(descriptor.target, `${where}.target`, 1, 128);
+  if (!Object.hasOwn(RUNTIME_TARGET_PLATFORMS, target)) {
+    throw new DataError(`${where}.target`, `unsupported target "${target}"`);
+  }
+  const android_context = oneOf(descriptor.android_context, `${where}.android_context`, ANDROID_CONTEXT_MODES);
+  if (android_context === 'required' && !target.endsWith('-android')) {
+    throw new DataError(`${where}.android_context`, 'required is only valid on Android targets');
+  }
+  const rawImplementations = array(descriptor.implementations, `${where}.implementations`);
+  if (rawImplementations.length < 1 || rawImplementations.length > MAX_CORE_IMPLEMENTATIONS) {
+    throw new DataError(`${where}.implementations`, `must list 1..${MAX_CORE_IMPLEMENTATIONS} implementations`);
+  }
+  const implementations = rawImplementations.map((raw, i) => {
+    const itemWhere = `${where}.implementations[${i}]`;
+    const item = record(raw, itemWhere);
+    only(item, itemWhere, ['plugin_id', 'family_id']);
+    const plugin_id = text(item.plugin_id, `${itemWhere}.plugin_id`, 1, 128);
+    if (!isCoreId(plugin_id)) throw new DataError(`${itemWhere}.plugin_id`, `invalid core ID "${plugin_id}"`);
+    const family_id = pattern(item.family_id, `${itemWhere}.family_id`, ENGINE_FAMILY_ID);
+    return { plugin_id, family_id };
+  });
+  for (let i = 1; i < implementations.length; i += 1) {
+    if (implementations[i - 1].plugin_id >= implementations[i].plugin_id) {
+      throw new DataError(`${where}.implementations`, 'must be strictly sorted by plugin_id without duplicates');
+    }
+  }
+  return { display_name, target, android_context, implementations };
+}
+
+/**
+ * Validates the official `/data/shinkiemu/v2/cores.json` repository feed.
+ * Empty `entries` is valid; every entry carries a validated runtime descriptor
+ * and an audited Project-Shinkirou release repository.
+ */
+export function parseCoreRepositoryV2(value: Json): RuntimeCoreRelease[] {
+  const object = record(value, 'cores.json');
+  only(object, 'cores.json', ['schema', 'entries']);
+  if (object.schema !== CORE_REPOSITORY_V2_SCHEMA) {
+    throw new DataError('cores.json.schema', `expected ${CORE_REPOSITORY_V2_SCHEMA}`);
+  }
+  const rawEntries = array(object.entries, 'cores.json.entries');
+  if (rawEntries.length > 100_000) {
+    throw new DataError('cores.json.entries', 'more than 100000 entries');
+  }
+  const keys = new Set<string>();
+  const sequences = new Map<string, string>();
+  return rawEntries.map((raw, i) => {
+    const where = `cores.json.entries[${i}]`;
+    const entry = record(raw, where);
+    only(entry, where, [
+      'plugin_id', 'version', 'abi', 'platform', 'url', 'size', 'sha256', 'license', 'release_tag',
+      'runtime', 'identity', 'repo',
+    ]);
+    const plugin_id = text(entry.plugin_id, `${where}.plugin_id`, 1, 128);
+    if (!isCoreId(plugin_id)) throw new DataError(`${where}.plugin_id`, `invalid core ID "${plugin_id}"`);
+    const runtime = parseRuntimeDescriptor(entry.runtime, `${where}.runtime`);
+    if (runtime.target.includes('-ios') || runtime.target.endsWith('-ohos')) {
+      throw new DataError(`${where}.runtime.target`, 'bundled mobile targets cannot be published as standalone packages');
+    }
+    const abi = text(entry.abi, `${where}.abi`, 1, 128);
+    if (abi !== CORE_ABI_V3) throw new DataError(`${where}.abi`, `expected ${CORE_ABI_V3}`);
+    const platform = text(entry.platform, `${where}.platform`, 1, 64);
+    if (platform !== RUNTIME_TARGET_PLATFORMS[runtime.target]) {
+      throw new DataError(`${where}.platform`, `must match target platform ${RUNTIME_TARGET_PLATFORMS[runtime.target]}`);
+    }
+    let identity: CoreIdentity | null = null;
+    if (entry.identity === null) throw new DataError(`${where}.identity`, 'must be omitted, not null');
+    if (entry.identity !== undefined) {
+      identity = parseCoreIdentity(entry.identity, `${where}.identity`);
+    }
+    const versionText = text(entry.version, `${where}.version`, 1, 512);
+    if (versionText === '0.0.0-local') {
+      throw new DataError(`${where}.version`, '0.0.0-local is reserved for local development');
+    }
+    let version: string;
+    if (identity === null) {
+      if (versionText.length > 64) throw new DataError(`${where}.version`, 'core version exceeds 64 characters');
+      version = pattern(versionText, `${where}.version`, SEMVER);
+    } else {
+      const expected = `${identity.upstream.ref_kind}-${coreRefSlug(identity.upstream.ref_name)}-${coreIdentityDigest(identity)}`;
+      if (versionText !== expected) {
+        throw new DataError(`${where}.version`, `does not match the provenance digest (expected ${expected})`);
+      }
+      version = versionText;
+    }
+    const release_tag = coreReleaseTag(entry.release_tag, `${where}.release_tag`);
+    const repo = coreRepo(entry.repo, `${where}.repo`, 'adapter');
+    if (identity !== null && identity.adapter.repo !== repo) {
+      throw new DataError(`${where}.repo`, 'must match identity.adapter.repo');
+    }
+    const url = https(entry.url, `${where}.url`);
+    const prefix = `${repo}/releases/download/${release_tag}/`;
+    if (!url.startsWith(prefix)) {
+      throw new DataError(`${where}.url`, `must start with ${prefix}`);
+    }
+    const asset = url.slice(prefix.length);
+    if (
+      asset.length === 0 ||
+      asset.length > 256 ||
+      !asset.endsWith('.zip') ||
+      asset === '.' ||
+      asset === '..' ||
+      !CORE_RELEASE_PART.test(asset)
+    ) {
+      throw new DataError(`${where}.url`, 'asset name must be a valid .zip release asset');
+    }
+    const parsed: RuntimeCoreRelease = {
+      plugin_id,
+      version,
+      abi,
+      platform,
+      url,
+      size: integer(entry.size, `${where}.size`, 1, MAX_CORE_PACKAGE_BYTES),
+      sha256: pattern(entry.sha256, `${where}.sha256`, SHA256),
+      license: boundedSingleLineText(entry.license, `${where}.license`, 1, 128),
+      release_tag,
+      runtime,
+      identity,
+      repo,
     };
     const key = `${parsed.plugin_id}/${parsed.platform}/${parsed.version}`;
     if (keys.has(key)) throw new DataError(where, `duplicate release ${key}`);
@@ -1466,10 +1677,15 @@ export function parseSources(value: Json): SiteSources {
     'metadata_commit',
     'manager_release_tag',
     'generated_at',
+    'metadata_v2',
   ]);
   const generated_at = text(object.generated_at, 'site-sources.json.generated_at', 1, 64);
   if (Number.isNaN(Date.parse(generated_at))) {
     throw new DataError('site-sources.json.generated_at', 'must be an ISO 8601 timestamp');
+  }
+  const metadata_v2 = object.metadata_v2 === undefined ? false : object.metadata_v2;
+  if (typeof metadata_v2 !== 'boolean') {
+    throw new DataError('site-sources.json.metadata_v2', 'must be a boolean');
   }
   return {
     roukaku_commit: pattern(object.roukaku_commit, 'site-sources.json.roukaku_commit', COMMIT),
@@ -1480,6 +1696,7 @@ export function parseSources(value: Json): SiteSources {
         ? null
         : pattern(object.manager_release_tag, 'site-sources.json.manager_release_tag', MANAGER_TAG),
     generated_at: new Date(generated_at).toISOString(),
+    metadata_v2,
   };
 }
 
