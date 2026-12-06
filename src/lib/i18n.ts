@@ -670,6 +670,11 @@ const zh = {
     noMatch: '暂未直接匹配到这个关键词。你可以去完整兼容性列表搜索，或在 GitHub 提交引擎/作品需求。',
     requestEngine: '去 GitHub 提需求',
     summaryCount: (shown: number, total: number) => `当前显示 ${shown} / ${total} 个引擎家族`,
+    recognizedMatchedTitle: 'Manager 已支持自动识别的引擎（待接入运行核心）',
+    recognizedBadge: 'Manager 已识别',
+    recognizedSummary: (extra: number, total: number) =>
+      `Manager 还可自动扫描识别另外 ${extra} 款经典视觉小说引擎（累计识别 ${total} 个引擎家族）`,
+    recognizedNote: '以下引擎已接入 Manager 本地目录扫描与资料入库识别；如需推进对应原生运行核心，欢迎在 GitHub 反馈。',
   },
   compare: {
     title: '和传统方案正面对比',
@@ -1479,6 +1484,12 @@ const en: Strings = {
     noMatch: 'No direct match yet. Search the full compatibility catalog or request engine support on GitHub.',
     requestEngine: 'Request on GitHub',
     summaryCount: (shown: number, total: number) => `Showing ${shown} of ${total} engine families`,
+    recognizedMatchedTitle: 'Recognized by Manager scanner (runnable core not yet shipped)',
+    recognizedBadge: 'Manager Recognized',
+    recognizedSummary: (extra: number, total: number) =>
+      `Manager also auto-recognizes ${extra} more classic visual novel engines (${total} families total)`,
+    recognizedNote:
+      'Manager detects these engines during local library scans for cataloging and metadata lookup. Runnable native cores are tracked on GitHub.',
   },
   compare: {
     title: 'How ShinkiEMU compares to traditional setups',
@@ -2285,6 +2296,12 @@ const ja: Strings = {
     noMatch: '直接一致する項目が見つかりませんでした。互換性リスト全体で検索するか、GitHub から対応リクエストをお送りください。',
     requestEngine: 'GitHub でリクエスト',
     summaryCount: (shown: number, total: number) => `${total} 件中 ${shown} エンジン系統を表示`,
+    recognizedMatchedTitle: 'Manager が自動認識するエンジン（実行コア未提供）',
+    recognizedBadge: 'Manager 認識済み',
+    recognizedSummary: (extra: number, total: number) =>
+      `Manager はさらに ${extra} 種のクラシックエンジンも自動認識します（計 ${total} 系統）`,
+    recognizedNote:
+      'これらのエンジンは Manager のライブラリスキャンとメタデータ整理に対応しています。ネイティブ実行コアの対応状況は GitHub で追跡できます。',
   },
   compare: {
     title: '従来の実行方式との比較',

@@ -276,6 +276,10 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, metadata: &Path, out: &Path) ->
         ] {
             fs::copy(shinkiemu.join("build").join(source), data.join(destination))?;
         }
+        let engine_families = shinkiemu.join("build/engine-families.toml");
+        if engine_families.is_file() {
+            fs::copy(&engine_families, data.join("build-engine-families.toml"))?;
+        }
         let client = http_client()?;
         let token = github_token();
         let inventory = fs::read_to_string(data.join("build-cores.toml"))
@@ -291,11 +295,21 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, metadata: &Path, out: &Path) ->
             .context("metadata snapshot has no core catalog")?;
         let catalog =
             fs::read(&catalog).with_context(|| format!("reading {}", catalog.display()))?;
+        let runtime_catalog = metadata_v2
+            .then(|| {
+                let path = data_v2.join("cores.json");
+                fs::read(&path).with_context(|| format!("reading {}", path.display()))
+            })
+            .transpose()?;
         write_json(
             &data.join("core-versions.json"),
-            &crate::versions::core_versions(&inventory, &producers, &catalog, &mut |repo, tag| {
-                crate::versions::tag_commit(&client, token.as_deref(), repo, tag)
-            })?,
+            &crate::versions::core_versions(
+                &inventory,
+                &producers,
+                &catalog,
+                runtime_catalog.as_deref(),
+                &mut |repo, tag| crate::versions::tag_commit(&client, token.as_deref(), repo, tag),
+            )?,
         )?;
         let release = crate::external::latest_manager_release(&client, token.as_deref())?;
         let manager_release_tag = release.as_ref().map(|release| release.tag.clone());

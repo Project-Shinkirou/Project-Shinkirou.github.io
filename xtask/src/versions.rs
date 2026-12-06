@@ -26,6 +26,7 @@ const CATALOG_SCHEMAS: [&str; 3] = [
     "shinki.emu.cores.v2",
     "shinki.emu.cores.v1",
 ];
+const RUNTIME_CATALOG_SCHEMA: &str = "shinki.emu.core_repository.v2";
 const ORG_PREFIX: &str = "https://github.com/Project-Shinkirou/";
 /// Monorepo that published the first core releases before the owner split.
 const LEGACY_RELEASE_REPO: &str = "ShinkiEMU";
@@ -282,16 +283,20 @@ fn release_location(url: &str) -> Option<(&str, &str)> {
     (safe(repo) && safe(tag) && safe(asset)).then_some((repo, tag))
 }
 
-/// Newest indexed release of a first-party core: its SemVer, hosting
-/// repository and tag. Every platform entry of that version must name the
-/// same release.
+/// Newest indexed release of a first-party core across the v1/v3 catalog and
+/// optional v2 runtime core repository: its SemVer, hosting repository and tag.
+/// Every platform entry of that version must name the same release.
 fn first_party_release<'a>(
     id: &str,
     owner: &str,
-    catalog: &'a Catalog,
+    catalogs: &'a [&'a Catalog],
 ) -> Result<Option<(&'a str, &'a str, &'a str)>> {
     let mut newest: Option<(SemVer, &str, &str, &str)> = None;
-    for entry in catalog.entries.iter().filter(|entry| entry.plugin_id == id) {
+    for entry in catalogs
+        .iter()
+        .flat_map(|catalog| catalog.entries.iter())
+        .filter(|entry| entry.plugin_id == id)
+    {
         let context = || format!("first-party core {id} catalog release {}", entry.version);
         ensure!(entry.identity.is_none(), "{} carries a third-party identity", context());
         let version = SemVer::parse(&entry.version)
@@ -377,14 +382,15 @@ pub fn tag_commit(client: &Client, token: Option<&str>, repo: &str, tag: &str) -
 }
 
 /// `inventory` is `build/cores.toml`, `producers` is
-/// `build/core-producers.toml`, and `catalog` is the newest core catalog of the
-/// prepared metadata snapshot. `tag_commit(repo, tag)` resolves a release tag
-/// in `Project-Shinkirou/<repo>`; it runs once per first-party core with an
-/// indexed release.
+/// `build/core-producers.toml`, `catalog` is the newest v1/v3 core catalog,
+/// and `runtime_catalog` is the optional v2 runtime core repository (`v2/cores.json`).
+/// `tag_commit(repo, tag)` resolves a release tag in `Project-Shinkirou/<repo>`;
+/// it runs once per first-party core with an indexed release.
 pub fn core_versions(
     inventory: &str,
     producers: &str,
     catalog: &[u8],
+    runtime_catalog: Option<&[u8]>,
     tag_commit: &mut dyn FnMut(&str, &str) -> Result<String>,
 ) -> Result<CoreVersions> {
     let inventory: Inventory = toml::from_str(inventory).context("parsing build/cores.toml")?;
@@ -401,6 +407,22 @@ pub fn core_versions(
         "unsupported core catalog schema {}",
         catalog.schema
     );
+    let runtime_catalog: Option<Catalog> = runtime_catalog
+        .map(|bytes| -> Result<Catalog> {
+            let parsed: Catalog =
+                serde_json::from_slice(bytes).context("parsing the v2 runtime core catalog")?;
+            ensure!(
+                parsed.schema == RUNTIME_CATALOG_SCHEMA,
+                "unsupported v2 runtime core catalog schema {}",
+                parsed.schema
+            );
+            Ok(parsed)
+        })
+        .transpose()?;
+    let mut catalogs = vec![&catalog];
+    if let Some(runtime) = runtime_catalog.as_ref() {
+        catalogs.push(runtime);
+    }
     let mut cores = BTreeMap::new();
     for core in &inventory.cores {
         let id = &core.id;
@@ -432,7 +454,7 @@ pub fn core_versions(
                     .with_context(|| {
                         format!("first-party core {id} has no designated owner repository in xtask/src/versions.rs")
                     })?;
-                match first_party_release(id, owner, &catalog)? {
+                match first_party_release(id, owner, &catalogs)? {
                     Some((version, repo, tag)) => CoreVersion {
                         repo: format!("{ORG_PREFIX}{owner}"),
                         rev: Some(
@@ -558,15 +580,27 @@ supported_targets = ["x86_64-pc-windows-msvc"]
         producers: &str,
         catalog: &serde_json::Value,
     ) -> (Result<serde_json::Value>, Vec<(String, String)>) {
+        produce_with_runtime(inventory, producers, catalog, None)
+    }
+
+    fn produce_with_runtime(
+        inventory: &str,
+        producers: &str,
+        catalog: &serde_json::Value,
+        runtime_catalog: Option<&serde_json::Value>,
+    ) -> (Result<serde_json::Value>, Vec<(String, String)>) {
         let mut lookups = Vec::new();
+        let runtime_bytes = runtime_catalog.map(|value| serde_json::to_vec(value).unwrap());
         let result = core_versions(
             inventory,
             producers,
             &serde_json::to_vec(catalog).unwrap(),
+            runtime_bytes.as_deref(),
             &mut |repo, tag| {
                 lookups.push((repo.to_owned(), tag.to_owned()));
                 match (repo, tag) {
                     ("shinki-emu-cmvs", "0.1.0-beta.10") => Ok(CMVS_TAG_COMMIT.into()),
+                    ("shinki-emu-cmvs", "0.1.0-beta.12") => Ok("9".repeat(40)),
                     ("ShinkiEMU", "core-shinki-emu-musica-v0.1.0-beta.5") => Ok(MUSICA_TAG_COMMIT.into()),
                     _ => bail!("tag {tag} does not exist in {repo}"),
                 }
@@ -711,5 +745,20 @@ supported_targets = ["x86_64-pc-windows-msvc"]
         for invalid in ["01.0.0", "1.0", "1.0.0.0", "1.0.0-", "1.0.0-01", "1.0.0-a..b", "1.0.0+", "v1.0.0"] {
             assert!(SemVer::parse(invalid).is_none(), "{invalid}");
         }
+    }
+
+    #[test]
+    fn v2_runtime_catalog_releases_supersede_older_v1_first_party_versions() {
+        let runtime = json!({
+            "schema": RUNTIME_CATALOG_SCHEMA,
+            "entries": [
+                entry("shinki.emu.cmvs", "windows-x86_64", "0.1.0-beta.12", "shinki-emu-cmvs", "0.1.0-beta.12"),
+            ],
+        });
+        let (versions, lookups) = produce_with_runtime(INVENTORY, &producers(), &catalog(), Some(&runtime));
+        let versions = versions.unwrap();
+        assert_eq!(versions["cores"]["shinki.emu.cmvs"]["version"], "0.1.0-beta.12");
+        assert_eq!(versions["cores"]["shinki.emu.cmvs"]["release"]["tag"], "0.1.0-beta.12");
+        assert!(lookups.contains(&("shinki-emu-cmvs".into(), "0.1.0-beta.12".into())));
     }
 }

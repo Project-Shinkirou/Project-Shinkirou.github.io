@@ -17,6 +17,7 @@ export const CORES_SCHEMA = 'shinki.emu.cores.v1';
 export const CORES_V2_SCHEMA = 'shinki.emu.cores.v2';
 export const CORES_V3_SCHEMA = 'shinki.emu.cores.v3';
 export const CORE_REPOSITORY_V2_SCHEMA = 'shinki.emu.core_repository.v2';
+export const ENGINE_FAMILIES_SCHEMA = 'shinki.emu.engine_families.v1';
 export const CORE_ABI_V3 = 'shinki.emu.native.c.v3';
 export const ANDROID_CONTEXT_MODES = ['optional', 'required'] as const;
 export type AndroidContextMode = (typeof ANDROID_CONTEXT_MODES)[number];
@@ -428,6 +429,11 @@ export interface ManagerRelease {
   assets: ManagerAsset[];
 }
 
+export interface RecognizedEngine {
+  id: string;
+  label: string;
+}
+
 export interface SiteData {
   /** True when any input came from `fixtures/synthetic/`; such builds are never deployed. */
   synthetic: boolean;
@@ -445,6 +451,8 @@ export interface SiteData {
   patches: PatchEntry[];
   targets: BuildTarget[];
   matrix: MatrixCore[];
+  /** Classic visual novel engine families recognized by Manager's library scanner (`build/engine-families.toml`). */
+  recognized_engines: RecognizedEngine[];
 }
 
 export class DataError extends Error {
@@ -1083,6 +1091,62 @@ export function parseCoreRepositoryV2(value: Json): RuntimeCoreRelease[] {
     }
     return parsed;
   });
+}
+
+/**
+ * Merges v2 runtime core releases (`v2/cores.json`) with v1/v3 core releases
+ * for display on the portal cores page. Entries are deduplicated by
+ * `(plugin_id, platform, version)` with v2 runtime packages taking precedence.
+ */
+export function mergeRuntimeCoreReleases(
+  legacyReleases: readonly CoreRelease[],
+  runtimeReleases: readonly RuntimeCoreRelease[],
+  matrix: readonly MatrixCore[],
+): CoreRelease[] {
+  const byPlugin = new Map(matrix.map((core) => [core.plugin_id, core]));
+  const merged = new Map<string, CoreRelease>();
+  for (const release of legacyReleases) {
+    merged.set(`${release.plugin_id}/${release.platform}/${release.version}`, release);
+  }
+  for (const runtime of runtimeReleases) {
+    const owner = byPlugin.get(runtime.plugin_id);
+    if (!owner) continue;
+    merged.set(`${runtime.plugin_id}/${runtime.platform}/${runtime.version}`, {
+      plugin_id: runtime.plugin_id,
+      display_name: runtime.runtime.display_name,
+      family_name: owner.family,
+      version: runtime.version,
+      abi: runtime.abi,
+      platform: runtime.platform,
+      url: runtime.url,
+      sha256: runtime.sha256,
+      size: runtime.size,
+      license: runtime.license,
+      release_tag: runtime.release_tag,
+      repo: runtime.repo,
+      identity: runtime.identity,
+    });
+  }
+  return [...merged.values()];
+}
+
+/**
+ * Parses ShinkiEMU's `build/engine-families.toml` (`shinki.emu.engine_families.v1`),
+ * listing every visual novel engine family Manager recognizes during library scans.
+ */
+export function parseEngineFamilies(value: Json): RecognizedEngine[] {
+  const object = record(value, 'build-engine-families.toml');
+  only(object, 'build-engine-families.toml', ['schema', 'families']);
+  if (object.schema !== ENGINE_FAMILIES_SCHEMA) {
+    throw new DataError('build-engine-families.toml.schema', `must be ${ENGINE_FAMILIES_SCHEMA}`);
+  }
+  const families = record(object.families, 'build-engine-families.toml.families');
+  return Object.entries(families)
+    .map(([id, rawLabel]) => ({
+      id: pattern(id, `build-engine-families.toml.families.${id}`, ENGINE_FAMILY_ID),
+      label: boundedSingleLineText(rawLabel, `build-engine-families.toml.families.${id}`, 1, 128),
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'en', { sensitivity: 'base' }) || a.id.localeCompare(b.id, 'en'));
 }
 
 function compareNumericText(a: string, b: string): number {

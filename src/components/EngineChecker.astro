@@ -90,6 +90,23 @@ const testedWorks = [...workMap.values()].sort(
 );
 
 const quickChips = families.slice(0, 8);
+const runnableEngineKeys = new Set<string>();
+for (const core of site.matrix) {
+  runnableEngineKeys.add(core.family.toLowerCase());
+  for (const logical of core.logical_cores) {
+    runnableEngineKeys.add(logical.family_id.toLowerCase());
+    runnableEngineKeys.add(logical.family_name.toLowerCase());
+  }
+}
+const extraRecognized = site.recognized_engines
+  .filter(
+    (engine) =>
+      !runnableEngineKeys.has(engine.id.toLowerCase()) && !runnableEngineKeys.has(engine.label.toLowerCase()),
+  )
+  .map((engine) => ({
+    ...engine,
+    search: `${engine.label} ${engine.id}`.toLowerCase(),
+  }));
 ---
 
 <engine-checker
@@ -97,6 +114,9 @@ const quickChips = families.slice(0, 8);
   data-summary={t.summaryCount(0, families.length).replace('0', '{shown}')}
   data-total={families.length}
   data-works={JSON.stringify(testedWorks)}
+  data-recognized={JSON.stringify(extraRecognized)}
+  data-recognized-badge={t.recognizedBadge}
+  data-issues-url={ISSUES_URL}
   data-status-labels={JSON.stringify(strings.status)}
   data-compat-base={`${base}/shinkiemu/compatibility/`}
 >
@@ -145,6 +165,11 @@ const quickChips = families.slice(0, 8);
     <ul class="checker-works-list" data-checker-works-list></ul>
   </div>
 
+  <div class="checker-works" data-checker-recognized hidden>
+    <p class="checker-works-title">{t.recognizedMatchedTitle}</p>
+    <ul class="checker-works-list" data-checker-recognized-list></ul>
+  </div>
+
   <ul class="grid grid-3 checker-grid" data-checker-grid>
     {
       families.map((family) => (
@@ -180,6 +205,24 @@ const quickChips = families.slice(0, 8);
       <a class="button button-ghost" href={ISSUES_URL}>{t.requestEngine}</a>
     </div>
   </div>
+
+  {
+    extraRecognized.length > 0 && (
+      <details class="card checker-recognized">
+        <summary>{t.recognizedSummary(extraRecognized.length, site.recognized_engines.length)}</summary>
+        <div class="checker-recognized-body">
+          <p class="checker-recognized-note">{t.recognizedNote}</p>
+          <ul class="checker-recognized-grid">
+            {extraRecognized.map((engine) => (
+              <li class="chip" title={engine.id}>
+                {engine.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </details>
+    )
+  }
 </engine-checker>
 
 <script>
@@ -191,6 +234,12 @@ const quickChips = families.slice(0, 8);
     search: string;
   }
 
+  interface RecognizedMatch {
+    id: string;
+    label: string;
+    search: string;
+  }
+
   class EngineCheckerElement extends HTMLElement {
     connectedCallback() {
       const input = this.querySelector<HTMLInputElement>('[data-checker-input]');
@@ -199,11 +248,16 @@ const quickChips = families.slice(0, 8);
       const emptyEl = this.querySelector<HTMLElement>('[data-checker-empty]');
       const worksBox = this.querySelector<HTMLElement>('[data-checker-works]');
       const worksList = this.querySelector<HTMLUListElement>('[data-checker-works-list]');
+      const recognizedBox = this.querySelector<HTMLElement>('[data-checker-recognized]');
+      const recognizedList = this.querySelector<HTMLUListElement>('[data-checker-recognized-list]');
       const cards = [...this.querySelectorAll<HTMLElement>('[data-checker-card]')];
       const chips = [...this.querySelectorAll<HTMLButtonElement>('[data-chip-query]')];
       if (!input || !statusEl) return;
 
       const works: TestedWork[] = JSON.parse(this.dataset.works ?? '[]');
+      const recognized: RecognizedMatch[] = JSON.parse(this.dataset.recognized ?? '[]');
+      const recognizedBadge = this.dataset.recognizedBadge ?? '';
+      const issuesUrl = this.dataset.issuesUrl ?? '';
       const statusLabels: Record<string, string> = JSON.parse(this.dataset.statusLabels ?? '{}');
       const compatBase = this.dataset.compatBase ?? '';
       const summaryTemplate = this.dataset.summary ?? '{shown}';
@@ -250,8 +304,32 @@ const quickChips = families.slice(0, 8);
           worksBox.hidden = true;
         }
 
+        let matchedRecognized: RecognizedMatch[] = [];
+        if (query && recognizedBox && recognizedList) {
+          matchedRecognized = recognized.filter((item) => item.search.includes(query)).slice(0, 12);
+          recognizedList.replaceChildren(
+            ...matchedRecognized.map((item) => {
+              const li = document.createElement('li');
+              const link = document.createElement('a');
+              link.href = issuesUrl;
+              link.className = 'checker-work-pill';
+              const name = document.createElement('span');
+              name.textContent = item.label;
+              const badge = document.createElement('span');
+              badge.className = 'chip';
+              badge.textContent = recognizedBadge;
+              link.append(name, badge);
+              li.append(link);
+              return li;
+            }),
+          );
+          recognizedBox.hidden = matchedRecognized.length === 0;
+        } else if (recognizedBox) {
+          recognizedBox.hidden = true;
+        }
+
         statusEl.textContent = summaryTemplate.replace('{shown}', String(shown)).replace('{total}', String(total));
-        if (emptyEl) emptyEl.hidden = shown > 0 || matchedWorks.length > 0;
+        if (emptyEl) emptyEl.hidden = shown > 0 || matchedWorks.length > 0 || matchedRecognized.length > 0;
       };
 
       input.addEventListener('input', () => apply(input.value));

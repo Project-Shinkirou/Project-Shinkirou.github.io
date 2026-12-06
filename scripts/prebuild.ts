@@ -38,9 +38,11 @@ import {
   allCorePluginIds,
   checkCoreCatalogVersions,
   isSafeRelativePath,
+  mergeRuntimeCoreReleases,
   parseCompatibility,
   parseCoreRepositoryV2,
   parseCores,
+  parseEngineFamilies,
   parseIndex,
   parseBuildInventory,
   parseManagerRelease,
@@ -50,6 +52,7 @@ import {
   parsePatches,
   parsePatchesV2,
   parseSources,
+  type RuntimeCoreRelease,
   type SiteData,
   type SiteSources,
 } from '../src/lib/site-data.ts';
@@ -161,7 +164,10 @@ function loadData(dataDir: string): LoadedSnapshot {
   const coreCatalog = CORE_CATALOG_FILES.find((name) => files.has(name));
   if (coreCatalog === undefined) throw new DataError('index.json', 'no core catalog is indexed');
   const cores = parseCores(json(coreCatalog), knownPackages, coreCatalog);
-  checkCoreCatalogVersions(inventory.cores, cores);
+  const engineFamiliesPath = path.join(dataDir, 'build-engine-families.toml');
+  const recognized_engines = lstatSync(engineFamiliesPath, { throwIfNoEntry: false })?.isFile()
+    ? parseEngineFamilies(parseTomlFile(readInside(dataDir, 'build-engine-families.toml'), 'build-engine-families.toml'))
+    : [];
   const compatibility = parseCompatibility(
     json(files.has('compatibility-v5.json') ? 'compatibility-v5.json' : 'compatibility.json'),
     knownPlugins,
@@ -201,6 +207,7 @@ function loadData(dataDir: string): LoadedSnapshot {
     patches,
     targets: inventory.targets,
     matrix: inventory.cores,
+    recognized_engines,
   };
   files.set('index.json', readInside(dataDir, 'index.json'));
   return { data, files };
@@ -209,7 +216,7 @@ function loadData(dataDir: string): LoadedSnapshot {
 /** Validated v2 runtime metadata snapshot bytes to publish under `/data/shinkiemu/v2/`. */
 interface LoadedRuntimeSnapshot {
   files: Map<string, Buffer>;
-  coresCount: number;
+  runtimeCores: RuntimeCoreRelease[];
 }
 
 function loadRuntimeData(
@@ -260,7 +267,7 @@ function loadRuntimeData(
     parsePatchesV2(json('patches-v2.json'), v2KnownPlugins);
   }
   files.set('index.json', indexBytes);
-  return { files, coresCount: runtimeCores.length };
+  return { files, runtimeCores };
 }
 
 /**
@@ -511,6 +518,16 @@ function main(): void {
     fail('SHINKI_DATA_V2_DIR is set, but site-sources.json has metadata_v2=false.');
   }
 
+  if (loadedV2 !== null) {
+    loaded.data.cores = mergeRuntimeCoreReleases(loaded.data.cores, loadedV2.runtimeCores, loaded.data.matrix);
+  }
+  try {
+    checkCoreCatalogVersions(loaded.data.matrix, loaded.data.cores);
+  } catch (error) {
+    if (error instanceof DataError) fail(`invalid ShinkiEMU data in ${dataDir}: ${error.message}`);
+    throw error;
+  }
+
   const contentRoot = path.join(root, 'src', 'content', 'docs');
   rmSync(contentRoot, { recursive: true, force: true });
   const pages =
@@ -534,7 +551,8 @@ function main(): void {
   console.log(
     `prebuild: ${data.compatibility.length} compatibility reports, ${data.cores.length} core releases, ` +
       `${data.patches.length} patches, ${data.matrix.length} cores in matrix, ${pages} docs pages` +
-      (loadedV2 !== null ? `, v2 metadata (${loadedV2.coresCount} runtime releases)` : ', v2 metadata disabled') +
+      (loadedV2 !== null ? `, v2 metadata (${loadedV2.runtimeCores.length} runtime releases)` : ', v2 metadata disabled') +
+      (data.recognized_engines.length > 0 ? `, ${data.recognized_engines.length} recognized engine families` : '') +
       (synthetic ? ' [SYNTHETIC — not for deployment]' : ''),
   );
 }
