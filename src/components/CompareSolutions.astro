@@ -1,0 +1,63 @@
+---
+// Side-by-side architectural comparison against legacy mobile single-engine players,
+// Windows x86 container emulators, and desktop locale tools.
+// Implements container-query responsive stacked cards + sticky column/row headers
+// with keyboard-scrollable region semantics.
+import DownloadButton from './DownloadButton.astro';
+import { STRINGS, type Locale } from '../lib/i18n.ts';
+
+interface Props {
+  locale: Locale;
+  downloadHref?: string;
+}
+
+const { locale, downloadHref = '#download' } = Astro.props;
+const t = STRINGS[locale].compare;
+const cssLabel = (value: string) => JSON.stringify(value);
+const tableLabelStyle = [
+  `--label-2: ${cssLabel(t.columns.shinkiemu)}`,
+  `--label-3: ${cssLabel(t.columns.mobileRunners)}`,
+  `--label-4: ${cssLabel(t.columns.windowsVm)}`,
+  `--label-5: ${cssLabel(t.columns.localeTools)}`,
+].join('; ');
+---
+
+<div class="compare-shell">
+  <div tabindex="0" role="region" aria-labelledby="compare-caption" class="compare-table-wrapper">
+    <table class="compare-table" style={tableLabelStyle}>
+      <caption id="compare-caption" class="sr-only">{t.caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{t.columns.dimension}</th>
+          <th scope="col" class="compare-col-shinki">
+            <span class="compare-col-head">
+              <span>{t.columns.shinkiemu}</span>
+              <span class="chip chip-current">{t.recommended}</span>
+            </span>
+          </th>
+          <th scope="col">{t.columns.mobileRunners}</th>
+          <th scope="col">{t.columns.windowsVm}</th>
+          <th scope="col">{t.columns.localeTools}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          t.rows.map((row) => (
+            <tr>
+              <th scope="row">{row.dimension}</th>
+              <td class="compare-col-shinki">{row.shinkiemu}</td>
+              <td>{row.mobileRunners}</td>
+              <td>{row.windowsVm}</td>
+              <td>{row.localeTools}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="compare-cta">
+  <p>{t.ctaNote}</p>
+  <DownloadButton locale={locale} href={downloadHref} />
+</div>

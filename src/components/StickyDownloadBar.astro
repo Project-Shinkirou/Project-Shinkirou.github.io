@@ -1,0 +1,67 @@
+---
+// Scroll-position-aware floating quick-download bar.
+// Uses CSS container scroll-state queries (`@container scroll-state(scrollable: top)`)
+// with an IntersectionObserver sentinel fallback for browsers without scroll-state
+// query support, plus focusout protection when scrolling back to the top.
+import DownloadButton from './DownloadButton.astro';
+import LogoMark from './LogoMark.astro';
+import { STRINGS, type Locale } from '../lib/i18n.ts';
+import { site } from '../lib/site.ts';
+
+interface Props {
+  locale: Locale;
+  downloadHref?: string;
+  compareHref?: string;
+}
+
+const { locale, downloadHref = '#download', compareHref = '#compare' } = Astro.props;
+const t = STRINGS[locale].stickyBar;
+---
+
+<aside class="sticky-download-bar" aria-label={t.label} data-sticky-bar>
+  <div class="sticky-download-inner">
+    <div class="sticky-download-brand">
+      <LogoMark size={22} />
+      <div class="sticky-download-text">
+        <strong>
+          ShinkiEMU{site.manager_release && <span class="sticky-version"> {site.manager_release.version}</span>}
+        </strong>
+        <span>{t.pitch}</span>
+      </div>
+    </div>
+    <div class="sticky-download-actions">
+      <a class="button button-secondary sticky-compare-link" href={compareHref}>{t.compare}</a>
+      <DownloadButton locale={locale} href={downloadHref} />
+    </div>
+  </div>
+</aside>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-sticky-bar]');
+  if (bar) {
+    // Fallback for browsers without CSS container scroll-state queries (Firefox/Safari).
+    if (!CSS.supports('container-type', 'scroll-state')) {
+      const sentinel = document.querySelector<HTMLElement>('[data-scroll-sentinel]');
+      if (sentinel) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              document.documentElement.classList.toggle('is-scrolled', !entry.isIntersecting);
+            }
+          },
+          { threshold: 0 },
+        );
+        observer.observe(sentinel);
+      }
+    }
+
+    // Prevent keyboard focus from dropping to <body> when the bar hides at the top.
+    bar.addEventListener('focusout', (event: FocusEvent) => {
+      if (event.relatedTarget !== null) return;
+      const hidden = getComputedStyle(bar).visibility === 'hidden';
+      if (hidden) {
+        document.getElementById('main')?.focus({ preventScroll: true });
+      }
+    });
+  }
+</script>

@@ -1,0 +1,78 @@
+---
+// Community & organic sharing conversion strip with a native Invoker-Command
+// copy button (`command="--copy"`) and accessible live status confirmation.
+import { GITHUB_ICON } from '../lib/icons.ts';
+import { STRINGS, type Locale } from '../lib/i18n.ts';
+import { COMPAT_ISSUE_URL } from '../lib/site.ts';
+import { SHINKIEMU_REPO } from '../lib/site-data.ts';
+
+interface Props {
+  locale: Locale;
+  idSuffix?: string;
+}
+
+const { locale, idSuffix = 'home' } = Astro.props;
+const t = STRINGS[locale].share;
+const shareUrl = new URL(`/${locale}/`, Astro.site ?? 'https://project-shinkirou.github.io').href;
+const snippetId = `share-snippet-${idSuffix}`;
+const sharePayload = t.shareText(shareUrl);
+---
+
+<article class="card share-strip" aria-labelledby={`share-title-${idSuffix}`}>
+  <div class="share-copy">
+    <p class="eyebrow">{t.kicker}</p>
+    <h2 id={`share-title-${idSuffix}`}>{t.title}</h2>
+    <p>{t.body}</p>
+  </div>
+
+  <span id={snippetId} class="sr-only" data-copy-value={sharePayload}>{sharePayload}</span>
+
+  <div class="actions share-actions">
+    <span class="copy-wrap">
+      <button
+        type="button"
+        class="button button-primary copy-button"
+        {...({ command: '--copy', commandfor: snippetId } as Record<string, string>)}
+        data-copied-text={t.copied}
+        data-failed-text={t.copyFailed}
+      >
+        <svg class="copy-icon-default" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M9 9h10v10H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"
+          ></path>
+        </svg>
+        <svg class="copy-icon-done" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M5 13l4 4L19 7"
+          ></path>
+        </svg>
+        <span>{t.copyButton}</span>
+      </button>
+      <span class="copy-tip" role="status"></span>
+    </span>
+
+    <a class="button button-secondary" href={SHINKIEMU_REPO}>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+        <path fill="currentColor" d={GITHUB_ICON}></path>
+      </svg>
+      <span>{t.starCta}</span>
+    </a>
+
+    <a class="button button-ghost" href={COMPAT_ISSUE_URL}>{t.compatCta}</a>
+  </div>
+</article>
+
+<script>
+  import { initCopyButtons } from '../lib/copy-client.ts';
+  initCopyButtons();
+</script>

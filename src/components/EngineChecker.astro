@@ -1,0 +1,276 @@
+---
+// Interactive 3-second engine & playtested-title quick checker.
+// Server-rendered with every engine family from build/cores.toml and VNDB release
+// counts; client-side filtering matches family names, core names, common player
+// aliases (e.g. 吉里吉里, Kirikiroid, Key, RenPy) and tested compatibility titles.
+import PlatformStates from './PlatformStates.astro';
+import { LANG, STRINGS, type Locale } from '../lib/i18n.ts';
+import { coreAnchor, engineFamilies } from '../lib/platforms.ts';
+import { ISSUES_URL, site } from '../lib/site.ts';
+import type { Status } from '../lib/site-data.ts';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const strings = STRINGS[locale];
+const t = strings.checker;
+const base = `/${locale}`;
+const number = new Intl.NumberFormat(LANG[locale]);
+
+const coverageByFamily = new Map(site.coverage.families.map((entry) => [entry.family, entry.releases]));
+
+// Player-facing search aliases so players searching by common community names
+// or legacy emulator terms find the matching native core family right away.
+const FAMILY_ALIASES: Record<string, string> = {
+  kirikiri: '吉里吉里 krkr krkr2 krkrz kirikiroid kirikiroid2 tyranor xp3',
+  siglusengine: 'siglus key reallive visual arts siglus-rs',
+  artemis: 'artemis art3m1s pf8 tyranor',
+  fvp: 'fvp rfvp favorite 樱之诗 星空列车',
+  musica: 'musica minori ef eden reminori',
+  "ren'py": 'renpy ren py joiplay rpa',
+  cmvs: 'cmvs purple software cmvs-rs',
+  softpal: 'softpal sena sena-rs',
+  ethornell: 'ethornell buriko bgi',
+  leaf: 'leaf aquaplus white album wa2 白色相簿',
+  lucifen: 'lucifen nibble',
+  impacto: 'impacto mages 5pb sciadv steins gate 命运石之门',
+  crysirror: 'crysirror circus',
+};
+
+const families = engineFamilies(site.matrix, site.targets)
+  .map((family) => {
+    const releases = coverageByFamily.get(family.family) ?? null;
+    const key = family.family.toLowerCase();
+    const alias = FAMILY_ALIASES[key] ?? '';
+    const primaryCore = family.cores[0];
+    const searchTokens = [
+      family.family,
+      ...family.cores.flatMap((c) => [c.core, c.plugin_id, ...c.logical_cores.map((lc) => lc.family_name)]),
+      alias,
+    ]
+      .join(' ')
+      .toLowerCase();
+    return {
+      ...family,
+      releases,
+      primaryCore,
+      searchTokens,
+    };
+  })
+  .sort((a, b) => (b.releases ?? -1) - (a.releases ?? -1));
+
+const STATUS_RANK: Record<Status, number> = {
+  perfect: 0,
+  completable: 1,
+  flawed: 2,
+  boot_only: 3,
+  unplayable: 4,
+};
+
+// Deduplicate playtested works to their best status for fast instant matching.
+const workMap = new Map<string, { vnId: string; title: string; alttitle: string | null; status: Status; search: string }>();
+for (const entry of site.compatibility) {
+  const vn = site.titles.vn[entry.vn_id];
+  if (!vn) continue;
+  const existing = workMap.get(entry.vn_id);
+  if (!existing || STATUS_RANK[entry.status] < STATUS_RANK[existing.status]) {
+    workMap.set(entry.vn_id, {
+      vnId: entry.vn_id,
+      title: vn.title,
+      alttitle: vn.alttitle,
+      status: entry.status,
+      search: [vn.title, vn.alttitle ?? '', entry.vn_id, entry.emulator].join(' ').toLowerCase(),
+    });
+  }
+}
+const testedWorks = [...workMap.values()].sort(
+  (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || a.title.localeCompare(b.title, 'en'),
+);
+
+const quickChips = families.slice(0, 8);
+---
+
+<engine-checker
+  class="checker"
+  data-summary={t.summaryCount(0, families.length).replace('0', '{shown}')}
+  data-total={families.length}
+  data-works={JSON.stringify(testedWorks)}
+  data-status-labels={JSON.stringify(strings.status)}
+  data-compat-base={`${base}/shinkiemu/compatibility/`}
+>
+  <div class="checker-controls">
+    <div class="checker-input-wrap">
+      <label class="sr-only" for="engine-checker-input">{t.inputLabel}</label>
+      <svg class="checker-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          d="M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14m5.2 12.2L21 21"
+        ></path>
+      </svg>
+      <input
+        id="engine-checker-input"
+        type="search"
+        class="checker-input"
+        placeholder={t.placeholder}
+        autocomplete="off"
+        spellcheck="false"
+        data-checker-input
+      />
+      <button type="button" class="checker-clear" data-checker-clear hidden>{t.clear}</button>
+    </div>
+
+    <div class="checker-chips" role="group" aria-label={t.inputLabel}>
+      <button type="button" class="checker-chip" data-chip-query="" aria-pressed="true">{t.allEngines}</button>
+      {
+        quickChips.map((family) => (
+          <button type="button" class="checker-chip" data-chip-query={family.family} aria-pressed="false">
+            {family.family}
+          </button>
+        ))
+      }
+    </div>
+  </div>
+
+  <p class="checker-status" role="status" aria-live="polite" data-checker-status>
+    {t.summaryCount(families.length, families.length)}
+  </p>
+
+  <div class="checker-works" data-checker-works hidden>
+    <p class="checker-works-title">{t.matchedWorksTitle}</p>
+    <ul class="checker-works-list" data-checker-works-list></ul>
+  </div>
+
+  <ul class="grid grid-3 checker-grid" data-checker-grid>
+    {
+      families.map((family) => (
+        <li class="card checker-card" data-checker-card data-search={family.searchTokens} data-family={family.family.toLowerCase()}>
+          <div class="checker-card-head">
+            <h3>{family.family}</h3>
+            <span class="chip">
+              {family.releases !== null ? t.releasesCount(number.format(family.releases)) : t.uncountedLabel}
+            </span>
+          </div>
+          <ul class="engine-cores">
+            {family.cores.map((core) => (
+              <li>
+                <a href={`${base}/shinkiemu/cores/#${coreAnchor(core.plugin_id)}`}>{core.core}</a>
+                {core.publish_blocked && <span class="chip chip-blocked">{strings.engines.publishBlocked}</span>}
+              </li>
+            ))}
+          </ul>
+          <PlatformStates states={family.states} locale={locale} label={strings.engines.platforms(family.family)} />
+          <div class="checker-card-links">
+            <a href={`${base}/shinkiemu/cores/#${coreAnchor(family.primaryCore.plugin_id)}`}>{t.viewCores}</a>
+            <a href={`${base}/shinkiemu/compatibility/?core=${encodeURIComponent(family.primaryCore.plugin_id)}`}>{t.viewCompat}</a>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="card checker-empty" data-checker-empty hidden>
+    <p>{t.noMatch}</p>
+    <div class="actions">
+      <a class="button button-secondary" href={`${base}/shinkiemu/compatibility/`}>{t.moreCompat}</a>
+      <a class="button button-ghost" href={ISSUES_URL}>{t.requestEngine}</a>
+    </div>
+  </div>
+</engine-checker>
+
+<script>
+  interface TestedWork {
+    vnId: string;
+    title: string;
+    alttitle: string | null;
+    status: string;
+    search: string;
+  }
+
+  class EngineCheckerElement extends HTMLElement {
+    connectedCallback() {
+      const input = this.querySelector<HTMLInputElement>('[data-checker-input]');
+      const clearBtn = this.querySelector<HTMLButtonElement>('[data-checker-clear]');
+      const statusEl = this.querySelector<HTMLElement>('[data-checker-status]');
+      const emptyEl = this.querySelector<HTMLElement>('[data-checker-empty]');
+      const worksBox = this.querySelector<HTMLElement>('[data-checker-works]');
+      const worksList = this.querySelector<HTMLUListElement>('[data-checker-works-list]');
+      const cards = [...this.querySelectorAll<HTMLElement>('[data-checker-card]')];
+      const chips = [...this.querySelectorAll<HTMLButtonElement>('[data-chip-query]')];
+      if (!input || !statusEl) return;
+
+      const works: TestedWork[] = JSON.parse(this.dataset.works ?? '[]');
+      const statusLabels: Record<string, string> = JSON.parse(this.dataset.statusLabels ?? '{}');
+      const compatBase = this.dataset.compatBase ?? '';
+      const summaryTemplate = this.dataset.summary ?? '{shown}';
+      const total = cards.length;
+
+      const apply = (rawQuery: string) => {
+        const query = rawQuery.trim().toLowerCase();
+        if (clearBtn) clearBtn.hidden = query.length === 0;
+
+        for (const chip of chips) {
+          const chipValue = (chip.dataset.chipQuery ?? '').trim().toLowerCase();
+          chip.setAttribute('aria-pressed', String(chipValue === query));
+        }
+
+        let shown = 0;
+        for (const card of cards) {
+          const hay = card.dataset.search ?? '';
+          const match = !query || hay.includes(query);
+          card.hidden = !match;
+          if (match) shown += 1;
+        }
+
+        let matchedWorks: TestedWork[] = [];
+        if (query && worksBox && worksList) {
+          matchedWorks = works.filter((w) => w.search.includes(query)).slice(0, 6);
+          worksList.replaceChildren(
+            ...matchedWorks.map((w) => {
+              const li = document.createElement('li');
+              const link = document.createElement('a');
+              link.href = `${compatBase}?q=${encodeURIComponent(w.vnId)}`;
+              link.className = 'checker-work-pill';
+              const name = document.createElement('span');
+              name.textContent = w.alttitle ? `${w.title} (${w.alttitle})` : w.title;
+              const badge = document.createElement('span');
+              badge.className = `chip chip-status-${w.status}`;
+              badge.textContent = statusLabels[w.status] ?? w.status;
+              link.append(name, badge);
+              li.append(link);
+              return li;
+            }),
+          );
+          worksBox.hidden = matchedWorks.length === 0;
+        } else if (worksBox) {
+          worksBox.hidden = true;
+        }
+
+        statusEl.textContent = summaryTemplate.replace('{shown}', String(shown)).replace('{total}', String(total));
+        if (emptyEl) emptyEl.hidden = shown > 0 || matchedWorks.length > 0;
+      };
+
+      input.addEventListener('input', () => apply(input.value));
+      clearBtn?.addEventListener('click', () => {
+        input.value = '';
+        apply('');
+        input.focus();
+      });
+      for (const chip of chips) {
+        chip.addEventListener('click', () => {
+          const next = chip.dataset.chipQuery ?? '';
+          input.value = next;
+          apply(next);
+        });
+      }
+    }
+  }
+
+  if (!customElements.get('engine-checker')) {
+    customElements.define('engine-checker', EngineCheckerElement);
+  }
+</script>

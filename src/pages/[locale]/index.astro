@@ -1,13 +1,19 @@
 ---
+import CompareSolutions from '../../components/CompareSolutions.astro';
 import DownloadButton from '../../components/DownloadButton.astro';
 import DownloadCards from '../../components/DownloadCards.astro';
+import EngineChecker from '../../components/EngineChecker.astro';
 import HeroShowcase from '../../components/HeroShowcase.astro';
 import ManagerShots from '../../components/ManagerShots.astro';
+import MigrationTabs from '../../components/MigrationTabs.astro';
 import PageHero from '../../components/PageHero.astro';
+import ShareStrip from '../../components/ShareStrip.astro';
+import StickyDownloadBar from '../../components/StickyDownloadBar.astro';
 import ProductLayout from '../../layouts/ProductLayout.astro';
 import { LANG, LOCALES, STRINGS, type Locale } from '../../lib/i18n.ts';
 import { engineFamilies, managerPlatforms } from '../../lib/platforms.ts';
-import { site } from '../../lib/site.ts';
+import { RELEASES_URL, site } from '../../lib/site.ts';
+import { SHINKIEMU_REPO } from '../../lib/site-data.ts';
 
 export function getStaticPaths() {
   return LOCALES.map((locale) => ({ params: { locale } }));
@@ -22,13 +28,38 @@ const families = engineFamilies(site.matrix, site.targets).length;
 const platforms = managerPlatforms(site.targets).available.length;
 const number = new Intl.NumberFormat(LANG[locale]);
 const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1000);
+const pageUrl = new URL(`/${locale}/`, Astro.site ?? 'https://project-shinkirou.github.io').href;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'ShinkiEMU',
+    applicationCategory: 'GameApplication',
+    operatingSystem: 'Windows, macOS, Linux, Android, iOS, HarmonyOS',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    softwareVersion: site.manager_release?.version,
+    url: pageUrl,
+    downloadUrl: site.manager_release?.html_url ?? RELEASES_URL,
+    codeRepository: SHINKIEMU_REPO,
+    description: t.description,
+    screenshot: new URL(`/shots/dark/library-${LANG[locale]}-1600.webp`, Astro.site ?? 'https://project-shinkirou.github.io').href,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Project-Shinkirou',
+    url: 'https://project-shinkirou.github.io/',
+    sameAs: ['https://github.com/Project-Shinkirou'],
+  },
+];
 ---
 
-<ProductLayout locale={locale} title={t.title} description={t.description} current="home">
-  <PageHero size="home" eyebrow={t.eyebrow} title="ShinkiEMU" pitch={t.tagline} lead={shinki.lead}>
+<ProductLayout locale={locale} title={t.title} description={t.description} current="home" {jsonLd} hasFloatingBar>
+  <PageHero size="home" eyebrow={t.eyebrow} title="ShinkiEMU" pitch={t.tagline} lead={t.intro}>
     <DownloadButton locale={locale} href="#download" />
-    <a class="button button-secondary" href="#quick-start">{t.quickStart}</a>
-    <a class="button button-ghost" href={`${base}/shinkiemu/compatibility/`}>{shinki.compatibility}</a>
+    <a class="button button-secondary" href="#compare">{t.compareJump}</a>
+    <a class="button button-ghost" href="#check-engine">{t.checkEngineJump}</a>
 
     <ul class="hero-stats" slot="meta">
       {
@@ -47,6 +78,8 @@ const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1
     <HeroShowcase locale={locale} slot="media" />
   </PageHero>
 
+  <div class="scroll-sentinel" data-scroll-sentinel aria-hidden="true"></div>
+
   <section class="section container" id="download" aria-labelledby="download-title" tabindex="-1">
     <div class="section-head">
       <h2 id="download-title">{t.downloadTitle}</h2>
@@ -58,7 +91,58 @@ const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1
     </p>
   </section>
 
-  <section class="section container" id="quick-start" aria-labelledby="steps-title" tabindex="-1">
+  <section class="section container" aria-labelledby="highlights-title">
+    <div class="section-head">
+      <h2 id="highlights-title">{t.highlightsTitle}</h2>
+    </div>
+    <ul class="grid grid-4 highlight-grid">
+      {
+        t.highlights.map((item) => (
+          <li class="card highlight-card">
+            <h3>{item.title}</h3>
+            <p>{item.body}</p>
+            <p class="fact-link">
+              <a href={`${base}/${item.to}`}>{item.link}</a>
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="section container section-deferred" id="check-engine" aria-labelledby="checker-title" tabindex="-1">
+    <div class="section-head">
+      <h2 id="checker-title">{strings.checker.title}</h2>
+      <p>{strings.checker.lead}</p>
+    </div>
+    <EngineChecker locale={locale} />
+  </section>
+
+  <section class="section container section-deferred" id="compare" aria-labelledby="compare-title" tabindex="-1">
+    <div class="section-head">
+      <h2 id="compare-title">{strings.compare.title}</h2>
+      <p>{strings.compare.lead}</p>
+    </div>
+    <CompareSolutions locale={locale} downloadHref="#download" />
+  </section>
+
+  <section class="section container section-deferred" id="migrate" aria-labelledby="migrate-title" tabindex="-1">
+    <div class="section-head">
+      <h2 id="migrate-title">{strings.migrate.title}</h2>
+      <p>{strings.migrate.lead}</p>
+    </div>
+    <MigrationTabs locale={locale} downloadHref="#download" />
+  </section>
+
+  <section class="section container section-deferred" aria-labelledby="shots-title">
+    <div class="section-head">
+      <h2 id="shots-title">{shinki.shotsTitle}</h2>
+      <p>{shinki.shotsLead}</p>
+    </div>
+    <ManagerShots locale={locale} />
+  </section>
+
+  <section class="section container section-deferred" id="quick-start" aria-labelledby="steps-title" tabindex="-1">
     <div class="section-head">
       <h2 id="steps-title">{shinki.stepsTitle}</h2>
     </div>
@@ -82,34 +166,11 @@ const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1
     </p>
   </section>
 
-  <section class="section container" aria-labelledby="highlights-title">
-    <div class="section-head">
-      <h2 id="highlights-title">{t.highlightsTitle}</h2>
-    </div>
-    <ul class="grid grid-4 highlight-grid">
-      {
-        t.highlights.map((item) => (
-          <li class="card highlight-card">
-            <h3>{item.title}</h3>
-            <p>{item.body}</p>
-            <p class="fact-link">
-              <a href={`${base}/${item.to}`}>{item.link}</a>
-            </p>
-          </li>
-        ))
-      }
-    </ul>
+  <section class="section container section-deferred" aria-labelledby="share-title-home">
+    <ShareStrip locale={locale} idSuffix="home" />
   </section>
 
-  <section class="section container" aria-labelledby="shots-title">
-    <div class="section-head">
-      <h2 id="shots-title">{shinki.shotsTitle}</h2>
-      <p>{shinki.shotsLead}</p>
-    </div>
-    <ManagerShots locale={locale} />
-  </section>
-
-  <section class="section container" aria-labelledby="ecosystem-title">
+  <section class="section container section-deferred" aria-labelledby="ecosystem-title">
     <article class="card product-card ecosystem-banner tone-gold" aria-labelledby="ecosystem-title">
       <div class="ecosystem-copy">
         <p class="product-kicker">{t.ecosystemTitle}</p>
@@ -121,4 +182,6 @@ const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1
       </div>
     </article>
   </section>
+
+  <StickyDownloadBar locale={locale} downloadHref="#download" compareHref="#compare" />
 </ProductLayout>

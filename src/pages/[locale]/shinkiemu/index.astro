@@ -1,16 +1,21 @@
 ---
+import CompareSolutions from '../../../components/CompareSolutions.astro';
 import DownloadButton from '../../../components/DownloadButton.astro';
 import DownloadCards from '../../../components/DownloadCards.astro';
 import EngineGrid from '../../../components/EngineGrid.astro';
 import HeroShowcase from '../../../components/HeroShowcase.astro';
 import ManagerShots from '../../../components/ManagerShots.astro';
+import MigrationTabs from '../../../components/MigrationTabs.astro';
 import PageHero from '../../../components/PageHero.astro';
 import ResourceLinks from '../../../components/ResourceLinks.astro';
+import ShareStrip from '../../../components/ShareStrip.astro';
 import ShinkiFacts from '../../../components/ShinkiFacts.astro';
+import StickyDownloadBar from '../../../components/StickyDownloadBar.astro';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
 import { LANG, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
 import { engineFamilies, managerPlatforms } from '../../../lib/platforms.ts';
-import { site } from '../../../lib/site.ts';
+import { RELEASES_URL, site } from '../../../lib/site.ts';
+import { SHINKIEMU_REPO } from '../../../lib/site-data.ts';
 
 export function getStaticPaths() {
   return LOCALES.map((locale) => ({ params: { locale } }));
@@ -25,12 +30,28 @@ const families = engineFamilies(site.matrix, site.targets).length;
 const platforms = managerPlatforms(site.targets).available.length;
 const number = new Intl.NumberFormat(LANG[locale]);
 const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1000);
+const pageUrl = new URL(`/${locale}/shinkiemu/`, Astro.site ?? 'https://project-shinkirou.github.io').href;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'ShinkiEMU',
+  applicationCategory: 'GameApplication',
+  operatingSystem: 'Windows, macOS, Linux, Android, iOS, HarmonyOS',
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  softwareVersion: site.manager_release?.version,
+  url: pageUrl,
+  downloadUrl: site.manager_release?.html_url ?? RELEASES_URL,
+  codeRepository: SHINKIEMU_REPO,
+  description: t.description,
+  screenshot: new URL(`/shots/dark/library-${LANG[locale]}-1600.webp`, Astro.site ?? 'https://project-shinkirou.github.io').href,
+};
 ---
 
-<ProductLayout locale={locale} title={t.title} description={t.description} current="shinkiemu">
+<ProductLayout locale={locale} title={t.title} description={t.description} current="shinkiemu" {jsonLd} hasFloatingBar>
   <PageHero eyebrow={t.eyebrow} title="ShinkiEMU" pitch={t.pitch} lead={t.lead}>
     <DownloadButton locale={locale} href="#download" />
-    <a class="button button-secondary" href="#download">{strings.download.allPlatforms}</a>
+    <a class="button button-secondary" href="#compare">{strings.home.compareJump}</a>
     <a class="button button-ghost" href={`${base}/shinkiemu/compatibility/`}>{t.compatibility}</a>
 
     <ul class="hero-stats" slot="meta">
@@ -50,6 +71,8 @@ const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1
     <HeroShowcase locale={locale} slot="media" />
   </PageHero>
 
+  <div class="scroll-sentinel" data-scroll-sentinel aria-hidden="true"></div>
+
   <section class="section container" id="download" aria-labelledby="download-title" tabindex="-1">
     <div class="section-head">
       <h2 id="download-title">{t.downloadTitle}</h2>
@@ -58,7 +81,23 @@ const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1
     <DownloadCards locale={locale} />
   </section>
 
-  <section class="section container" aria-labelledby="shots-title">
+  <section class="section container section-deferred" id="compare" aria-labelledby="compare-title" tabindex="-1">
+    <div class="section-head">
+      <h2 id="compare-title">{strings.compare.title}</h2>
+      <p>{strings.compare.lead}</p>
+    </div>
+    <CompareSolutions locale={locale} downloadHref="#download" />
+  </section>
+
+  <section class="section container section-deferred" id="migrate" aria-labelledby="migrate-title" tabindex="-1">
+    <div class="section-head">
+      <h2 id="migrate-title">{strings.migrate.title}</h2>
+      <p>{strings.migrate.lead}</p>
+    </div>
+    <MigrationTabs locale={locale} downloadHref="#download" />
+  </section>
+
+  <section class="section container section-deferred" aria-labelledby="shots-title">
     <div class="section-head">
       <h2 id="shots-title">{t.shotsTitle}</h2>
       <p>{t.shotsLead}</p>
@@ -66,7 +105,7 @@ const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1
     <ManagerShots locale={locale} />
   </section>
 
-  <section class="section container" aria-labelledby="steps-title">
+  <section class="section container section-deferred" aria-labelledby="steps-title">
     <div class="section-head">
       <h2 id="steps-title">{t.stepsTitle}</h2>
     </div>
@@ -90,14 +129,14 @@ const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1
     </p>
   </section>
 
-  <section class="section container" aria-labelledby="facts-title">
+  <section class="section container section-deferred" aria-labelledby="facts-title">
     <div class="section-head">
       <h2 id="facts-title">{strings.facts.title}</h2>
     </div>
     <ShinkiFacts locale={locale} />
   </section>
 
-  <section class="section container" aria-labelledby="engines-title">
+  <section class="section container section-deferred" aria-labelledby="engines-title">
     <div class="section-head">
       <h2 id="engines-title">{strings.engines.title}</h2>
       <p><strong>{strings.engines.summary(families, site.matrix.length)}</strong></p>
@@ -109,10 +148,16 @@ const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1
     </p>
   </section>
 
-  <section class="section container" aria-labelledby="resources-title">
+  <section class="section container section-deferred" aria-labelledby="share-title-shinkiemu">
+    <ShareStrip locale={locale} idSuffix="shinkiemu" />
+  </section>
+
+  <section class="section container section-deferred" aria-labelledby="resources-title">
     <div class="section-head">
       <h2 id="resources-title">{strings.resources.title}</h2>
     </div>
     <ResourceLinks locale={locale} product="shinkiemu" />
   </section>
+
+  <StickyDownloadBar locale={locale} downloadHref="#download" compareHref="#compare" />
 </ProductLayout>

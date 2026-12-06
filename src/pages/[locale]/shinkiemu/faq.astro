@@ -12,9 +12,21 @@ const locale = Astro.params.locale as Locale;
 const t = STRINGS[locale].faq;
 const base = `/${locale}`;
 const href = (to: string) => (/^https?:\/\//.test(to) ? to : `${base}/${to}`);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: t.items.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.a,
+    },
+  })),
+};
 ---
 
-<ProductLayout locale={locale} title={t.title} description={t.description} current="faq">
+<ProductLayout locale={locale} title={t.title} description={t.description} current="faq" {jsonLd}>
   <div class="container page-head">
     <p class="breadcrumb"><a href={`${base}/shinkiemu/`}>ShinkiEMU</a></p>
     <h1 id="faq-title">{t.title}</h1>

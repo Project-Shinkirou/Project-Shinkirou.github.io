@@ -22,9 +22,24 @@ interface Props {
   current?: Section;
   /** Multilingual pages (404) have no per-locale counterpart to switch to. */
   multilingual?: boolean;
+  /** Optional JSON-LD structured data blocks emitted in <head>. */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** Reserve extra bottom padding on footer when a floating scroll bar is rendered. */
+  hasFloatingBar?: boolean;
 }
 
-const { locale, title, description, current, multilingual = false } = Astro.props;
+const {
+  locale,
+  title,
+  description,
+  current,
+  multilingual = false,
+  jsonLd,
+  hasFloatingBar = false,
+} = Astro.props;
+const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const serializeJsonLd = (data: Record<string, unknown>) =>
+  JSON.stringify(data).replace(/</g, '\\u003c');
 const t = STRINGS[locale].nav;
 const base = `/${locale}`;
 const footer = STRINGS[locale].footer;
@@ -72,12 +87,17 @@ const docs: { section?: Section; href: string; label: string }[] = [
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImage} />
     {
-      !multilingual &&
-        LOCALES.map((l) => <link rel="alternate" hreflang={LANG[l]} href={new URL(`/${l}/${rest}`, Astro.site)} />)
+      !multilingual && (
+        <>
+          <link rel="alternate" hreflang="x-default" href={new URL(`/en/${rest}`, Astro.site)} />
+          {LOCALES.map((l) => <link rel="alternate" hreflang={LANG[l]} href={new URL(`/${l}/${rest}`, Astro.site)} />)}
+        </>
+      )
     }
+    {jsonLdItems.map((item) => <script type="application/ld+json" is:inline set:html={serializeJsonLd(item)} />)}
     <ThemeInit />
   </head>
-  <body class="product">
+  <body class:list={['product', { 'has-floating-bar': hasFloatingBar }]}>
     <a class="skip-link" href="#main">{t.skip}</a>
     <SyntheticBanner locale={locale} />
     <header class="site-header">

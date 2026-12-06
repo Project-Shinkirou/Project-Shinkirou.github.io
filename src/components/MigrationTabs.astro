@@ -1,0 +1,170 @@
+---
+// 3-minute migration switcher for players coming from Kirikiroid2/Tyranor/JoiPlay,
+// Winlator/ExaGear/Wine, or Windows PC / Locale Emulator setups.
+// Uses focusgroup="tablist nomemory" + WAI-ARIA keyboard fallback, single-row
+// scrollable tablist with edge fade masks, and hidden="until-found" + beforematch
+// so every migration guide remains searchable via Find-in-page and search engines.
+import DownloadButton from './DownloadButton.astro';
+import { STRINGS, type Locale } from '../lib/i18n.ts';
+
+interface Props {
+  locale: Locale;
+  downloadHref?: string;
+}
+
+const { locale, downloadHref = '#download' } = Astro.props;
+const t = STRINGS[locale].migrate;
+const base = `/${locale}`;
+---
+
+<migration-tabs class="migration-tabs" data-migration-tabs>
+  <div
+    class="migration-tablist"
+    role="tablist"
+    aria-label={t.tablistLabel}
+    {...({ focusgroup: 'tablist nomemory' } as Record<string, string>)}
+  >
+    {
+      t.tabs.map((tab, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`migrate-tab-${tab.id}`}
+          class="migration-tab"
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+          data-tab-target={`migrate-panel-${tab.id}`}
+          {...(i === 0 ? ({ focusgroupstart: '' } as Record<string, string>) : {})}
+        >
+          {tab.shortLabel}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="migration-panels">
+    {
+      t.tabs.map((tab, i) => (
+        <div
+          id={`migrate-panel-${tab.id}`}
+          role="tabpanel"
+          aria-labelledby={`migrate-tab-${tab.id}`}
+          class="migration-panel"
+          tabindex={i === 0 ? 0 : undefined}
+          hidden={i === 0 ? undefined : ('until-found' as unknown as boolean)}
+        >
+          <div class="card migration-panel-inner">
+            <div class="migration-panel-head">
+              <p class="migration-kicker">{tab.label}</p>
+              <h3>{tab.headline}</h3>
+              <p class="migration-summary">{tab.summary}</p>
+            </div>
+            <ol class="migration-steps">
+              {tab.steps.map((step, idx) => (
+                <li>
+                  <span class="feature-index" aria-hidden="true">
+                    {idx + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+            <div class="migration-panel-foot">
+              <p class="migration-benefit">{tab.benefit}</p>
+              <div class="actions">
+                <DownloadButton locale={locale} href={downloadHref} />
+                <a class="button button-secondary" href={`${base}/shinkiemu/docs/quick-start/`}>
+                  {t.secondaryCta}
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</migration-tabs>
+
+<script>
+  class MigrationTabsElement extends HTMLElement {
+    connectedCallback() {
+      const tablist = this.querySelector<HTMLElement>('[role="tablist"]');
+      const tabs = [...this.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+      const panels = [...this.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+      if (!tablist || tabs.length === 0 || panels.length === 0) return;
+
+      const panelFor = (tab: HTMLButtonElement) =>
+        panels.find((p) => p.id === tab.dataset.tabTarget) ?? null;
+
+      const select = (targetTab: HTMLButtonElement, moveFocus = false) => {
+        for (const tab of tabs) {
+          const isSelected = tab === targetTab;
+          tab.setAttribute('aria-selected', String(isSelected));
+          tab.tabIndex = isSelected ? 0 : -1;
+          tab.toggleAttribute('focusgroupstart', isSelected);
+          const panel = panelFor(tab);
+          if (panel) {
+            if (isSelected) {
+              panel.hidden = false;
+              panel.tabIndex = 0;
+            } else {
+              (panel as unknown as { hidden: boolean | 'until-found' }).hidden = 'until-found';
+              panel.removeAttribute('tabindex');
+            }
+          }
+        }
+        if (moveFocus) targetTab.focus();
+        targetTab.scrollIntoView({
+          block: 'nearest',
+          inline: 'nearest',
+          container: 'nearest',
+        } as ScrollIntoViewOptions);
+      };
+
+      for (const tab of tabs) {
+        tab.addEventListener('click', () => select(tab));
+        // Selection follows focus when moving with arrow keys.
+        tab.addEventListener('keydown', (event: KeyboardEvent) => {
+          const index = tabs.indexOf(tab);
+          if (index === -1) return;
+          let nextIndex: number | null = null;
+          if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+          else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+          else if (event.key === 'Home') nextIndex = 0;
+          else if (event.key === 'End') nextIndex = tabs.length - 1;
+          if (nextIndex === null) return;
+          event.preventDefault();
+          select(tabs[nextIndex], true);
+        });
+      }
+
+      // Sync tab selection when browser Find-in-page or URL fragment reveals a hidden="until-found" panel.
+      this.addEventListener('beforematch', (event: Event) => {
+        const panel = (event.target as HTMLElement | null)?.closest<HTMLElement>('[role="tabpanel"]');
+        if (!panel) return;
+        const matchingTab = tabs.find((tab) => tab.dataset.tabTarget === panel.id);
+        if (matchingTab) select(matchingTab);
+      });
+
+      // Fallback edge-fade indicators when scroll-driven animations are unsupported.
+      if (!CSS.supports('animation-timeline', 'scroll()') && tabs.length > 1) {
+        const first = tabs[0];
+        const last = tabs[tabs.length - 1];
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const { target, intersectionRatio } of entries) {
+              tablist.classList.toggle(target === first ? 'more-start' : 'more-end', intersectionRatio < 1);
+            }
+          },
+          { root: tablist, threshold: 1, rootMargin: '1px' },
+        );
+        observer.observe(first);
+        observer.observe(last);
+      }
+    }
+  }
+
+  if (!customElements.get('migration-tabs')) {
+    customElements.define('migration-tabs', MigrationTabsElement);
+  }
+</script>

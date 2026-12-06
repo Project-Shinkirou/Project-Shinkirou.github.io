@@ -154,8 +154,9 @@ const assetBadge = (asset: ManagerAsset) =>
                 </ul>
               </>
             )}
-            {card.assets.map((asset) => {
+            {card.assets.map((asset, assetIdx) => {
               const badge = assetBadge(asset);
+              const hashId = `sha-${card.platform}-${assetIdx}-${asset.architecture}`;
               return (
                 <dl class="facts facts-compact">
                   <div class="facts-wide">
@@ -167,7 +168,52 @@ const assetBadge = (asset: ManagerAsset) =>
                   </div>
                   <div class="facts-wide">
                     <dt>{t.sha256}</dt>
-                    <dd>{asset.sha256 ? <code class="hash">{asset.sha256}</code> : <span class="muted">{t.noSha256}</span>}</dd>
+                    <dd>
+                      {asset.sha256 ? (
+                        <div class="copyable-hash">
+                          <code id={hashId} class="hash">
+                            {asset.sha256}
+                          </code>
+                          <span class="copy-wrap">
+                            <button
+                              type="button"
+                              class="copy-button copy-button-compact"
+                              aria-label={strings.copy.sha256Aria(asset.name)}
+                              {...({
+                                command: '--copy',
+                                commandfor: hashId,
+                              } as Record<string, string>)}
+                              data-copied-text={strings.copy.copied}
+                              data-failed-text={strings.copy.failed}
+                            >
+                              <svg class="copy-icon-default" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
+                                <path
+                                  fill="none"
+                                  stroke="currentColor"
+                                  stroke-width="2"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M9 9h10v10H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"
+                                ></path>
+                              </svg>
+                              <svg class="copy-icon-done" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
+                                <path
+                                  fill="none"
+                                  stroke="currentColor"
+                                  stroke-width="2.2"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                  d="M5 13l4 4L19 7"
+                                ></path>
+                              </svg>
+                            </button>
+                            <span class="copy-tip" role="status"></span>
+                          </span>
+                        </div>
+                      ) : (
+                        <span class="muted">{t.noSha256}</span>
+                      )}
+                    </dd>
                   </div>
                 </dl>
               );
@@ -180,7 +226,10 @@ const assetBadge = (asset: ManagerAsset) =>
 </ul>
 
 <script>
+  import { initCopyButtons } from '../lib/copy-client.ts';
   import { detectPlatform } from '../lib/detect-platform.ts';
+
+  initCopyButtons();
 
   // Progressive enhancement: highlight the card for the visitor's platform
   // and move it to the front of its grid.
