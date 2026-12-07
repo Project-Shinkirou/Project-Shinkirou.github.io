@@ -1168,7 +1168,7 @@ body.product [tabindex='-1']:focus {
 }
 .shot-pair {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 26%);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 21.5%);
   align-items: center;
   gap: clamp(0.45rem, 1.2vw, 0.9rem);
 }
@@ -1188,14 +1188,14 @@ body.product [tabindex='-1']:focus {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   border-radius: 0.4rem;
 }
 .shot-phone .manager-shot {
   border-radius: clamp(0.45rem, 1.1vw, 1rem);
 }
 .shot-phone img {
-  aspect-ratio: 1 / 2;
+  aspect-ratio: 390 / 844;
   border-radius: clamp(0.3rem, 0.8vw, 0.75rem);
 }
 .shot-lightbox {

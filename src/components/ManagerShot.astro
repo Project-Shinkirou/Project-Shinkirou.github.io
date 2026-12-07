@@ -35,7 +35,7 @@ const desktopSizes = hero
     aria-label={`${title} · ${t.enlargeShot}`}
   >
     {phone ? (
-      <img src={full(theme)} width="400" height="800" alt={alt} loading={hero ? undefined : 'lazy'} decoding="async" />
+      <img src={full(theme)} width="390" height="844" alt={alt} loading={hero ? undefined : 'lazy'} decoding="async" />
     ) : (
       <picture>
         <source
@@ -46,7 +46,7 @@ const desktopSizes = hero
         <img
           src={file(theme, '800.png')}
           width="1600"
-          height="1000"
+          height="900"
           alt={alt}
           fetchpriority={hero ? 'high' : undefined}
           loading={hero ? undefined : 'lazy'}
