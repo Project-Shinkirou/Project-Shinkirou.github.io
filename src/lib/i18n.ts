@@ -295,11 +295,7 @@ const zh = {
       `下载 ShinkiEMU Manager ${version}（${platform} ${detail}）`,
     testPackage: '测试包',
     iosSideloadPackage: '需自行重签名的 IPA',
-    iosSideloadNote:
-      'iOS 版是不带发布者描述文件的旁加载 IPA。安装前，请用你自己的签名身份和对应的描述文件，给 App 及其内嵌 Framework 重新签名。',
     ohosTestPackage: '实验性 · 测试签名 HAP',
-    ohosTestNote:
-      '使用 OpenHarmony SDK 测试证书签名（debug-test-signed），尚未在真机或模拟器上验证启动；在零售版 HarmonyOS 设备上安装可能需要重新签名。',
     buildStatus: '构建状态',
     targetState: (supported: number, total: number) =>
       total === 0 ? '构建清单中没有这个平台' : `${total} 个构建目标中 ${supported} 个可构建`,
@@ -307,9 +303,7 @@ const zh = {
     ctaFor: (platform: string) => `下载 ${platform} 版`,
     allPlatforms: '全部平台',
     choose: '选择安装包',
-    testOnly: '仅有测试包',
     details: '校验值与构建状态',
-    installNoteToggle: '安装与签名说明',
     componentNote:
       '桌面版和 Android 版 Manager 不内置核心，安装后在 Manager 的核心管理页按需安装和更新；iOS 和 HarmonyOS / OpenHarmony 版只使用安装包内置的核心。',
   },
@@ -1104,11 +1098,7 @@ const en: Strings = {
       `Download ShinkiEMU Manager ${version} (${platform} ${detail})`,
     testPackage: 'test package',
     iosSideloadPackage: 'IPA to re-sign yourself',
-    iosSideloadNote:
-      'The iOS build is a sideload IPA without a publisher provisioning profile. Before installing, re-sign the app and its embedded Frameworks with your own signing identity and a matching provisioning profile.',
     ohosTestPackage: 'experimental · test-signed HAP',
-    ohosTestNote:
-      'Signed with the OpenHarmony SDK test PKI (debug-test-signed); device launch has not been validated, and retail HarmonyOS devices may require re-signing.',
     buildStatus: 'Build status',
     targetState: (supported: number, total: number) =>
       total === 0 ? 'Not in the build manifest' : `${supported} of ${total} build ${total === 1 ? 'target' : 'targets'} buildable`,
@@ -1116,9 +1106,7 @@ const en: Strings = {
     ctaFor: (platform: string) => `Download for ${platform}`,
     allPlatforms: 'All platforms',
     choose: 'Choose a package',
-    testOnly: 'Test packages only',
     details: 'Checksums and build status',
-    installNoteToggle: 'Install & signing notes',
     componentNote:
       'Desktop and Android Manager packages do not bundle cores. After installing, add and update cores from the Manager’s core management page. The iOS and HarmonyOS / OpenHarmony Managers use only the cores bundled in their package.',
   },
@@ -1920,11 +1908,7 @@ const ja: Strings = {
       `ShinkiEMU Manager ${version}（${platform} ${detail}）をダウンロード`,
     testPackage: 'テストパッケージ',
     iosSideloadPackage: '要再署名の IPA',
-    iosSideloadNote:
-      'iOS 版は配布元のプロビジョニングプロファイルを含まないサイドロード用 IPA です。インストール前に、自分の署名 ID と対応するプロビジョニングプロファイルで App と内蔵 Framework を再署名してください。',
     ohosTestPackage: '実験的・テスト署名 HAP',
-    ohosTestNote:
-      'OpenHarmony SDK のテスト証明書で署名された実験的パッケージ（debug-test-signed）です。実機・エミュレーターでの起動は未検証であり、市販の HarmonyOS 端末では再署名が必要になる場合があります。',
     buildStatus: 'ビルド状況',
     targetState: (supported: number, total: number) =>
       total === 0 ? 'ビルドマニフェストにこのプラットフォームはありません' : `${total} 個のビルドターゲットのうち ${supported} 個がビルド可能`,
@@ -1932,9 +1916,7 @@ const ja: Strings = {
     ctaFor: (platform: string) => `${platform} 版をダウンロード`,
     allPlatforms: 'すべてのプラットフォーム',
     choose: 'パッケージを選ぶ',
-    testOnly: 'テストパッケージのみ',
     details: 'チェックサムとビルド状況',
-    installNoteToggle: '導入・署名に関する注意',
     componentNote:
       'デスクトップ版と Android 版 Manager のパッケージにコアは含まれません。インストール後、Manager のコア管理ページでコアを追加・更新します。iOS 版と HarmonyOS / OpenHarmony 版はパッケージに同梱されたコアだけを使います。',
   },

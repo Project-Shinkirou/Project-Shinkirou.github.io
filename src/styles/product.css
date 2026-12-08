@@ -911,10 +911,6 @@ body.product [tabindex='-1']:focus {
   background: var(--mn-accent);
   color: var(--mn-on-accent);
 }
-.download-build-summary {
-  color: var(--mn-text-muted);
-  font-size: 0.9375rem;
-}
 .release-note {
   margin-top: 0.4rem;
   color: var(--mn-text-muted);
@@ -939,11 +935,6 @@ body.product [tabindex='-1']:focus {
   align-items: center;
   gap: 0.25rem 0.5rem;
   font-size: 0.875rem;
-}
-.download-test-note {
-  color: var(--mn-text-muted);
-  font-size: 0.8125rem;
-  line-height: 1.5;
 }
 .download-more {
   border-top: 1px solid var(--mn-border);
@@ -2604,18 +2595,6 @@ a.compat-cover:hover .compat-cover-img {
   content: ' →';
 }
 
-.download-note-toggle {
-  font-size: 0.8125rem;
-}
-.download-note-toggle > summary {
-  color: var(--mn-text-muted);
-  font-weight: 600;
-  cursor: pointer;
-}
-.download-note-toggle[open] > .download-test-note {
-  margin-top: 0.45rem;
-}
-
 .core-filter-bar {
   margin-bottom: 1.25rem;
 }
@@ -2686,16 +2665,16 @@ a.compat-cover:hover .compat-cover-img {
 }
 
 /* Smooth disclosure animation via ::details-content (progressive enhancement). */
-:where(.faq-item, .core-disclosure, .release-disclosure, .patch-guide-disclosure, .download-note-toggle)::details-content {
+:where(.faq-item, .core-disclosure, .release-disclosure, .patch-guide-disclosure)::details-content {
   interpolate-size: allow-keywords;
   overflow: clip;
   contain: layout;
 }
-:where(.faq-item, .core-disclosure, .release-disclosure, .patch-guide-disclosure, .download-note-toggle):not([open])::details-content {
+:where(.faq-item, .core-disclosure, .release-disclosure, .patch-guide-disclosure):not([open])::details-content {
   block-size: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :where(.faq-item, .core-disclosure, .release-disclosure, .patch-guide-disclosure, .download-note-toggle)::details-content {
+  :where(.faq-item, .core-disclosure, .release-disclosure, .patch-guide-disclosure)::details-content {
     transition: block-size, content-visibility, display;
     transition-duration: 0.24s;
     transition-timing-function: ease-in-out;

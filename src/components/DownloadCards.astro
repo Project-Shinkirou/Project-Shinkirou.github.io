@@ -71,56 +71,30 @@ const assetBadge = (asset: ManagerAsset) =>
           </span>
         </div>
 
-        {card.state === 'test' && !card.assets.every((asset) => asset.name.endsWith('.ipa')) && (
-          <p class="download-build-summary">
-            <span class="chip chip-warning">{t.testOnly}</span>
-          </p>
-        )}
-
         {card.assets.length > 0 ? (
-          <>
-            {card.platform === 'ohos' &&
-              (compact ? (
-                <details class="download-note-toggle">
-                  <summary>{t.installNoteToggle}</summary>
-                  <p class="download-test-note">{t.ohosTestNote}</p>
-                </details>
-              ) : (
-                <p class="download-test-note">{t.ohosTestNote}</p>
-              ))}
-            {card.assets.some((asset) => asset.name.endsWith('.ipa')) &&
-              (compact ? (
-                <details class="download-note-toggle">
-                  <summary>{t.installNoteToggle}</summary>
-                  <p class="download-test-note">{t.iosSideloadNote}</p>
-                </details>
-              ) : (
-                <p class="download-test-note">{t.iosSideloadNote}</p>
-              ))}
-            <ul class="asset-actions">
-              {card.assets.map((asset) => {
-                const title = assetTitle(asset);
-                const badge = assetBadge(asset);
-                const detail = badge ? `${title} ${badge}` : title;
-                return (
-                  <li>
-                    <a
-                      class:list={['button', asset.variant ? 'button-secondary' : 'button-primary']}
-                      href={asset.url}
-                      aria-label={t.downloadLabel(strings.platform[card.platform], detail, release?.version ?? '')}
-                    >
-                      {t.download}
-                    </a>
-                    <span class="asset-meta">
-                      {title}
-                      {badge && <span class="chip chip-warning">{badge}</span>}
-                      <span class="muted">{formatBytes(asset.size, locale)}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
+          <ul class="asset-actions">
+            {card.assets.map((asset) => {
+              const title = assetTitle(asset);
+              const badge = assetBadge(asset);
+              const detail = badge ? `${title} ${badge}` : title;
+              return (
+                <li>
+                  <a
+                    class:list={['button', asset.variant ? 'button-secondary' : 'button-primary']}
+                    href={asset.url}
+                    aria-label={t.downloadLabel(strings.platform[card.platform], detail, release?.version ?? '')}
+                  >
+                    {t.download}
+                  </a>
+                  <span class="asset-meta">
+                    {title}
+                    {badge && <span class="chip chip-warning">{badge}</span>}
+                    <span class="muted">{formatBytes(asset.size, locale)}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <div class="download-empty">
             <p class="download-empty-title">{release ? t.noAsset(release.version) : t.notReleased}</p>
