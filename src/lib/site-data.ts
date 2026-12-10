@@ -1906,8 +1906,8 @@ export function parseVndbCoverage(value: Json, families: readonly string[]): Vnd
 /**
  * Platform packages of a Manager release; source bundles, redistribution
  * archives and iOS Simulator test builds do not match. Releases tagged with
- * the bare version name their binaries `ShinkiEMU-Manager-<version>-…`: ZIPs
- * for Windows and Linux, one Universal DMG for macOS, one universal APK, a
+ * the bare version name their binaries `ShinkiEMU-Manager-<version>-…`: a Windows
+ * ZIP, a Linux AppImage (ZIP in older releases), one Universal DMG, one APK, a
  * self-re-sign iOS device IPA and an experimental test-signed OpenHarmony HAP.
  * Earlier `manager-v<version>` releases used `shinki-emu-manager-manager-
  * <version>-…` with per-architecture macOS ZIPs and iOS test ZIPs.
@@ -1919,6 +1919,7 @@ function classifyAsset(name: string, version: string, legacy: boolean): Pick<Man
   if (rest === 'android-universal.apk') return { platform: 'android', architecture: 'universal', variant: null };
   if (rest === 'ios-aarch64-device-sideload.ipa') return { platform: 'ios', architecture: 'aarch64', variant: 'device' };
   if (rest === 'ohos-aarch64-debug-test-signed.hap') return { platform: 'ohos', architecture: 'aarch64', variant: 'device' };
+  if (!legacy && rest === 'linux-x86_64.AppImage') return { platform: 'linux', architecture: 'x86_64', variant: null };
   if (!legacy && rest === 'macos-universal.dmg') return { platform: 'macos', architecture: 'universal', variant: null };
   if (legacy && rest === 'ios-aarch64-device-test.zip') return { platform: 'ios', architecture: 'aarch64', variant: 'device' };
   const desktop = (legacy ? /^(windows|linux|macos)-(x86_64|aarch64)\.zip$/ : /^(windows|linux)-(x86_64|aarch64)\.zip$/).exec(rest);

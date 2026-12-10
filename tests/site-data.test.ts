@@ -1042,6 +1042,15 @@ function managerReleaseFile(tag: string, version: string, names: string[]): unkn
 const kinds = (release: ManagerRelease | null) =>
   release?.assets.map(({ name, platform, architecture, variant }) => ({ name, platform, architecture, variant }));
 
+test('a Linux AppImage is offered as a direct Manager download', () => {
+  const tag = '0.4.3';
+  const name = `ShinkiEMU-Manager-${tag}-linux-x86_64.AppImage`;
+  const release = parseManagerRelease(managerReleaseFile(tag, tag, [name]), tag);
+  const card = managerDownloads([], release).find(({ platform }) => platform === 'linux');
+  assert.equal(card?.state, 'download');
+  assert.equal(card?.direct?.name, name);
+});
+
 test('a bare SemVer Manager release lists its six ShinkiEMU-Manager packages and no simulator build', () => {
   const version = '0.1.0-beta.12';
   const binary = (suffix: string) => `ShinkiEMU-Manager-${version}-${suffix}`;
