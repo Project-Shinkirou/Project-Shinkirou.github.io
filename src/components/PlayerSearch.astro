@@ -1,0 +1,52 @@
+---
+import { player } from '../lib/player.ts';
+import type { Locale } from '../lib/i18n.ts';
+import { ISSUES_URL } from '../lib/site.ts';
+interface Props {locale:Locale}
+const {locale}=Astro.props;
+const t=player[locale];
+---
+<form action={'/'+locale+'/shinkiemu/compatibility/'} role="search" id="player-search">
+  <input type="search" name="q" autocomplete="off" aria-label={t.search} placeholder={t.search}/>
+  <button type="submit">{t.find} ↗</button>
+  <div aria-live="polite" hidden>
+    <ul></ul>
+    <a href="#check-engine">{t.check}</a> · <a href={ISSUES_URL+'/new?template=feature_request.yml'}>{t.wish}</a>
+  </div>
+</form>
+<script>
+  const form=document.querySelector<HTMLFormElement>('#player-search')!;
+  const input=form.querySelector('input')!;
+  const results=form.querySelector('div')!;
+  const checker=document.querySelector<HTMLElement>('engine-checker')!;
+  const engine=checker.querySelector('input')!;
+  const sync=()=>{
+    const value=input.value.trim();
+    results.hidden=!value;
+    engine.value=value;
+    engine.dispatchEvent(new Event('input'));
+    const items=[...checker.querySelectorAll<HTMLLIElement>('[data-checker-works-list] li')];
+    form.querySelector('ul')!.replaceChildren(...items.map(item=>item.cloneNode(true)));
+  };
+  customElements.whenDefined('engine-checker').then(()=>{
+    input.oninput=sync;
+    if(input.value)sync();
+    form.onsubmit=(e)=>{
+      if(input.value.trim() && !results.querySelector('li')){
+        e.preventDefault();
+        location.hash='check-engine';
+        engine.focus();
+      }
+    };
+    input.onkeydown=e=>{if(e.key==='Escape')results.hidden=true};
+  });
+</script>
+<style>
+  form{display:grid;grid-template-columns:minmax(0,1fr) auto;flex:1 1 18rem;max-width:100%;border:1px solid #5795ae88;border-radius:14px;background:#85b8de0c}
+  input,button{font:inherit;font-size:.94rem;padding:.8rem;border:0;background:transparent;color:inherit;min-width:0;border-radius:12px}
+  input::placeholder{color:inherit;opacity:.76}
+  button{cursor:pointer;font-weight:700}
+  div{grid-column:1/-1;text-align:left;padding:.6rem;font-size:.9rem}
+  ul{list-style:none;margin:0;padding:0}
+  ul :global(a){display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.45rem;overflow-wrap:anywhere}
+</style>

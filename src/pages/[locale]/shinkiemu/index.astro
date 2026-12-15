@@ -1,4 +1,6 @@
 ---
+import Enhancements from '../../../components/Enhancements.astro';
+import { player } from '../../../lib/player.ts';
 import CompareSolutions from '../../../components/CompareSolutions.astro';
 import DownloadButton from '../../../components/DownloadButton.astro';
 import DownloadCards from '../../../components/DownloadCards.astro';
@@ -22,14 +24,13 @@ export function getStaticPaths() {
 }
 
 const locale = Astro.params.locale as Locale;
+const ui=player[locale];
 const strings = STRINGS[locale];
 const t = strings.shinkiemu;
 const stats = strings.home.stats;
 const base = `/${locale}`;
 const families = engineFamilies(site.matrix, site.targets).length;
 const platforms = managerPlatforms(site.targets).available.length;
-const number = new Intl.NumberFormat(LANG[locale]);
-const roundedReleases = number.format(Math.floor(site.coverage.total / 1000) * 1000);
 const pageUrl = new URL(`/${locale}/shinkiemu/`, Astro.site ?? 'https://project-shinkirou.github.io').href;
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -51,7 +52,7 @@ const jsonLd = {
 <ProductLayout locale={locale} title={t.title} description={t.description} current="shinkiemu" {jsonLd} hasFloatingBar>
   <PageHero eyebrow={t.eyebrow} title="ShinkiEMU" pitch={t.pitch} lead={t.lead}>
     <DownloadButton locale={locale} href="#download" />
-    <a class="button button-secondary" href="#compare">{strings.home.compareJump}</a>
+    <a class="button button-secondary" href="#enhancements">{ui.features}</a>
     <a class="button button-ghost" href={`${base}/shinkiemu/compatibility/`}>{t.compatibility}</a>
 
     <ul class="hero-stats" slot="meta">
@@ -63,7 +64,6 @@ const jsonLd = {
         )
       }
       <li>{stats.engines(families)}</li>
-      <li>{stats.releases(roundedReleases)}</li>
       <li>{stats.platforms(platforms)}</li>
       <li>{stats.freeOpen}</li>
     </ul>
@@ -73,29 +73,7 @@ const jsonLd = {
 
   <div class="scroll-sentinel" data-scroll-sentinel aria-hidden="true"></div>
 
-  <section class="section container" id="download" aria-labelledby="download-title" tabindex="-1">
-    <div class="section-head">
-      <h2 id="download-title">{t.downloadTitle}</h2>
-      <p>{t.downloadLead}</p>
-    </div>
-    <DownloadCards locale={locale} />
-  </section>
-
-  <section class="section container section-deferred" id="compare" aria-labelledby="compare-title" tabindex="-1">
-    <div class="section-head">
-      <h2 id="compare-title">{strings.compare.title}</h2>
-      <p>{strings.compare.lead}</p>
-    </div>
-    <CompareSolutions locale={locale} downloadHref="#download" />
-  </section>
-
-  <section class="section container section-deferred" id="migrate" aria-labelledby="migrate-title" tabindex="-1">
-    <div class="section-head">
-      <h2 id="migrate-title">{strings.migrate.title}</h2>
-      <p>{strings.migrate.lead}</p>
-    </div>
-    <MigrationTabs locale={locale} downloadHref="#download" />
-  </section>
+  <Enhancements {locale} full />
 
   <section class="section container section-deferred" aria-labelledby="shots-title">
     <div class="section-head">
@@ -105,7 +83,34 @@ const jsonLd = {
     <ManagerShots locale={locale} />
   </section>
 
-  <section class="section container section-deferred" aria-labelledby="steps-title">
+  <section class="section container section-deferred" aria-labelledby="facts-title">
+    <div class="section-head">
+      <h2 id="facts-title">{strings.facts.title}</h2>
+    </div>
+    <ShinkiFacts locale={locale} />
+  </section>
+
+  <section class="section container section-deferred" aria-labelledby="engines-title">
+    <div class="section-head">
+      <h2 id="engines-title">{strings.engines.title}</h2>
+      <p><strong>{strings.engines.summary(families, site.matrix.length)}</strong></p>
+      <p>{strings.engines.lead}</p>
+    </div>
+    <EngineGrid locale={locale} />
+    <p class="section-foot">
+      <a class="button button-secondary" href={`${base}/shinkiemu/cores/`}>{strings.engines.allCores}</a>
+    </p>
+  </section>
+
+  <section class="section container" id="download" aria-labelledby="download-title" tabindex="-1">
+    <div class="section-head">
+      <h2 id="download-title">{t.downloadTitle}</h2>
+      <p>{t.downloadLead}</p>
+    </div>
+    <DownloadCards locale={locale} />
+  </section>
+
+  <section class="section container section-deferred" id="quick-start" aria-labelledby="steps-title">
     <div class="section-head">
       <h2 id="steps-title">{t.stepsTitle}</h2>
     </div>
@@ -129,27 +134,20 @@ const jsonLd = {
     </p>
   </section>
 
-  <section class="section container section-deferred" aria-labelledby="facts-title">
+  <section class="section container section-deferred" id="compare" aria-labelledby="compare-title" tabindex="-1">
     <div class="section-head">
-      <h2 id="facts-title">{strings.facts.title}</h2>
+      <h2 id="compare-title">{strings.compare.title}</h2>
+      <p>{strings.compare.lead}</p>
     </div>
-    <ShinkiFacts locale={locale} />
+    <CompareSolutions locale={locale} downloadHref="#download" />
   </section>
 
-  <section class="section container section-deferred" aria-labelledby="engines-title">
+  <section class="section container section-deferred" id="migrate" aria-labelledby="migrate-title" tabindex="-1">
     <div class="section-head">
-      <h2 id="engines-title">{strings.engines.title}</h2>
-      <p><strong>{strings.engines.summary(families, site.matrix.length)}</strong></p>
-      <p>{strings.engines.lead}</p>
+      <h2 id="migrate-title">{strings.migrate.title}</h2>
+      <p>{strings.migrate.lead}</p>
     </div>
-    <EngineGrid locale={locale} />
-    <p class="section-foot">
-      <a class="button button-secondary" href={`${base}/shinkiemu/cores/`}>{strings.engines.allCores}</a>
-    </p>
-  </section>
-
-  <section class="section container section-deferred" aria-labelledby="share-title-shinkiemu">
-    <ShareStrip locale={locale} idSuffix="shinkiemu" />
+    <MigrationTabs locale={locale} downloadHref="#download" />
   </section>
 
   <section class="section container section-deferred" aria-labelledby="resources-title">
@@ -157,6 +155,12 @@ const jsonLd = {
       <h2 id="resources-title">{strings.resources.title}</h2>
     </div>
     <ResourceLinks locale={locale} product="shinkiemu" />
+  </section>
+
+  <p class="container actions"><a id="community" href={base+'/#community'}>{ui.community} →</a><a href={base+'/shinkiemu/faq/'}>{strings.nav.faq} →</a></p>
+
+  <section class="section container section-deferred" aria-labelledby="share-title-shinkiemu">
+    <ShareStrip locale={locale} idSuffix="shinkiemu" />
   </section>
 
   <StickyDownloadBar locale={locale} downloadHref="#download" compareHref="#compare" />

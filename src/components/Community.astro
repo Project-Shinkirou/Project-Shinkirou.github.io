@@ -1,0 +1,36 @@
+---
+import { player } from '../lib/player.ts';
+import { STRINGS,type Locale } from '../lib/i18n.ts';
+import { site,ISSUES_URL,DISCUSSIONS_URL,COMPAT_ISSUE_URL,PATCH_ISSUE_URL } from '../lib/site.ts';
+interface Props {locale:Locale}
+const {locale}=Astro.props;
+const t=player[locale], s=STRINGS[locale];
+const urls=[COMPAT_ISSUE_URL,ISSUES_URL+'/new?template=feature_request.yml',ISSUES_URL+'/new?template=bug.yml',PATCH_ISSUE_URL,DISCUSSIONS_URL];
+const reports=site.compatibility.filter(r=>r.updated_at_unix_ms>0).sort((a,b)=>b.updated_at_unix_ms-a.updated_at_unix_ms).slice(0,6);
+const base='/'+locale+'/shinkiemu/compatibility/';
+---
+<section id="community" class="section container">
+  <div>
+    <p class="eyebrow">04　/　{t.community}</p>
+    <h2>{t.join}</h2><p>{t.invite}</p>
+    <div class="actions">{urls.map((url,i)=><a class:list={['button',i?'button-secondary':'button-primary']} href={url}>{t.links[i]} ↗</a>)}</div>
+  </div>
+  <div>
+    <h3>{t.recent}</h3>
+    {reports.length===0 && <p>{t.empty}</p>}
+    {reports.map(r=><a class="report" href={r.issue?'https://github.com/Project-Shinkirou/shinki-metadata/issues/'+r.issue:base+'?q='+r.vn_id}>
+      <strong>{site.titles.vn[r.vn_id]?.title??r.vn_id}</strong>
+      <small>{s.platform[r.platform]} · {r.emulator}</small>
+      <span class={'chip chip-status-'+r.status}>{s.status[r.status]}</span>
+      <time>{new Date(r.updated_at_unix_ms).toISOString().slice(0,10)}</time>
+    </a>)}
+    <a href={base}>{t.more} →</a>
+  </div>
+</section>
+<style>
+  section{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:5%}
+  .report{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.35rem;padding:.8rem 0;border-top:1px solid #719cad55;overflow-wrap:anywhere}
+  strong{grid-column:1/-1}time,small{font-size:.82rem}time{grid-area:2/2}.report span{justify-self:start}
+  .actions{margin-top:1rem}
+  @media(max-width:800px){section{grid-template-columns:1fr;gap:2rem}}
+</style>

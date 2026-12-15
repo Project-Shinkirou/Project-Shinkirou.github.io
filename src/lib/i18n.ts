@@ -66,46 +66,17 @@ const zh = {
     synthetic: '合成测试数据',
   },
   home: {
-    title: '全平台原生视觉小说运行器与游戏库',
-    description:
-      'ShinkiEMU 是免费开源的跨平台视觉小说与 Galgame 原生运行环境，用独立原生引擎核心直跑 KiriKiri、Siglus、Artemis、FVP、Musica、Ren’Py 等经典作品，支持 Windows、macOS、Linux、Android、iOS 与 HarmonyOS，保留原版存档、免转区、无广告。',
+    title: 'ShinkiEMU · 视觉小说与 Galgame 游戏库',
+    description: '为视觉小说与 Galgame 玩家打造的免费开源运行平台。在电脑与手机上管理你的收藏，用画面超分重温经典，借助 AI 实时翻译邂逅新作。',
     eyebrow: '免费开源 · 跨平台原生核心',
-    tagline: '装一个 ShinkiEMU，在手机、Mac、Linux 和 Windows 上原生直跑你的视觉小说。',
-    intro:
-      '不用在手机里装五六个广告播放器，也不用折腾转区或高耗电的 Windows 虚拟机。ShinkiEMU 自动识别本地作品并按需安装原生引擎核心，原版资源直接运行，存档照旧留在熟悉的位置。',
+    tagline: '让喜欢的故事，在更多地方继续。',
+    intro: '为视觉小说与 Galgame 玩家打造的免费开源运行平台。在电脑与手机上管理你的收藏，用画面超分重温经典，借助 AI 实时翻译邂逅新作。',
     downloadTitle: '下载 ShinkiEMU',
     downloadLead: '已自动识别你当前的设备，直接下载对应平台的最新版 Manager；完整校验值与构建状态见 ShinkiEMU 详情页。',
     quickStart: '三步上手',
     compareJump: '与传统方案对比',
     checkEngineJump: '查引擎与作品',
     ecosystemTitle: '同系列开源引擎',
-    highlightsTitle: '为什么越来越多玩家换到 ShinkiEMU',
-    highlights: [
-      {
-        title: '原生核心直跑，告别高发热',
-        body: '每个引擎由独立原生核心直接执行，不靠 x86 翻译层硬扛。手机与轻薄本发热更低、续航更稳，也不用折腾转区工具。',
-        to: 'shinkiemu/cores/',
-        link: '查看全部核心',
-      },
-      {
-        title: '一个库管全引擎，原版存档互通',
-        body: 'KiriKiri、Siglus、Artemis、FVP、Musica、Ren’Py 等多引擎作品统一入库匹配封面，外部核心直接沿用原版存档目录与格式。',
-        to: 'shinkiemu/docs/user-guide/',
-        link: '存档与设置指南',
-      },
-      {
-        title: '指纹校验安全补丁与 AI 翻译',
-        body: '沙箱化 Luau 补丁默认输出到独立目录，原游戏文件毫发无损，原位模式也自动备份可还原；游玩生肉还可直连大模型实时翻译。',
-        to: 'shinkiemu/patches/',
-        link: '浏览补丁目录',
-      },
-      {
-        title: '正版商店直连，开源零广告',
-        body: '直接在 Manager 内登录 Steam 或 DLsite 拉取已购 PC 作品并自动识别入库。全套代码开源免费，无广告、无内购、无倒卖套壳。',
-        to: 'shinkiemu/#download',
-        link: '查看详细下载与平台',
-      },
-    ],
     stats: {
       engines: (n: number) => `${n} 个引擎家族`,
       platforms: (n: number) => `${n} 大平台`,
@@ -126,17 +97,16 @@ const zh = {
   },
   shinkiemu: {
     title: 'ShinkiEMU',
-    description:
-      'ShinkiEMU：免费开源的跨平台视觉小说与 Galgame 原生运行器。支持 Windows、macOS、Linux、Android、iOS，原生核心替代传统多款单引擎播放器与高耗电虚拟机，完整保留原版存档。',
+    description: '独立的原生核心读取游戏资源。选择适合屏幕的滤镜，调整台词译法，再查阅其他玩家的版本实测。',
     eyebrow: 'Project-Shinkirou · 跨平台原生运行环境',
-    pitch: '一个开源应用，把你的视觉小说库带到手机与每一台电脑。',
-    lead: '自动识别本地作品、匹配封面与元数据，并按需安装对应的原生引擎核心。不靠虚拟机转译，不碰原始游戏文件，存档留在原引擎熟悉的位置。',
+    pitch: '从画面到对白，按你的习惯阅读。',
+    lead: '独立的原生核心读取游戏资源。选择适合屏幕的滤镜，调整台词译法，再查阅其他玩家的版本实测。',
     compatibility: '兼容性报告',
     guide: '用户指南',
     stepsTitle: '三步上手',
     steps: [
       { title: '添加游戏目录', body: '在设置中选择存放游戏的文件夹，扫描后自动识别引擎并匹配作品资料。' },
-      { title: '安装引擎核心', body: '打开「核心」页，按需一键下载并安装作品对应的原生核心。' },
+      { title: '安装引擎核心', body: '在「核心」页确认所需核心。桌面和 Android 可按需安装，iOS 与 OpenHarmony 请选用包含对应核心的安装包。' },
       { title: '开始游玩', body: '回到游戏库，点击封面即可直接启动游戏。' },
     ],
     downloadTitle: '下载',
@@ -633,7 +603,7 @@ const zh = {
       },
       {
         q: 'ShinkiEMU 和 Kirikiroid2、Tyranor、JoiPlay、Winlator 这些方案有什么区别？',
-        a: '区别在底层架构与长期维护。Winlator / ExaGear 通过 x86 容器模拟整套 Windows，耗电发热高、配置门槛也高；Kirikiroid2、Tyranor 等多为单引擎或闭源/停更播放器，经常要在手机上装好几个 App。ShinkiEMU 把多款开源原生引擎核心收进一个统一游戏库，覆盖桌面与移动六大平台，开源免费零广告，且自带字体、补丁校验与商店下载。',
+        a: 'ShinkiEMU 用独立原生核心运行支持的作品，在统一游戏库中提供画面滤镜、实时翻译和社区补丁。选择前请核对具体发行版和平台的实测记录。',
         link: { to: '#compare', label: '查看详细方案对比' },
       },
       {
@@ -671,8 +641,8 @@ const zh = {
     recognizedNote: '以下引擎已接入 Manager 本地目录扫描与资料入库识别；如需推进对应原生运行核心，欢迎在 GitHub 反馈。',
   },
   compare: {
-    title: '和传统方案正面对比',
-    lead: '如果你受够了在手机里装五六个播放器、给虚拟机调参忍受发烫，或者每次换电脑都要重配转区与汉化补丁，看看原生多引擎方案带来的变化。',
+    title: '选择适合你的运行方式',
+    lead: '根据作品、设备和补丁需求比较不同方案。',
     caption: 'ShinkiEMU 与传统单引擎播放器、Windows 容器模拟器及桌面转区工具的对比',
     recommended: '推荐',
     columns: {
@@ -684,11 +654,11 @@ const zh = {
     },
     rows: [
       {
-        dimension: '运行方式与功耗',
-        shinkiemu: '原生引擎核心直跑，无 x86 指令翻译开销，手机与轻薄本更省电、少发热',
-        mobileRunners: '各引擎实现参差不齐，部分依赖脚本封装或老旧移植，新机型易闪退',
-        windowsVm: '完整模拟 x86 + Windows 环境，CPU 与内存开销大，续航掉电快',
-        localeTools: '原版直跑，但锁死在 Windows x86 桌面端，换设备无法带走',
+        dimension: '运行方式',
+        shinkiemu: '各引擎使用独立的原生核心',
+        mobileRunners: '按游戏引擎选择对应的播放器',
+        windowsVm: '通过兼容层或模拟环境运行 Windows 版本',
+        localeTools: '在 Windows 下启动原版程序',
       },
       {
         dimension: '多引擎与游戏库',
@@ -737,8 +707,8 @@ const zh = {
     ctaAction: '直接换到 ShinkiEMU',
   },
   migrate: {
-    title: '从你现在的方案，3 分钟无痛迁入',
-    lead: '不用重下游戏，也不用放弃推到一半的进度。选一下你之前用的方式，直接看迁移步骤。',
+    title: '从现有环境迁移',
+    lead: '先备份存档，再核对该作品和核心的存档兼容性。选择你当前使用的环境查看步骤。',
     tablistLabel: '选择你之前使用的模拟器或运行方式',
     tabs: [
       {
@@ -758,14 +728,14 @@ const zh = {
         id: 'vm',
         label: '从 Winlator / ExaGear / Wine 迁移',
         shortLabel: 'Winlator / ExaGear / Wine',
-        headline: '卸掉笨重的 Windows 容器，把电量还给剧情本身',
+        headline: '从 Windows 容器导入作品',
         summary: '不再需要给每部作品调 Wine 版本、DXVK 驱动和日文区域。把游戏本体从虚拟盘拷出来，让原生核心直接接管。',
         steps: [
           '把游戏文件夹和原有存档（如 savedata / userdata）从虚拟容器目录复制到普通本地文件夹。',
           '在 ShinkiEMU 中添加该目录，自动识别引擎并安装对应原生核心，开箱自带中日文字体，不用配任何区域设置。',
           '如需打汉化补丁，在「补丁」页一键应用经过指纹校验的 Luau 配方；玩生肉可在设置里开启 AI 实时翻译。',
         ],
-        benefit: '原生执行低发热 · 免容器调参 · 内置字体与 AI 翻译',
+        benefit: '原生核心 · 内置字体 · AI 翻译',
       },
       {
         id: 'desktop',
@@ -786,14 +756,14 @@ const zh = {
   },
   share: {
     kicker: '开源由玩家共建',
-    title: '觉得好用？把 ShinkiEMU 分享给还在折腾模拟器的同好',
-    body: 'ShinkiEMU 永久免费开源。复制下方推荐语发给群友，或在 GitHub 点个 Star、提交你的实测兼容性报告，就能帮更多人摆脱闭源收费包与乱码困扰。',
+    title: '把你喜欢的作品和游玩经验分享给同好',
+    body: '分享门户链接，或提交一份实测报告，写下你使用的版本与设备。',
     copyButton: '复制推荐链接',
     copyAria: '复制 ShinkiEMU 推荐语与官网链接',
     copied: '已复制',
     copyFailed: '复制失败',
     shareText: (url: string) =>
-      `推荐一个免费开源的全平台视觉小说原生运行器 ShinkiEMU：一个库原生直跑 KiriKiri / Siglus / Artemis / FVP / Musica / Ren’Py 等多引擎，支持 Windows/macOS/Linux/Android/iOS，原版存档互通、自带中日字体、安全补丁不损原文件、零广告：${url}`,
+      `我在用 ShinkiEMU 管理视觉小说。可以试试画面超分和 AI 翻译，也能查到其他玩家的实测。 ${url}`,
     starCta: '去 GitHub 点 Star',
     compatCta: '提交兼容性报告',
   },
@@ -868,46 +838,17 @@ const en: Strings = {
     synthetic: 'synthetic test data',
   },
   home: {
-    title: 'Native Cross-Platform Visual Novel Runner & Library',
-    description:
-      'ShinkiEMU is a free, open-source cross-platform visual novel runner with native engine cores for KiriKiri, Siglus, Artemis, FVP, Musica, Ren’Py, and more across Windows, macOS, Linux, Android, iOS, and HarmonyOS—no VMs, no locale emulators, no ads.',
+    title: 'ShinkiEMU · Visual novel library',
+    description: 'An open-source home for visual novels on desktop and mobile. Rediscover old favorites with GPU upscaling and explore new stories with live AI translation.',
     eyebrow: 'Free & open source · Native multi-engine cores',
-    tagline: 'One open-source app to play classic visual novels natively on desktop and mobile.',
-    intro:
-      'Skip juggling half a dozen closed-source players, fighting locale tools, or draining battery on Windows x86 containers. ShinkiEMU detects your games automatically, installs native engine cores on demand, and keeps your original saves intact.',
+    tagline: 'Take your favorite stories with you.',
+    intro: 'An open-source home for visual novels on desktop and mobile. Rediscover old favorites with GPU upscaling and explore new stories with live AI translation.',
     downloadTitle: 'Download ShinkiEMU',
     downloadLead: 'Your current platform is highlighted first. Full SHA-256 checksums and build targets live on the ShinkiEMU page.',
     quickStart: 'Quick start',
     compareJump: 'Compare alternatives',
     checkEngineJump: 'Check engines & games',
     ecosystemTitle: 'Authoring engine in the same ecosystem',
-    highlightsTitle: 'Why players switch to ShinkiEMU',
-    highlights: [
-      {
-        title: 'Native cores, cooler & longer sessions',
-        body: 'Each engine runs through a dedicated native core instead of a heavy x86 Windows translation layer—no VMs, no locale emulators, lower heat on phones and laptops.',
-        to: 'shinkiemu/cores/',
-        link: 'Browse all cores',
-      },
-      {
-        title: 'One library, original save compatibility',
-        body: 'Unify KiriKiri, Siglus, Artemis, FVP, Musica, Ren’Py, and more under one cover-art library. External cores keep the original engine’s save folder and format.',
-        to: 'shinkiemu/docs/user-guide/',
-        link: 'Saves & setup guide',
-      },
-      {
-        title: 'Fingerprint-checked patches & AI translation',
-        body: 'Sandboxed Luau patch recipes write to a separate directory by default so originals stay untouched, alongside real-time AI dialogue translation.',
-        to: 'shinkiemu/patches/',
-        link: 'Browse patches',
-      },
-      {
-        title: 'Direct store downloads, zero ads',
-        body: 'Sign in to Steam or DLsite directly inside Manager to fetch owned PC editions into your library. 100% free and open source, with zero ads or paywalls.',
-        to: 'shinkiemu/#download',
-        link: 'Full downloads & platforms',
-      },
-    ],
     stats: {
       engines: (n: number) => `${n} engine ${n === 1 ? 'family' : 'families'}`,
       platforms: (n: number) => `${n} ${n === 1 ? 'platform' : 'platforms'}`,
@@ -928,17 +869,16 @@ const en: Strings = {
   },
   shinkiemu: {
     title: 'ShinkiEMU',
-    description:
-      'ShinkiEMU: free, open-source cross-platform visual novel runner and library with native engine cores for Windows, macOS, Linux, Android, and iOS—preserving original save folders without VMs or ads.',
+    description: 'Native cores read your game files. Compare filters, customize dialogue translation and check player reports for your edition.',
     eyebrow: 'Project-Shinkirou · Native cross-platform runner',
-    pitch: 'One open-source app that brings your entire visual novel library to desktop and mobile.',
-    lead: 'Automatically detects local titles, fetches covers and metadata, and installs native engine cores on demand. Runs original game files directly without VMs while keeping saves where the original engine expects them.',
+    pitch: 'Fine-tune the artwork and dialogue.',
+    lead: 'Native cores read your game files. Compare filters, customize dialogue translation and check player reports for your edition.',
     compatibility: 'Compatibility reports',
     guide: 'User guide',
     stepsTitle: 'Get started in three steps',
     steps: [
       { title: 'Add a game folder', body: 'Pick your games folder in Settings and scan to automatically detect engines and match metadata.' },
-      { title: 'Install a core', body: 'Open the Cores page to download and install the matching native engine core in one click.' },
+      { title: 'Install a core', body: 'Check the Cores page. Install a core on desktop or Android, or choose an iOS or OpenHarmony package that includes it.' },
       { title: 'Start playing', body: 'Return to your library and click any cover to launch.' },
     ],
     downloadTitle: 'Download',
@@ -1441,7 +1381,7 @@ const en: Strings = {
       },
       {
         q: 'How does ShinkiEMU compare to Kirikiroid2, Tyranor, JoiPlay, or Winlator?',
-        a: 'It comes down to native execution and unified maintenance. Winlator and ExaGear emulate a full x86 Windows environment with heavy battery drain and setup friction, while Kirikiroid2, Tyranor, and JoiPlay are fragmented or partly closed-source/unmaintained single-platform runners. ShinkiEMU brings open-source native engine cores into one ad-free library across six desktop and mobile platforms, complete with bundled CJK fonts, verified patches, and direct store downloads.',
+        a: 'ShinkiEMU pairs native cores with a shared library, GPU filters, live translation and community patches. Check reports for your edition and device before choosing a runtime.',
         link: { to: '#compare', label: 'See full comparison' },
       },
       {
@@ -1480,8 +1420,8 @@ const en: Strings = {
       'Manager detects these engines during local library scans for cataloging and metadata lookup. Runnable native cores are tracked on GitHub.',
   },
   compare: {
-    title: 'How ShinkiEMU compares to traditional setups',
-    lead: 'Tired of juggling five separate mobile players, fighting Windows containers that burn through battery, or reconfiguring locale emulators on every machine? Here is the side-by-side difference.',
+    title: 'Choosing a runtime',
+    lead: 'Compare options for your games, devices and patches.',
     caption: 'Comparison of ShinkiEMU against single-engine mobile players, Windows containers, and desktop locale tools',
     recommended: 'Recommended',
     columns: {
@@ -1493,10 +1433,10 @@ const en: Strings = {
     },
     rows: [
       {
-        dimension: 'Execution & battery',
-        shinkiemu: 'Dedicated native engine cores—no x86 translation overhead, cooler devices and longer sessions',
+        dimension: 'Execution',
+        shinkiemu: 'A native core for each supported engine',
         mobileRunners: 'Mixed engine implementations; legacy ports or script wrappers often break on newer OS versions',
-        windowsVm: 'Full x86 + Windows translation layer with high CPU/RAM overhead and rapid battery drain',
+        windowsVm: 'Runs Windows games through a compatibility layer or emulator',
         localeTools: 'Native on Windows x86 only; cannot travel to phones, Macs, or Linux',
       },
       {
@@ -1546,8 +1486,8 @@ const en: Strings = {
     ctaAction: 'Switch to ShinkiEMU',
   },
   migrate: {
-    title: 'Switch in 3 minutes without losing progress',
-    lead: 'Keep your existing game folders and saves. Pick your current setup to see the exact move.',
+    title: 'Moving your collection',
+    lead: 'Back up saves and check compatibility for your title and core before migrating.',
     tablistLabel: 'Choose the emulator or setup you are switching from',
     tabs: [
       {
@@ -1567,14 +1507,14 @@ const en: Strings = {
         id: 'vm',
         label: 'From Winlator / ExaGear / Wine',
         shortLabel: 'Winlator / ExaGear / Wine',
-        headline: 'Drop heavy Windows containers and keep your battery for the story',
+        headline: 'Import games from a Windows container',
         summary: 'No more tweaking Wine versions, DXVK layers, or Japanese locale containers. Move your game folder out and run natively.',
         steps: [
           'Copy your game directory and save folder (such as savedata or userdata) out of the virtual container to regular storage.',
           'Add that folder in ShinkiEMU and install the detected native core—bundled CJK fonts work immediately without locale setup.',
           'Need a fan translation? Apply a fingerprint-verified Luau recipe in Patches, or enable real-time AI translation in Settings.',
         ],
-        benefit: 'Native execution & lower heat · Zero container tuning · Bundled fonts & AI translation',
+        benefit: 'Native cores · Bundled fonts · AI translation',
       },
       {
         id: 'desktop',
@@ -1595,14 +1535,14 @@ const en: Strings = {
   },
   share: {
     kicker: 'Built with the visual novel community',
-    title: 'Know someone still wrestling with legacy players or hot VMs?',
-    body: 'ShinkiEMU is free and open source forever. Share the link with your community, star the repository on GitHub, or send a compatibility report to help more players switch cleanly.',
+    title: 'Share your reading setup',
+    body: 'Send the portal to a friend or write a report with your edition and device.',
     copyButton: 'Copy share message',
     copyAria: 'Copy ShinkiEMU recommendation message and link',
     copied: 'Copied',
     copyFailed: 'Copy failed',
     shareText: (url: string) =>
-      `Check out ShinkiEMU—a free, open-source cross-platform visual novel runner with native cores (KiriKiri, Siglus, Artemis, FVP, Musica, Ren’Py & more) on Windows/macOS/Linux/Android/iOS, original save compatibility, bundled CJK fonts, safe patches, and zero ads: ${url}`,
+      `Explore GPU upscaling, live AI translation and player reports for visual novels with ShinkiEMU. ${url}`,
     starCta: 'Star on GitHub',
     compatCta: 'Submit a compatibility report',
   },
@@ -1679,46 +1619,17 @@ const ja: Strings = {
     synthetic: '合成テストデータ',
   },
   home: {
-    title: 'クロスプラットフォーム対応のネイティブ・ビジュアルノベル実行環境',
-    description:
-      'ShinkiEMU は完全無料・オープンソースのビジュアルノベル実行環境＆ライブラリです。KiriKiri・Siglus・Artemis・FVP・Musica・Ren’Py などの名作を Windows・macOS・Linux・Android・iOS・HarmonyOS でネイティブコア直結実行。仮想環境やロケール切替、広告は一切不要です。',
+    title: 'ShinkiEMU · ノベルゲームライブラリ',
+    description: 'PC でもスマホでも、好きなノベルゲームをひとつの本棚に。超解像で懐かしい作品をもう一度。AI 翻訳で新しい物語との出会いを。',
     eyebrow: '無料・オープンソース · ネイティブ複数エンジンコア',
-    tagline: 'これ 1 つで、スマホでも Mac でも Windows でも名作ビジュアルノベルをネイティブに。',
-    intro:
-      'エンジンごとに別々のアプリを入れたり、発熱しやすい Windows 仮想環境やロケール切替に悩む必要はありません。手元の作品を自動認識してネイティブコアを導入し、元のセーブデータのまま快適に遊べます。',
+    tagline: '好きな物語の続きを、どこでも。',
+    intro: 'PC でもスマホでも、好きなノベルゲームをひとつの本棚に。超解像で懐かしい作品をもう一度。AI 翻訳で新しい物語との出会いを。',
     downloadTitle: 'ShinkiEMU をダウンロード',
     downloadLead: 'お使いのデバイス向けパッケージを先頭に表示しています。チェックサムと詳細は ShinkiEMU ページをご覧ください。',
     quickStart: '3 ステップガイド',
     compareJump: '従来方式と比較',
     checkEngineJump: '対応エンジンを検索',
     ecosystemTitle: '同プロジェクトの制作エンジン',
-    highlightsTitle: 'ShinkiEMU が選ばれる理由',
-    highlights: [
-      {
-        title: 'ネイティブコア直結で低発熱・軽快',
-        body: 'x86 Windows 翻訳層を介さず各エンジンのネイティブコアで直接実行。スマホやノート PC でも発熱と電池消費を抑えて動作します。',
-        to: 'shinkiemu/cores/',
-        link: 'コア一覧を見る',
-      },
-      {
-        title: '1 つのライブラリで一括管理、セーブもそのまま',
-        body: 'KiriKiri・Siglus・Artemis・FVP・Musica・Ren’Py などをまとめて管理。外部コアは元のセーブ保存先と形式をそのまま引き継ぎます。',
-        to: 'shinkiemu/docs/user-guide/',
-        link: 'セーブと設定ガイド',
-      },
-      {
-        title: '安全な Luau パッチ＆AI リアルタイム翻訳',
-        body: '指紋照合付きパッチは既定で別フォルダーへ出力するため元ファイルを壊さず、上書き時も復元可能。プレイ中の AI 翻訳にも対応します。',
-        to: 'shinkiemu/patches/',
-        link: 'パッチカタログを見る',
-      },
-      {
-        title: 'ストア連携・完全無料・広告なし',
-        body: 'Manager 内から Steam や DLsite の購入済み PC 作品を取得してそのまま登録。完全オープンソースで広告や課金は一切ありません。',
-        to: 'shinkiemu/#download',
-        link: '詳細ダウンロード・対応環境',
-      },
-    ],
     stats: {
       engines: (n: number) => `${n} エンジン系統`,
       platforms: (n: number) => `${n} プラットフォーム`,
@@ -1739,17 +1650,16 @@ const ja: Strings = {
   },
   shinkiemu: {
     title: 'ShinkiEMU',
-    description:
-      'ShinkiEMU：Windows・macOS・Linux・Android・iOS 対応の無料オープンソース・ビジュアルノベル実行環境。ネイティブコアで軽快に動作し、元のセーブデータもそのまま引き継ぎます。',
+    description: 'ネイティブコアで手元の作品を起動。フィルターや台詞の翻訳を調整して、同じ版の動作報告も確認できます。',
     eyebrow: 'Project-Shinkirou · ネイティブ実行環境',
-    pitch: '1 つのオープンソースアプリで、あなたの作品ライブラリをあらゆる端末へ。',
-    lead: 'ローカルの作品フォルダーを自動認識してカバーやメタデータを取得し、対応するネイティブコアをオンデマンドで導入。仮想環境なしで元データを直接動かし、セーブも元のエンジンの場所に残します。',
+    pitch: '画面も台詞も、自分好みに。',
+    lead: 'ネイティブコアで手元の作品を起動。フィルターや台詞の翻訳を調整して、同じ版の動作報告も確認できます。',
     compatibility: '互換性レポート',
     guide: 'ユーザーガイド',
     stepsTitle: '3 ステップではじめる',
     steps: [
       { title: 'ゲームフォルダーを追加', body: '設定でゲームの保存先フォルダーを選び、スキャンしてエンジンと作品情報を自動認識します。' },
-      { title: 'エンジンコアを導入', body: '「コア」ページから、作品に対応するネイティブコアをワンクリックで導入します。' },
+      { title: 'エンジンコアを導入', body: '「コア」で確認し、PC と Android では必要なコアを追加します。iOS と OpenHarmony では対応コアを含むパッケージを選びます。' },
       { title: 'すぐにプレイ', body: 'ライブラリに戻り、カバーをクリックするだけでゲームを起動できます。' },
     ],
     downloadTitle: 'ダウンロード',
@@ -2247,7 +2157,7 @@ const ja: Strings = {
       },
       {
         q: 'Kirikiroid2・Tyranor・JoiPlay・Winlator など従来の方法と何が違いますか？',
-        a: '大きな違いは「ネイティブ実行」と「1 つのオープンソース環境への統合」です。Winlator などの Windows コンテナ方式は発熱や電池消費・設定負担が大きく、Kirikiroid2 や Tyranor などは単一エンジン中心や非公開・更新停止のものもあります。ShinkiEMU は複数エンジンのネイティブコアを 1 つの無料・広告なしライブラリに統合し、デスクトップからモバイルまで共通体験で動かせます。',
+        a: 'ShinkiEMU はネイティブコアと共通ライブラリに、画面フィルター、翻訳、コミュニティパッチを組み合わせています。作品の版と端末ごとの動作報告をご確認ください。',
         link: { to: '#compare', label: '従来方式との比較を見る' },
       },
       {
@@ -2286,8 +2196,8 @@ const ja: Strings = {
       'これらのエンジンは Manager のライブラリスキャンとメタデータ整理に対応しています。ネイティブ実行コアの対応状況は GitHub で追跡できます。',
   },
   compare: {
-    title: '従来の実行方式との比較',
-    lead: '複数の単一エンジンアプリを使い分けたり、発熱の大きい Windows コンテナを調整したりする手間から解放されます。方式ごとの違いをまとめました。',
+    title: '実行方式を選ぶ',
+    lead: '作品や端末、パッチに合わせて比較できます。',
     caption: 'ShinkiEMU と従来のモバイルプレイヤー・Windows コンテナ・デスクトップ向けロケールツールの比較',
     recommended: 'おすすめ',
     columns: {
@@ -2299,10 +2209,10 @@ const ja: Strings = {
     },
     rows: [
       {
-        dimension: '実行方式とバッテリー',
-        shinkiemu: '各エンジンのネイティブコアで直接実行。x86 翻訳の負荷がなく発熱・消費電力を抑制',
+        dimension: '実行方式',
+        shinkiemu: '対応エンジンごとにネイティブコアを使用',
         mobileRunners: 'エンジンごとに品質差があり、古い移植版は最新 OS で不安定になりやすい',
-        windowsVm: 'x86 と Windows 環境全体をエミュレートするため負荷が高く、電池消耗が激しい',
+        windowsVm: '互換レイヤーや仮想環境で Windows 版を実行',
         localeTools: 'Windows x86 上で直接動くが、スマホや Mac へ持ち出せない',
       },
       {
@@ -2352,8 +2262,8 @@ const ja: Strings = {
     ctaAction: 'ShinkiEMU に切り替える',
   },
   migrate: {
-    title: '今の環境から 3 分でスムーズ移行',
-    lead: 'ゲーム本体を再ダウンロードする必要はありません。いま使っている方式を選んで移行手順を確認してください。',
+    title: '使い慣れた環境からの移行',
+    lead: 'セーブをバックアップし、作品とコアの互換性を確認してから移行してください。',
     tablistLabel: '移行元のエミュレーターまたは環境を選択',
     tabs: [
       {
@@ -2373,14 +2283,14 @@ const ja: Strings = {
         id: 'vm',
         label: 'Winlator / ExaGear / Wine から移行',
         shortLabel: 'Winlator / ExaGear / Wine',
-        headline: '重い Windows コンテナを手放し、電池と快適さを取り戻す',
+        headline: 'Windows コンテナから取り込む',
         summary: 'Wine や DXVK の設定・日本語ロケール調整はもう不要。仮想ドライブからゲームフォルダーを取り出すだけです。',
         steps: [
           '仮想コンテナ内にあるゲーム本体とセーブフォルダー（savedata / userdata など）を通常のフォルダーへコピーします。',
           'ShinkiEMU でフォルダーを追加して対応ネイティブコアを導入。同梱 CJK フォントですぐきれいに表示されます。',
           '翻訳パッチは「パッチ」画面から指紋検証付き Luau レシピで安全に適用。未翻訳作品には AI リアルタイム翻訳も使えます。',
         ],
-        benefit: 'ネイティブ実行で低発熱 · コンテナ設定不要 · フォント＆AI 翻訳内蔵',
+        benefit: 'ネイティブコア・内蔵フォント・AI 翻訳',
       },
       {
         id: 'desktop',
@@ -2401,14 +2311,14 @@ const ja: Strings = {
   },
   share: {
     kicker: 'コミュニティと育てるオープンソース',
-    title: 'まだ古いプレイヤーや発熱する仮想環境で困っている仲間に教えませんか？',
-    body: 'ShinkiEMU はずっと無料・オープンソースです。リンクを共有したり、GitHub で Star を押したり、動作確認レポートを送るだけで、より多くのプレイヤーが快適に遊べるようになります。',
+    title: 'お気に入りの作品を仲間と楽しもう',
+    body: 'リンクの共有や、お使いの版と端末の動作報告をお待ちしています。',
     copyButton: '紹介リンクをコピー',
     copyAria: 'ShinkiEMU の紹介文とサイト URL をコピー',
     copied: 'コピーしました',
     copyFailed: 'コピーに失敗しました',
     shareText: (url: string) =>
-      `無料・オープンソースのビジュアルノベル実行環境 ShinkiEMU：KiriKiri・Siglus・Artemis・FVP・Musica・Ren’Py などを Windows/macOS/Linux/Android/iOS でネイティブ実行。元セーブ互換・CJK フォント同梱・安全なパッチ・広告なし：${url}`,
+      `ノベルゲームを楽しむための ShinkiEMU。超解像や AI 翻訳を試したり、動作報告を検索したりできます。 ${url}`,
     starCta: 'GitHub で Star する',
     compatCta: '互換性レポートを送る',
   },

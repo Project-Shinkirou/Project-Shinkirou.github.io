@@ -70,18 +70,21 @@ const STATUS_RANK: Record<Status, number> = {
 };
 
 // Deduplicate playtested works to their best status for fast instant matching.
-const workMap = new Map<string, { vnId: string; title: string; alttitle: string | null; status: Status; search: string }>();
+const workMap = new Map<string, { vnId: string; title: string; alttitle: string | null; status: Status; environment: string; search: string }>();
 for (const entry of site.compatibility) {
   const vn = site.titles.vn[entry.vn_id];
   if (!vn) continue;
   const existing = workMap.get(entry.vn_id);
+  const terms = [vn.title, vn.alttitle, entry.vn_id, entry.emulator, entry.release_id].join(' ').toLowerCase();
+  if (existing) existing.search += ' ' + terms;
   if (!existing || STATUS_RANK[entry.status] < STATUS_RANK[existing.status]) {
     workMap.set(entry.vn_id, {
       vnId: entry.vn_id,
       title: vn.title,
       alttitle: vn.alttitle,
       status: entry.status,
-      search: [vn.title, vn.alttitle ?? '', entry.vn_id, entry.emulator].join(' ').toLowerCase(),
+      environment: strings.platform[entry.platform] + " · " + entry.emulator,
+      search: existing?.search ?? terms,
     });
   }
 }
@@ -170,6 +173,8 @@ const extraRecognized = site.recognized_engines
     <ul class="checker-works-list" data-checker-recognized-list></ul>
   </div>
 
+  <details data-engine-grid>
+  <summary>{strings.nav.cores} · {families.length}</summary>
   <ul class="grid grid-3 checker-grid" data-checker-grid>
     {
       families.map((family) => (
@@ -198,6 +203,7 @@ const extraRecognized = site.recognized_engines
     }
   </ul>
 
+  </details>
   <div class="card checker-empty" data-checker-empty hidden>
     <p>{t.noMatch}</p>
     <div class="actions">
@@ -231,6 +237,7 @@ const extraRecognized = site.recognized_engines
     title: string;
     alttitle: string | null;
     status: string;
+    environment: string;
     search: string;
   }
 
@@ -280,6 +287,9 @@ const extraRecognized = site.recognized_engines
           if (match) shown += 1;
         }
 
+        const grid = this.querySelector<HTMLDetailsElement>('[data-engine-grid]')!;
+        grid.hidden = shown === 0;
+        grid.open = Boolean(query && shown);
         let matchedWorks: TestedWork[] = [];
         if (query && worksBox && worksList) {
           matchedWorks = works.filter((w) => w.search.includes(query)).slice(0, 6);
@@ -294,7 +304,9 @@ const extraRecognized = site.recognized_engines
               const badge = document.createElement('span');
               badge.className = `chip chip-status-${w.status}`;
               badge.textContent = statusLabels[w.status] ?? w.status;
-              link.append(name, badge);
+              const environment = document.createElement('small');
+              environment.textContent = w.environment;
+              link.append(name, environment, badge);
               li.append(link);
               return li;
             }),

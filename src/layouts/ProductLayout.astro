@@ -1,4 +1,5 @@
 ---
+import { player } from '../lib/player.ts';
 // Product-page shell: top navigation, language switcher (same path in every
 // locale), theme toggle shared with Starlight, synthetic banner and the
 // source-revision footer. Documentation pages stay on Starlight.
@@ -49,11 +50,13 @@ const pageTitle = current === 'home' ? `Project-Shinkirou · ${title}` : `${titl
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const ogImage = new URL('/og.png', Astro.site).href;
 
-const links: { section: Section; href: string; label: string }[] = [
+const links: { section?: Section; href: string; label: string }[] = [
   { section: 'shinkiemu', href: `${base}/shinkiemu/`, label: t.shinkiemu },
+  { href: base+'/shinkiemu/#enhancements', label: player[locale].features },
   { section: 'compatibility', href: `${base}/shinkiemu/compatibility/`, label: t.compatibility },
   { section: 'cores', href: `${base}/shinkiemu/cores/`, label: t.cores },
   { section: 'patches', href: `${base}/shinkiemu/patches/`, label: t.patches },
+  { href: base+'/#community', label: player[locale].community },
   { section: 'faq', href: `${base}/shinkiemu/faq/`, label: t.faq },
 ];
 const docs: { section?: Section; href: string; label: string }[] = [

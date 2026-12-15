@@ -1,0 +1,52 @@
+---
+import { STRINGS, type Locale } from '../lib/i18n.ts';
+import { player } from '../lib/player.ts';
+
+interface Props {
+  locale: Locale;
+  full?: boolean;
+}
+
+const { locale, full = false } = Astro.props;
+const t = player[locale];
+const base = `/${locale}/shinkiemu/`;
+---
+<section id="enhancements" class="container section" aria-labelledby="enhancements-title">
+  <div class="section-head">
+    <p class="eyebrow">01　/　{t.features}</p>
+    <h2 id="enhancements-title">{t.intro}</h2>
+  </div>
+  <div class="grid grid-3">
+    <article id="upscaling" class="card fact-card">
+      <h3>{t.image}</h3>
+      <p>{t.detail}</p>
+      {full && <p>{t.filters}</p>}
+      <p class="fact-link">
+        <a href={full ? base + 'docs/user-guide/' : base + '#upscaling'}>
+          {full ? STRINGS[locale].shinkiemu.guide : t.setup}
+        </a>
+      </p>
+    </article>
+    <article id="translation" class="card fact-card">
+      <h3>{t.translate}</h3>
+      <p>{t.translationInfo}</p>
+      {full ? (
+        <>
+          <p>{t.guide}</p>
+          <p class="fact-note">{t.note}</p>
+        </>
+      ) : (
+        <p class="fact-link"><a href={base + '#translation'}>{t.setup}</a></p>
+      )}
+    </article>
+    <article class="card fact-card">
+      <h3>{t.patch}</h3>
+      <p>{t.patchBody}</p>
+      <p class="fact-link"><a href={base + 'patches/'}>{STRINGS[locale].nav.patches}</a></p>
+    </article>
+  </div>
+</section>
+
+<style>
+  article { scroll-margin-top: 6rem; }
+</style>

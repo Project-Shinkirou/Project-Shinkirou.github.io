@@ -343,7 +343,7 @@ body.product [tabindex='-1']:focus {
   color: var(--mn-accent);
 }
 
-@media (max-width: 63.99rem) {
+@media (max-width: 76.99rem) {
   .nav-desktop {
     display: none;
   }
@@ -535,6 +535,17 @@ body.product [tabindex='-1']:focus {
 .hero-stats strong {
   color: var(--mn-accent-strong);
   font-weight: 700;
+}
+.hero-showcase.shot-pair {
+  position:relative;
+  display:block;
+  padding:0 9% 5% 0;
+}
+.hero-showcase .shot-phone {
+  position:absolute;
+  width:23%;
+  right:0;
+  bottom:0;
 }
 .hero-showcase {
   width: 100%;
