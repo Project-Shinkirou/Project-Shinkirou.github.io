@@ -23,6 +23,7 @@ with zipfile.ZipFile(archive) as package:
 for name in (
     "index.html",
     "startup.js",
+    "directory.js",
     "shinkiemu-icon.svg",
     "shinkiemu-mark.svg",
     "shinkirou-mark.svg",
