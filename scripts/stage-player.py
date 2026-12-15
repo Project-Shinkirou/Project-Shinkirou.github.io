@@ -22,9 +22,17 @@ with zipfile.ZipFile(archive) as package:
     assert package.testzip() is None
 for name in (
     "index.html",
+    "startup.js",
+    "shinkiemu-icon.svg",
+    "shinkiemu-mark.svg",
+    "shinkirou-mark.svg",
     "pkg/shinki_emu_manager_web_bg.wasm",
     "NotoSansJP-Variable.ttf",
     "NotoSansSC-Variable.ttf",
 ):
     assert (root / name).stat().st_size > 1024
+html = (root / "index.html").read_text("utf8")
+wasm = root / "pkg/shinki_emu_manager_web_bg.wasm"
+assert f'data-bytes="{wasm.stat().st_size}"' in html
+assert 'id="splash"' in html and 'class="mirage-horizon"' in html
 shutil.copytree(root, "dist/shinkiemu/play", dirs_exist_ok=True)

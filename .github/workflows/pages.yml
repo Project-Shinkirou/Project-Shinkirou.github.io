@@ -134,6 +134,22 @@ jobs:
       - name: Build the pinned experimental player
         if: steps.web-cache.outputs.cache-hit != 'true'
         run: bash scripts/build-player.sh
+      # Shell updates reuse the pinned WASM and feed. Apply after cache restore
+      # so a cache hit cannot leave stale startup assets on the public site.
+      - name: Checkout the browser shell
+        uses: actions/checkout@v4
+        with:
+          repository: Project-Shinkirou/ShinkiEMU
+          ref: 051149e3cc0e6cc769869dd3ad65fa6314443fa2
+          path: .work/player-shell
+          sparse-checkout: |
+            Assets/Branding
+            Platforms/Web
+          persist-credentials: false
+      - name: Stage the branded startup screen
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/.work/player
+        run: python3 .work/player-shell/Platforms/Web/web.py shell
       - name: Verify and stage the experimental player
         run: python3 scripts/stage-player.py
       - uses: actions/upload-pages-artifact@v3
