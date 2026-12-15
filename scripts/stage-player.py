@@ -24,6 +24,9 @@ for name in (
     "index.html",
     "startup.js",
     "directory.js",
+    "platform.js",
+    "gpu.js",
+    "THIRD_PARTY_NOTICES.md",
     "shinkiemu-icon.svg",
     "shinkiemu-mark.svg",
     "shinkirou-mark.svg",
@@ -32,6 +35,8 @@ for name in (
     "NotoSansSC-Variable.ttf",
 ):
     assert (root / name).stat().st_size > 1024
+for shader in ("lanczos3", "deband", "scale2x", "xbrz", "sharp_bilinear", "fsr1_easu", "fsr1_rcas"):
+    assert "@compute" in (root / "effects" / f"{shader}.wgsl").read_text("utf8")
 html = (root / "index.html").read_text("utf8")
 wasm = root / "pkg/shinki_emu_manager_web_bg.wasm"
 assert f'data-bytes="{wasm.stat().st_size}"' in html
