@@ -123,6 +123,19 @@ jobs:
             const fs = require('node:fs');
             const sources = JSON.parse(fs.readFileSync('dist/data/shinkiemu/site-sources.json', 'utf8'));
             core.setOutput('metadata_v2', String(sources.metadata_v2 === true));
+      # Keep production data on the normal release line. Only this subdirectory
+      # consumes the independently pinned experimental Manager and BGI producer.
+      - name: Restore the verified Web player
+        id: web-cache
+        uses: actions/cache@v4
+        with:
+          path: .work/player/web
+          key: shinki-web-v4-${{ hashFiles('build/web-player.json') }}
+      - name: Build the pinned experimental player
+        if: steps.web-cache.outputs.cache-hit != 'true'
+        run: bash scripts/build-player.sh
+      - name: Verify and stage the experimental player
+        run: python3 scripts/stage-player.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -151,3 +164,6 @@ jobs:
           else
             cargo xtask site verify --base-url https://project-shinkirou.github.io
           fi
+      - name: Check the public player
+        run: |
+          curl --fail --retry 3 --silent --show-error https://project-shinkirou.github.io/shinkiemu/play/v2/cores.json | grep -F 'shinki.emu.native.c.v4'

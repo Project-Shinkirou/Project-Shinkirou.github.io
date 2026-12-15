@@ -1,0 +1,30 @@
+"""Verify the independent player without changing the production v2 catalog."""
+
+import hashlib
+import json
+import shutil
+import zipfile
+from pathlib import Path
+
+root = Path(".work/player/web")
+pins = json.loads(Path("build/web-player.json").read_bytes())
+index = json.loads((root / "v2/index.json").read_bytes())
+assert index["source_commit"] == pins["manager"]
+data = (root / "v2/cores.json").read_bytes()
+assert hashlib.sha256(data).hexdigest() == index["files"][0]["sha256"]
+(entry,) = json.loads(data)["entries"]
+assert entry["abi"] == "shinki.emu.native.c.v4"
+archive = root / "v2/ethornell-rs-web.zip"
+assert entry["url"] == pins["base"] + "v2/" + archive.name
+assert hashlib.sha256(archive.read_bytes()).hexdigest() == entry["sha256"]
+with zipfile.ZipFile(archive) as package:
+    assert package.read("source-commit.txt").decode() == pins["producer"]
+    assert package.testzip() is None
+for name in (
+    "index.html",
+    "pkg/shinki_emu_manager_web_bg.wasm",
+    "NotoSansJP-Variable.ttf",
+    "NotoSansSC-Variable.ttf",
+):
+    assert (root / name).stat().st_size > 1024
+shutil.copytree(root, "dist/shinkiemu/play", dirs_exist_ok=True)
