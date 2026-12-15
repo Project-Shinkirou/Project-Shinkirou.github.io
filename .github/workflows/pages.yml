@@ -140,7 +140,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Project-Shinkirou/ShinkiEMU
-          ref: 051149e3cc0e6cc769869dd3ad65fa6314443fa2
+          ref: 6b92c45b12994aa816b6482867b95ad1cabdf709
           path: .work/player-shell
           sparse-checkout: |
             Assets/Branding

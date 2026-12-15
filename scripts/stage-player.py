@@ -34,5 +34,7 @@ for name in (
 html = (root / "index.html").read_text("utf8")
 wasm = root / "pkg/shinki_emu_manager_web_bg.wasm"
 assert f'data-bytes="{wasm.stat().st_size}"' in html
+assert (root / "viewport.js").is_file()
+assert "../viewport.js" in (root / "pkg/shinki_emu_manager_web.js").read_text("utf8")
 assert 'id="splash"' in html and 'class="mirage-horizon"' in html
 shutil.copytree(root, "dist/shinkiemu/play", dirs_exist_ok=True)
