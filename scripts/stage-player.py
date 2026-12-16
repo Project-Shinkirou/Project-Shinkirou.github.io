@@ -20,11 +20,20 @@ assert hashlib.sha256(archive.read_bytes()).hexdigest() == entry["sha256"]
 with zipfile.ZipFile(archive) as package:
     assert package.read("source-commit.txt").decode() == pins["producer"]
     assert package.testzip() is None
+    assert json.loads(package.read("web.json"))["patchTransform"] == 1
+    assert b"CoreKitPatch" in package.read("bindings.js")
 for name in (
     "index.html",
     "startup.js",
     "directory.js",
     "platform.js",
+    "services.js",
+    "core-loader.js",
+    "patch-io.js",
+    "patch-worker.js",
+    "shinki-patch-worker.js",
+    "shinki_patch_worker.wasm",
+    "LICENSE-repugnant-pickle.txt",
     "gpu.js",
     "THIRD_PARTY_NOTICES.md",
     "shinkiemu-icon.svg",
@@ -34,10 +43,14 @@ for name in (
     "NotoSansJP-Variable.ttf",
     "NotoSansSC-Variable.ttf",
 ):
-    assert (root / name).stat().st_size > 1024
+    assert (root / name).stat().st_size > (300 if name == "core-loader.js" else 1024)
 for shader in ("lanczos3", "deband", "scale2x", "xbrz", "sharp_bilinear", "fsr1_easu", "fsr1_rcas"):
     assert "@compute" in (root / "effects" / f"{shader}.wgsl").read_text("utf8")
 html = (root / "index.html").read_text("utf8")
+assert "__MANAGER_VERSION__" not in html and 'id="locker"' in html
+with (root / "shinki_patch_worker.wasm").open("rb") as worker:
+    assert worker.read(8) == bytes.fromhex("0061736d01000000")
+assert "shinki_patch_worker.wasm" in (root / "shinki-patch-worker.js").read_text("utf8")
 wasm = root / "pkg/shinki_emu_manager_web_bg.wasm"
 assert f'data-bytes="{wasm.stat().st_size}"' in html
 assert (root / "viewport.js").is_file()
