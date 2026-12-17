@@ -54,7 +54,7 @@ const jsonLd = {
   <PageHero eyebrow={t.eyebrow} title="ShinkiEMU" pitch={t.pitch} lead={t.lead}>
     <DownloadButton locale={locale} href="#download" />
     <a class="button button-secondary" href="/shinkiemu/play/">{webLabel}</a>
-    <a class="button button-secondary" href="#enhancements">{ui.features}</a>
+    <a class="button button-ghost" href="#enhancements">{ui.features}</a>
     <a class="button button-ghost" href={`${base}/shinkiemu/compatibility/`}>{t.compatibility}</a>
 
     <ul class="hero-stats" slot="meta">
@@ -159,7 +159,16 @@ const jsonLd = {
     <ResourceLinks locale={locale} product="shinkiemu" />
   </section>
 
-  <p class="container actions"><a id="community" href={base+'/#community'}>{ui.community} →</a><a href={base+'/shinkiemu/faq/'}>{strings.nav.faq} →</a></p>
+  <nav class="container quick-nav-strip" aria-label={ui.community}>
+    <a class="quick-nav-pill" id="community" href={base + '/#community'}>
+      <span>{ui.community}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+    <a class="quick-nav-pill" href={base + '/shinkiemu/faq/'}>
+      <span>{strings.nav.faq}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+  </nav>
 
   <section class="section container section-deferred" aria-labelledby="share-title-shinkiemu">
     <ShareStrip locale={locale} idSuffix="shinkiemu" />

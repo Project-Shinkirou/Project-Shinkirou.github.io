@@ -9,28 +9,70 @@ const urls=[COMPAT_ISSUE_URL,ISSUES_URL+'/new?template=feature_request.yml',ISSU
 const reports=site.compatibility.filter(r=>r.updated_at_unix_ms>0).sort((a,b)=>b.updated_at_unix_ms-a.updated_at_unix_ms).slice(0,6);
 const base='/'+locale+'/shinkiemu/compatibility/';
 ---
-<section id="community" class="section container">
-  <div>
-    <p class="eyebrow">04　/　{t.community}</p>
-    <h2>{t.join}</h2><p>{t.invite}</p>
-    <div class="actions">{urls.map((url,i)=><a class:list={['button',i?'button-secondary':'button-primary']} href={url}>{t.links[i]} ↗</a>)}</div>
+<section id="community" class="section container community-grid" aria-labelledby="community-title">
+  <div class="community-lead">
+    <div class="section-head">
+      <p class="eyebrow">{t.community}</p>
+      <h2 id="community-title">{t.join}</h2>
+      <p>{t.invite}</p>
+    </div>
+    <div class="actions">
+      <a class="button button-primary" href={urls[0]}>
+        <span>{t.links[0]}</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+    <ul class="grouped-list">
+      {
+        urls.slice(1).map((url, idx) => (
+          <li>
+            <a class="grouped-row" href={url}>
+              <span>{t.links[idx + 1]}</span>
+              <span class="grouped-chevron" aria-hidden="true">↗</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
   </div>
-  <div>
-    <h3>{t.recent}</h3>
-    {reports.length===0 && <p>{t.empty}</p>}
-    {reports.map(r=><a class="report" href={r.issue?'https://github.com/Project-Shinkirou/shinki-metadata/issues/'+r.issue:base+'?q='+r.vn_id}>
-      <strong>{site.titles.vn[r.vn_id]?.title??r.vn_id}</strong>
-      <small>{s.platform[r.platform]} · {r.emulator}</small>
-      <span class={'chip chip-status-'+r.status}>{s.status[r.status]}</span>
-      <time>{new Date(r.updated_at_unix_ms).toISOString().slice(0,10)}</time>
-    </a>)}
-    <a href={base}>{t.more} →</a>
+
+  <div class="card community-feed">
+    <div class="community-feed-head">
+      <h3>{t.recent}</h3>
+      <a class="community-more" href={base}>
+        <span>{t.more}</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+    {reports.length === 0 ? (
+      <p class="muted">{t.empty}</p>
+    ) : (
+      <ul class="report-list">
+        {reports.map((r) => {
+          const iso = new Date(r.updated_at_unix_ms).toISOString().slice(0, 10);
+          return (
+            <li>
+              <a
+                class="report-row"
+                href={
+                  r.issue
+                    ? 'https://github.com/Project-Shinkirou/shinki-metadata/issues/' + r.issue
+                    : base + '?q=' + r.vn_id
+                }
+              >
+                <div class="report-main">
+                  <strong class="report-title">{site.titles.vn[r.vn_id]?.title ?? r.vn_id}</strong>
+                  <small class="report-meta">{s.platform[r.platform]} · {r.emulator}</small>
+                </div>
+                <div class="report-side">
+                  <span class={'chip chip-status-' + r.status}>{s.status[r.status]}</span>
+                  <time class="report-date" datetime={iso}>{iso}</time>
+                </div>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    )}
   </div>
 </section>
-<style>
-  section{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:5%}
-  .report{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.35rem;padding:.8rem 0;border-top:1px solid #719cad55;overflow-wrap:anywhere}
-  strong{grid-column:1/-1}time,small{font-size:.82rem}time{grid-area:2/2}.report span{justify-self:start}
-  .actions{margin-top:1rem}
-  @media(max-width:800px){section{grid-template-columns:1fr;gap:2rem}}
-</style>

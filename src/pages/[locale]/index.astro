@@ -81,21 +81,28 @@ const jsonLd = [
 
   <section class="section container section-deferred" id="check-engine" aria-labelledby="checker-title" tabindex="-1">
     <div class="section-head">
-      <p class="eyebrow">02　/　{strings.nav.compatibility}</p>
+      <p class="eyebrow">{strings.nav.compatibility}</p>
       <h2 id="checker-title">{ui.play}</h2>
       <p>{strings.checker.lead}</p>
     </div>
     <EngineChecker locale={locale} />
-    <a href={base+'/shinkiemu/compatibility/'}>{ui.more} →</a>
+    <p class="section-foot">
+      <a class="button button-secondary" href={base + '/shinkiemu/compatibility/'}>{ui.more} →</a>
+    </p>
   </section>
 
-  <section class="section container">
-    <p class="eyebrow">03　/　ShinkiEMU</p>
-    <h2>{ui.library}</h2><p>{ui.collection}</p>
-    <div class="actions">
-      <a class="button button-secondary" href={base+'/shinkiemu/'}>ShinkiEMU →</a>
-      <a class="button button-ghost" href={base+'/shinkiemu/cores/'}>{strings.nav.cores} →</a>
-    </div>
+  <section class="section container" aria-labelledby="home-library-title">
+    <article class="card product-card ecosystem-banner tone-cyan">
+      <div class="ecosystem-copy">
+        <p class="product-kicker">ShinkiEMU</p>
+        <h2 id="home-library-title">{ui.library}</h2>
+        <p class="product-body">{ui.collection}</p>
+      </div>
+      <div class="actions">
+        <a class="button button-primary" href={base + '/shinkiemu/'}>ShinkiEMU →</a>
+        <a class="button button-secondary" href={base + '/shinkiemu/cores/'}>{strings.nav.cores}</a>
+      </div>
+    </article>
   </section>
   <Community {locale} />
 
@@ -110,10 +117,19 @@ const jsonLd = [
     </p>
   </section>
 
-  <nav class="actions container">
-    <a id="quick-start" href={base+'/shinkiemu/#quick-start'}>{t.quickStart}</a>
-    <a id="compare" href={base+'/shinkiemu/#compare'}>{strings.compare.title}</a>
-    <a id="migrate" href={base+'/shinkiemu/#migrate'}>{strings.migrate.title}</a>
+  <nav class="container quick-nav-strip" aria-label="ShinkiEMU">
+    <a class="quick-nav-pill" id="quick-start" href={base + '/shinkiemu/#quick-start'}>
+      <span>{t.quickStart}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+    <a class="quick-nav-pill" id="compare" href={base + '/shinkiemu/#compare'}>
+      <span>{strings.compare.title}</span>
+      <span aria-hidden="true">→</span>
+    </a>
+    <a class="quick-nav-pill" id="migrate" href={base + '/shinkiemu/#migrate'}>
+      <span>{strings.migrate.title}</span>
+      <span aria-hidden="true">→</span>
+    </a>
   </nav>
 
   <section class="section container section-deferred" aria-labelledby="share-title-home">

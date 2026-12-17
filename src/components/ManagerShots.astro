@@ -76,6 +76,45 @@ const t = STRINGS[locale].shinkiemu;
       });
     }
 
+    let supportsDisplayTransition: boolean | undefined;
+    const canTransitionDisplay = () => {
+      if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+      if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) return false;
+      const probe = document.createElement('div');
+      probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+      document.body.appendChild(probe);
+      getComputedStyle(probe).display;
+      probe.style.display = 'none';
+      supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+      probe.remove();
+      return supportsDisplayTransition;
+    };
+    const closeLightbox = async () => {
+      if (!(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay())) {
+        if (dialog.hasAttribute('data-closing')) return;
+        dialog.setAttribute('data-closing', '');
+        const animations = dialog.getAnimations({ subtree: true });
+        if (animations.length > 0) {
+          await Promise.race([
+            Promise.allSettled(animations.map((a) => a.finished)),
+            new Promise((r) => setTimeout(r, 800)),
+          ]);
+        }
+        if (!dialog.hasAttribute('data-closing')) return;
+        dialog.removeAttribute('data-closing');
+      }
+      dialog.close();
+    };
+
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      void closeLightbox();
+    });
+    dialog.querySelector('form')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      void closeLightbox();
+    });
+
     // Fallback for browsers without native <dialog closedby="any"> support (e.g. Safari).
     if (!('closedBy' in HTMLDialogElement.prototype)) {
       dialog.addEventListener('click', (event) => {
@@ -86,7 +125,7 @@ const t = STRINGS[locale].shinkiemu;
           event.clientY <= rect.top + rect.height &&
           rect.left <= event.clientX &&
           event.clientX <= rect.left + rect.width;
-        if (!inside) dialog.close();
+        if (!inside) void closeLightbox();
       });
     }
   }

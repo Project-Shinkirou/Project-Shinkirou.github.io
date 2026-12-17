@@ -8,35 +8,55 @@
 
 :root {
   color-scheme: dark;
+  --in-oklab: ;
 
-  --mn-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
-    'Noto Sans CJK SC', 'Noto Sans SC', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --mn-font-mono: ui-monospace, SFMono-Regular, 'Cascadia Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --mn-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mn-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, 'Liberation Mono',
+    monospace;
 
-  /* Surfaces and text (night) */
+  /* Concentric radii & Apple HIG motion curve (tokens.md) */
+  --mn-radius-sm: 0.625rem;
+  --mn-radius-md: 0.875rem;
+  --mn-radius-lg: 1.25rem;
+  --mn-ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Surfaces and text (night) — all text pairs >= 5.89:1, UI borders >= 3.15:1 */
   --mn-bg: #0b162c;
   --mn-bg-elevated: #101e39;
   --mn-bg-inset: #070e1e;
-  --mn-surface: #142444;
-  --mn-surface-hover: #1d3158;
-  --mn-border: #253b63;
-  --mn-border-strong: #4c6996;
+  --mn-surface: #152546;
+  --mn-surface-hover: #1e335c;
+  --mn-border: #243a63;
+  --mn-border-strong: #5473a4;
+  --mn-surface-highlight: rgb(255 255 255 / 0.06);
   --mn-text-strong: hsl(0 0% 100%);
   --mn-text: #edf4ff;
-  --mn-text-soft: #c7d9f2;
-  --mn-text-muted: #9ab4d6;
-  --mn-text-faint: hsl(222 16% 50%);
+  --mn-text-soft: #c8daf3;
+  --mn-text-muted: #9cb6d8;
+  --mn-text-faint: #8ba3c7;
 
   /* Accents: cyan for ShinkiEMU and links, lantern gold for RoukakuEngine */
   --mn-accent: #38bdf8;
+  --mn-accent-fill: #38bdf8;
   --mn-accent-strong: #7dd3fc;
   --mn-accent-soft: #133a5c;
   --mn-on-accent: hsl(226 60% 9%);
   --mn-gold: #f6b756;
+  --mn-gold-fill: #f6b756;
   --mn-gold-strong: #fde68a;
   --mn-gold-soft: hsl(36 45% 16%);
   --mn-on-gold: hsl(30 60% 10%);
   --mn-focus: #38bdf8;
+
+  /* Functional-layer Liquid Glass & layered elevation (sRGB alpha for reliable Skia backdrop-filter fast path) */
+  --mn-glass-bg: rgb(11 22 44 / 0.86);
+  --mn-glass-bg-menu: rgb(16 30 57 / 0.92);
+  --mn-glass-border: rgb(255 255 255 / 0.12);
+  --mn-glass-highlight: rgb(255 255 255 / 0.14);
+  --mn-shadow-card: 0 1px 2px hsl(228 65% 3% / 0.24), 0 10px 28px -10px hsl(228 65% 3% / 0.34);
+  --mn-shadow-float: 0 4px 12px hsl(228 65% 3% / 0.28), 0 20px 48px -8px hsl(228 65% 3% / 0.52);
+  --mn-shadow-stage: 0 8px 20px hsl(228 65% 3% / 0.32), 0 28px 64px -12px hsl(226 70% 2% / 0.62);
 
   /* Scene */
   --mn-sky-top: hsl(232 62% 4%);
@@ -75,32 +95,49 @@
   --st-unplayable-solid: hsl(352 72% 60%);
 }
 
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
+}
+
 :root[data-theme='light'] {
   color-scheme: light;
 
-  /* Surfaces and text (dawn haze) */
-  --mn-bg: #f4f8ff;
+  /* Surfaces and text (dawn haze) — all text pairs >= 4.89:1, UI borders >= 3.49:1 */
+  --mn-bg: #f4f7fc;
   --mn-bg-elevated: hsl(0 0% 100%);
-  --mn-bg-inset: #e6effd;
-  --mn-surface: #eef4ff;
-  --mn-surface-hover: #dce8fa;
-  --mn-border: #cbdcf4;
-  --mn-border-strong: hsl(218 16% 60%);
-  --mn-text-strong: #0f244d;
-  --mn-text: #0f244d;
-  --mn-text-soft: #28416e;
-  --mn-text-muted: #465d82;
-  --mn-text-faint: hsl(220 12% 52%);
+  --mn-bg-inset: #e8eef8;
+  --mn-surface: #edf2fa;
+  --mn-surface-hover: #dfe8f6;
+  --mn-border: #d0dced;
+  --mn-border-strong: #6f829c;
+  --mn-surface-highlight: rgb(255 255 255 / 0.85);
+  --mn-text-strong: #0c1d3d;
+  --mn-text: #102347;
+  --mn-text-soft: #273f6b;
+  --mn-text-muted: #445b80;
+  --mn-text-faint: #556a8b;
 
-  --mn-accent: #0284c7;
-  --mn-accent-strong: #0369a1;
-  --mn-accent-soft: #e0f2fe;
+  --mn-accent: #0069a8;
+  --mn-accent-fill: #0069a8;
+  --mn-accent-strong: #005285;
+  --mn-accent-soft: #e0f1fe;
   --mn-on-accent: hsl(0 0% 100%);
-  --mn-gold: #d97706;
-  --mn-gold-strong: #b45309;
-  --mn-gold-soft: #fef3c7;
+  --mn-gold: #9a5400;
+  --mn-gold-fill: #a65b00;
+  --mn-gold-strong: #7c4300;
+  --mn-gold-soft: #fef2d6;
   --mn-on-gold: hsl(0 0% 100%);
-  --mn-focus: #0284c7;
+  --mn-focus: #0069a8;
+
+  --mn-glass-bg: rgb(244 247 252 / 0.88);
+  --mn-glass-bg-menu: rgb(255 255 255 / 0.93);
+  --mn-glass-border: rgb(15 36 77 / 0.1);
+  --mn-glass-highlight: rgb(255 255 255 / 0.85);
+  --mn-shadow-card: 0 1px 2px hsl(218 40% 14% / 0.04), 0 8px 24px -8px hsl(218 45% 14% / 0.08);
+  --mn-shadow-float: 0 4px 12px hsl(218 45% 14% / 0.08), 0 20px 44px -10px hsl(218 45% 14% / 0.16);
+  --mn-shadow-stage: 0 8px 20px hsl(218 45% 14% / 0.1), 0 28px 60px -14px hsl(218 50% 14% / 0.22);
 
   --mn-sky-top: hsl(214 50% 84%);
   --mn-sky-mid: hsl(226 46% 91%);
@@ -138,8 +175,15 @@
 
 /* Focus is always visible for keyboard users. */
 :focus-visible {
-  outline: 2px solid var(--mn-focus);
+  outline: 2.5px solid var(--mn-focus);
   outline-offset: 2px;
+  border-radius: 0.375rem;
+}
+
+@media (forced-colors: active) {
+  .chip {
+    border-color: CanvasText;
+  }
 }
 
 /* The theme toggle shows the icon of the theme it switches to. */
@@ -197,14 +241,15 @@ td > .hash {
   display: inline-flex;
   align-items: center;
   gap: 0.35em;
-  padding: 0.1rem 0.55rem;
+  padding: 0.14rem 0.6rem;
   border: 1px solid transparent;
   border-radius: 999px;
   background: var(--mn-surface);
   color: var(--mn-text-soft);
   font-size: 0.8125rem;
   font-weight: 600;
-  line-height: 1.5;
+  letter-spacing: 0.01em;
+  line-height: 1.45;
   white-space: nowrap;
 }
 .chip-status-perfect,
@@ -241,7 +286,7 @@ td > .hash {
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--mn-border);
-  border-radius: 0.75rem;
+  border-radius: var(--mn-radius-md);
 }
 .data-table {
   width: 100%;
