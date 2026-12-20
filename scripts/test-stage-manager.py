@@ -1,0 +1,121 @@
+"""Offline promotion contract tests. No credentials, tags or live releases."""
+import io
+import json
+from pathlib import Path
+import runpy
+import tempfile
+from unittest.mock import patch
+import zipfile
+
+api = runpy.run_path(str(Path(__file__).with_name("stage-manager.py")))
+sha, promote = api["sha"], api["promote"]
+commit = "1" * 40
+revision = "2" * 40
+tag = "web-" + commit
+
+
+def store(files):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+    digest = sha(buf.getvalue())
+    (folder / (digest + ".zip")).write_bytes(buf.getvalue())
+    return digest
+
+
+def checked_pin(layout):
+    spec = dict(plugin_id="fixture", version="1.0.0", license="MIT", abi_layout=layout)
+    files = {"web.json": json.dumps(spec).encode(), "source-commit.txt": revision.encode(),
+             "adapter.js": b"adapter", "bindings.js": b"bindings", "shinki_emu_core.wasm": b"core"}
+    manifest = dict(schema="shinki.emu.core_package.v2", plugin_id="fixture", version="1.0.0",
+                    runtime=dict(target="wasm32-unknown-unknown"), abi=api["ABI"],
+                    library="shinki_emu_core.wasm",
+                    files=[dict(path=k, sha256=sha(v)) for k, v in files.items()])
+    digest = store({**files, "core.json": json.dumps(manifest)})
+    core = dict(commit=revision, repo="fixture", dependencies={"CoreKit": revision},
+                sha256=digest, rebuild_sha256=digest, session="finished")
+    report = dict(manager=manager, cores=[core], rollback="passed", switch="passed",
+                  evidence="Synthetic test only")
+    data = json.dumps(report).encode()
+    (folder / "acceptance.json").write_bytes(data)
+    return dict(manager, cores=[core], acceptance_sha256=sha(data))
+
+
+def github(url, timeout):
+    if "/compare/" in url:
+        rev = url.split("/compare/")[1][:40]
+        data = dict(merge_base_commit=dict(sha=rev))
+    elif url.endswith("/jobs"):
+        data = dict(jobs=[dict(name="Verify Web ZIP " + manager["sha256"], conclusion="success")])
+    else:
+        data = dict(head_sha=commit, head_branch="main", event="workflow_dispatch",
+                    path=".github/workflows/manager-web.yml", conclusion="success")
+    return io.BytesIO(json.dumps(data).encode())
+
+
+def reject(pin):
+    try:
+        promote(pin, folder, root)
+    except ValueError as exc:
+        print("Rejected", exc)
+    else:
+        raise AssertionError("unexpected promotion")
+    assert not (root / "shinkiemu/manager" / commit).exists()
+
+
+with tempfile.TemporaryDirectory() as directory, patch("urllib.request.urlopen", github):
+    folder = Path(directory)
+    root = folder / "dist"
+    legacy = root / "shinkiemu/play/index.html"
+    legacy.parent.mkdir(parents=True)
+    legacy.write_bytes(b"legacy")
+    stable = root / "data/latest.json"
+    stable.parent.mkdir()
+    stable.write_bytes(b"stable")
+    files = {name: b"fixture" for name in ("index.html", "manager.js", "worker.js",
+                                          "pkg/shinki_emu_manager_web_bg.wasm")}
+    manifest = dict(schema="shinki.manager.web.v1", repository="Project-Shinkirou/ShinkiEMU",
+                    commit=commit, tag=tag, abi_layout=api["LAYOUT"],
+                    files={k: sha(v) for k, v in files.items()})
+    manager = dict(commit=commit, tag=tag, run_id=1,
+                   sha256=store({**files, "manager.json": json.dumps(manifest)}))
+    reject(checked_pin("legacy"))
+    pin = checked_pin(api["LAYOUT"])
+    reject(dict(pin, cores=[]))
+    reject(dict(pin, tag="preview-" + commit))
+    reject(dict(pin, sha256="0" * 64))
+    reject(dict(pin, acceptance_sha256="0" * 64))
+    with patch("urllib.request.urlopen", lambda *a, **kw: io.BytesIO(b'{"head_sha":"wrong"}')):
+        reject(pin)
+    core_path = folder / (pin["cores"][0]["sha256"] + ".zip")
+    good = core_path.read_bytes()
+    core_path.write_bytes(b"tamper")
+    reject(pin)
+    core_path.write_bytes(good)
+    target = promote(pin, folder, root)
+    data = (target / "v2/cores.json").read_bytes()
+    assert len(json.loads(data)["entries"]) == 1
+    assert json.loads((target / "v2/index.json").read_bytes())["files"][0]["sha256"] == sha(data)
+    assert legacy.read_bytes() == b"legacy" and stable.read_bytes() == b"stable"
+    original = (target / "manager.json").read_bytes()
+    previous = (manager, pin, (folder / "acceptance.json").read_bytes())
+    for version in ("3" * 40, "1" * 40):
+        commit = version
+        tag = "web-" + commit
+        manifest.update(commit=commit, tag=tag)
+        manager = dict(commit=commit, tag=tag, run_id=1,
+                       sha256=store({**files, "manager.json": json.dumps(manifest)}))
+        # Pages builds into a clean output tree for each reviewed revision.
+        root = folder / ("next" if version.startswith("3") else "rollback")
+        root.mkdir()
+        if version.startswith("3"):
+            next_pin = checked_pin(api["LAYOUT"])
+        else:
+            manager, next_pin, record = previous
+            (folder / "acceptance.json").write_bytes(record)
+        target = promote(next_pin, folder, root)
+        assert target.name == version
+    assert (target / "manager.json").read_bytes() == original
+    assert (target / "v2/cores.json").read_bytes() == data
+    print("Promotion and rollback passed. Legacy and stable files unchanged.")
