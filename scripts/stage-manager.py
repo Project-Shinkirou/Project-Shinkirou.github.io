@@ -75,12 +75,48 @@ def manager_run(pin):
         jobs = json.load(response)["jobs"]
     require(any(j["name"] == "Verify Web ZIP " + pin["sha256"]
                 and j["conclusion"] == "success" for j in jobs), "unverified Web ZIP")
+    return {k: pin[k] for k in ("commit", "tag", "sha256", "run_id")}
 
 
-def artifact(folder, digest):
+def reviewed_cut(pin):
+    # Protected Manager main keeps the small receipt after Actions retention.
+    revision = pin["receipt_commit"]
+    public_main("ShinkiEMU", revision)
+    url = (f"https://raw.githubusercontent.com/{ORG}/ShinkiEMU/{revision}/"
+           f"build/web-receipts/{pin['commit']}.json")
+    with urllib.request.urlopen(url, timeout=30) as response:
+        receipt = json.load(response)
+    require(receipt == {k: pin[k] for k in ("commit", "tag", "sha256", "run_id")},
+            "wrong reviewed Web receipt")
+
+
+def artifact(folder, proof):
+    digest = proof["sha256"]
     require(re.fullmatch("[0-9a-f]{64}", digest), "invalid digest")
+    ref = proof["asset"]
+    repo = ref["repo"]
+    require(re.fullmatch(r"[A-Za-z0-9_.-]+", repo) and repo not in (".", "..")
+            and repo.lower() != "shinkiemu"
+            and all(type(ref[k]) is int and ref[k] > 0 for k in ("release_id", "asset_id")),
+            "expected an independent release asset")
+    url = f"https://api.github.com/repos/{ORG}/{repo}/releases"
+    with urllib.request.urlopen(url + "/" + str(ref["release_id"]), timeout=30) as response:
+        release = json.load(response)
+    require(release["immutable"] is True and not release["draft"]
+            and release["id"] == ref["release_id"], "not a published immutable release")
+    asset = next((a for a in release["assets"] if a["id"] == ref["asset_id"]), None)
+    require(asset and asset["digest"] == "sha256:" + digest and 0 < asset["size"] <= 536870912,
+            "unverified release asset")
+    request = urllib.request.Request(url + "/assets/" + str(asset["id"]),
+                                     headers={"Accept": "application/octet-stream"})
     path = folder / (digest + ".zip")
-    require(not path.is_symlink() and sha(path.read_bytes()) == digest, "archive mismatch")
+    with urllib.request.urlopen(request, timeout=120) as response, path.open("xb") as out:
+        remaining = asset["size"]
+        while block := response.read(1024 * 1024):
+            remaining -= len(block)
+            require(remaining >= 0, "oversized archive")
+            out.write(block)
+    require(remaining == 0 and sha(path.read_bytes()) == digest, "archive mismatch")
     return path
 
 
@@ -117,27 +153,27 @@ def promote(pin, folder, root):
     commit = pin["commit"]
     require(pin["tag"] == "web-" + commit and pin["cores"], "expected Web cut and nonempty feed")
     public_main("ShinkiEMU", commit)
-    manager_run(pin)
+    reviewed_cut(pin)
     # The separately reviewed acceptance record binds the exact pair and test evidence.
     report = (folder / "acceptance.json").read_bytes()
     require(sha(report) == pin["acceptance_sha256"], "wrong review record")
     review = json.loads(report)
-    require(review["manager"] == {k: pin[k] for k in ("commit", "tag", "sha256", "run_id")}
+    require(review["manager"] == {k: pin[k] for k in ("commit", "tag", "sha256", "run_id", "asset", "receipt_commit")}
             and review["cores"] == pin["cores"] and review["rollback"] == "passed"
             and review["switch"] == "passed" and review["evidence"], "unreviewed pair")
-    archive = artifact(folder, pin["sha256"])
-    with zipfile.ZipFile(archive) as z:
-        require(json.loads(z.read("manager.json"))["repository"] == ORG + "/ShinkiEMU"
-                and {"index.html", "manager.js", "worker.js",
-                     "pkg/shinki_emu_manager_web_bg.wasm"} <= set(z.namelist()), "wrong Manager")
     base = f"https://project-shinkirou.github.io/shinkiemu/manager/{commit}/v2/"
     with tempfile.TemporaryDirectory(dir=root) as scratch:
+        archive = artifact(Path(scratch), pin)
+        with zipfile.ZipFile(archive) as z:
+            require(json.loads(z.read("manager.json"))["repository"] == ORG + "/ShinkiEMU"
+                    and {"index.html", "manager.js", "worker.js",
+                         "pkg/shinki_emu_manager_web_bg.wasm"} <= set(z.namelist()), "wrong Manager")
         dest = stage(pin, archive, Path(scratch))
         feed = dest / "v2"
         feed.mkdir()
         entries = {}
         for proof in pin["cores"]:
-            path = artifact(folder, proof["sha256"])
+            path = artifact(Path(scratch), proof)
             row = core_entry(path, proof, base)
             require(row["plugin_id"] not in entries, "duplicate plugin")
             entries[row["plugin_id"]] = row
@@ -159,7 +195,11 @@ def promote(pin, folder, root):
 if __name__ == "__main__":
     source = Path(sys.argv[1])
     pin = json.loads(source.read_bytes())
-    if len(sys.argv) == 3:
+    if sys.argv[2:] == ["--freeze"]:
+        public_main("ShinkiEMU", pin["commit"])
+        require(pin["tag"] == "web-" + pin["commit"], "expected a Web cut")
+        print(json.dumps(manager_run(pin), sort_keys=True))
+    elif len(sys.argv) == 3:
         print(stage(pin, Path(sys.argv[2]), Path("dist")))
     else:
         print(promote(pin, source.parent / "web", Path("dist")))

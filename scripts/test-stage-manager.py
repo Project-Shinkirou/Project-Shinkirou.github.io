@@ -24,7 +24,7 @@ def store(files):
     return digest
 
 
-def checked_pin(layout):
+def checked_pin(layout, session="finished", rebuild=True, repo="fixture"):
     spec = dict(plugin_id="fixture", version="1.0.0", license="MIT", abi_layout=layout)
     files = {"web.json": json.dumps(spec).encode(), "source-commit.txt": revision.encode(),
              "adapter.js": b"adapter", "bindings.js": b"bindings", "shinki_emu_core.wasm": b"core"}
@@ -33,8 +33,9 @@ def checked_pin(layout):
                     library="shinki_emu_core.wasm",
                     files=[dict(path=k, sha256=sha(v)) for k, v in files.items()])
     digest = store({**files, "core.json": json.dumps(manifest)})
-    core = dict(commit=revision, repo="fixture", dependencies={"CoreKit": revision},
-                sha256=digest, rebuild_sha256=digest, session="finished")
+    manager.update(receipt_commit=revision, asset=dict(repo=repo, release_id=1, asset_id=11))
+    core = dict(asset=dict(repo="fixture", release_id=2, asset_id=12), commit=revision, repo="fixture", dependencies={"CoreKit": revision},
+                sha256=digest, rebuild_sha256=digest if rebuild else "0" * 64, session=session)
     report = dict(manager=manager, cores=[core], rollback="passed", switch="passed",
                   evidence="Synthetic test only")
     data = json.dumps(report).encode()
@@ -43,9 +44,21 @@ def checked_pin(layout):
 
 
 def github(url, timeout):
-    if "/compare/" in url:
+    if not isinstance(url, str):
+        assert url.get_header("Accept") == "application/octet-stream"
+        return io.BytesIO(assets[int(url.full_url.split("/")[-1])].read_bytes())
+    if "/releases/" in url:
+        release_id = int(url.split("/")[-1])
+        path = assets[release_id + 10]
+        data = dict(id=release_id, immutable=immutable, draft=False, assets=[
+            dict(id=release_id + 10, digest="sha256:" + path.stem, size=path.stat().st_size)])
+    elif url.startswith("https://raw.githubusercontent.com/"):
+        data = {k: manager[k] for k in ("commit", "tag", "sha256", "run_id")}
+    elif "/compare/" in url:
         rev = url.split("/compare/")[1][:40]
         data = dict(merge_base_commit=dict(sha=rev))
+    elif expired:
+        raise AssertionError("rollback touched Actions")
     elif url.endswith("/jobs"):
         data = dict(jobs=[dict(name="Verify Web ZIP " + manager["sha256"], conclusion="success")])
     else:
@@ -80,8 +93,33 @@ with tempfile.TemporaryDirectory() as directory, patch("urllib.request.urlopen",
                     files={k: sha(v) for k, v in files.items()})
     manager = dict(commit=commit, tag=tag, run_id=1,
                    sha256=store({**files, "manager.json": json.dumps(manifest)}))
-    reject(checked_pin("legacy"))
+    expired = False
+    immutable = True
+    assert api["manager_run"](manager) == manager
+    with patch("urllib.request.urlopen", lambda *a, **kw: io.BytesIO(b'{"head_sha":"wrong"}')):
+        try:
+            api["manager_run"](manager)
+        except ValueError as exc:
+            print("Rejected", exc)
+        else:
+            raise AssertionError("unrelated workflow accepted")
+    expired = True
+    def bind(record):
+        global assets
+        assets = {11: folder / (record["sha256"] + ".zip"),
+                  12: folder / (record["cores"][0]["sha256"] + ".zip")}
+    bad = checked_pin("legacy")
+    bind(bad)
+    reject(bad)
+    for options in (dict(session="crash"), dict(rebuild=False), dict(repo="ShinkiEMU")):
+        bad = checked_pin(api["LAYOUT"], **options)
+        bind(bad)
+        reject(bad)
     pin = checked_pin(api["LAYOUT"])
+    bind(pin)
+    immutable = False
+    reject(pin)
+    immutable = True
     reject(dict(pin, cores=[]))
     reject(dict(pin, tag="preview-" + commit))
     reject(dict(pin, sha256="0" * 64))
@@ -114,8 +152,9 @@ with tempfile.TemporaryDirectory() as directory, patch("urllib.request.urlopen",
         else:
             manager, next_pin, record = previous
             (folder / "acceptance.json").write_bytes(record)
+        bind(next_pin)
         target = promote(next_pin, folder, root)
         assert target.name == version
     assert (target / "manager.json").read_bytes() == original
     assert (target / "v2/cores.json").read_bytes() == data
-    print("Promotion and rollback passed. Legacy and stable files unchanged.")
+    print("Promotion and rollback passed without Actions history. Legacy and stable files unchanged.")
