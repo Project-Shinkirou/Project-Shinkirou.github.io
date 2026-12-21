@@ -338,7 +338,7 @@ const families = [...new Set(cores.map((core) => core.family))];
                                 </span>
                                 {target.status === 'static' && <span class="chip chip-static">{t.staticBadge}</span>}
                               </td>
-                              <td>{target.reason}</td>
+                              <td>{target.status === 'static' ? strings.platforms.staticNote : target.reason}</td>
                             </tr>
                           ))}
                         </tbody>

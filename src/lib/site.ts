@@ -1,5 +1,6 @@
 // The validated snapshot written by `scripts/prebuild.ts`. Pages import this
 // instead of reading input directories, so every page renders the same data.
+import { engineFamilies } from './platforms.ts';
 import generated from '../generated/site-data.json';
 import type { SiteData } from './site-data.ts';
 
@@ -12,6 +13,15 @@ export const coreMatrix = site.matrix.map(core => ({
   ...core,
   targets: [...core.targets, ...webBuilds.filter(build => build.plugin_id === core.plugin_id)
     .map(build => ({ target: build.target, status: 'supported' as const, reason: null }))],
+}));
+
+export const buildFamilies = engineFamilies(site.matrix, site.targets).map(family => ({
+  ...family,
+  states: [...family.states, {
+    platform: 'web' as const,
+    state: family.cores.some(core => webBuilds.some(b => b.plugin_id === core.plugin_id))
+      ? 'supported' as const : 'none' as const,
+  }],
 }));
 
 export const ORG_URL = 'https://github.com/Project-Shinkirou';

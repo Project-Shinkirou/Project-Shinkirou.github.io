@@ -149,8 +149,8 @@ body.product [tabindex='-1']:focus {
 .site-header-inner {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  max-width: 76rem;
+  gap: 0.5rem;
+  max-width: 88rem;
   min-height: 3.75rem;
   margin-inline: auto;
   padding-inline-start: max(clamp(1rem, 4vw, 2rem), env(safe-area-inset-left, 0px));
@@ -181,11 +181,21 @@ body.product [tabindex='-1']:focus {
 }
 .nav-desktop > ul {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
   padding: 0;
   list-style: none;
 }
+.nav-desktop > ul > li > a,
+.nav-desktop > ul > li > details > summary {
+  padding-inline: 0.32rem;
+  font-size: 0.875rem;
+}
+@media (min-width: 77rem) and (max-width: 87rem) {
+  .site-header-inner { padding-inline: 1rem; }
+  .control-lang span { display: none; }
+}
+
 .nav-desktop a,
 .nav-dropdown summary {
   display: inline-flex;

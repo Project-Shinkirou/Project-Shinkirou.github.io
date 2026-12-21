@@ -19,6 +19,20 @@ const base = `/${locale}`;
 const coreName = coreDisplayNames(site.matrix);
 const coreOwners = corePluginOwners(site.matrix);
 
+// Place Web next to the core name so both fit on small screens.
+const columns = ['web', ...REPORT_PLATFORMS.filter(platform => platform !== 'web')] as const;
+const results = site.matrix.map(core => {
+  const reports = site.compatibility.filter(report => coreOwners.get(report.emulator) === core);
+  return {
+    core,
+    cells: columns.map(platform => {
+      const counts = reports.filter(report => report.platform === platform);
+      return STATUSES.map(status => ({ status, count: counts.filter(row => row.status === status).length }))
+        .filter(row => row.count > 0);
+    }),
+  };
+});
+
 const STATUS_RANK: Record<Status, number> = {
   perfect: 0,
   completable: 1,
@@ -126,6 +140,33 @@ const submitUrl = COMPAT_ISSUE_URL;
   </div>
 
   <div class="container">
+    <section id="core-platforms" aria-labelledby="matrix-title">
+      <h2 id="matrix-title">{t.matrixTitle}</h2>
+      <p>{t.matrixHint}</p>
+      <div class="table-scroll report-matrix" tabindex="0" role="region" aria-labelledby="matrix-title">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{t.columns.core}</th>
+              {columns.map(platform => <th scope="col">{strings.platform[platform]}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {results.map(({ core, cells }) => (
+              <tr>
+                <th scope="row">{core.core}</th>
+                {cells.map(cell => (
+                  <td>
+                    {cell.length === 0 ? <span class="muted">{t.unverified}</span> :
+                      cell.map(({ status, count }) => <div>{strings.status[status]} · {count}</div>)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
     <compat-filter
       data-count={t.count}
       data-total={total}
@@ -529,6 +570,16 @@ const submitUrl = COMPAT_ISSUE_URL;
     </compat-filter>
   </div>
 </ProductLayout>
+
+<style>
+  #core-platforms { margin-bottom: 1.5rem; }
+  .report-matrix { max-height: 19rem; }
+  .report-matrix th { position: sticky; background: var(--mn-bg-elevated); }
+  .report-matrix thead th { top: 0; z-index: 2; }
+  .report-matrix tr > th:first-child { left: 0; min-width: 8rem; max-width: 9rem; overflow-wrap: anywhere; }
+  .report-matrix thead th:first-child { z-index: 3; }
+  .report-matrix td { white-space: nowrap; }
+</style>
 
 <script>
   // Client-side filtering & accessible table sorting. Filter and sort state are

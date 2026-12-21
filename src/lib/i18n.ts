@@ -160,7 +160,7 @@ const zh = {
       title: (n: number) => `${n} 大平台覆盖`,
       body: (names: string) => `支持 ${names} 构建目标，兼顾桌面端与移动端体验。`,
       blocked: (names: string) => `${names} 暂未开放。`,
-      embedded: (platform: string, n: number) => `${platform} 版 Manager 内置 ${n} 个核心。`,
+      embedded: (platform: string, n: number) => `${platform} 有 ${n} 个核心定义了静态集成配置。`,
       link: '平台与构建矩阵',
     },
     enhancements: {
@@ -241,8 +241,8 @@ const zh = {
     legend: '图例',
     legendSupported: '至少一个目标可构建',
     legendBlocked: '全部目标阻塞',
-    legendStatic: '随 Manager 安装包内置（图标带圆点）',
-    static: '随 Manager 内置',
+    legendStatic: '静态集成配置（圆点），不代表基础包预装或已有组件发布',
+    static: '静态集成配置',
     label: (platform: string, state: string) => `${platform}：${state}`,
   },
   download: {
@@ -277,9 +277,12 @@ const zh = {
     choose: '选择安装包',
     details: '校验值与构建状态',
     componentNote:
-      '桌面版和 Android 版 Manager 不内置核心，安装后在 Manager 的核心管理页按需安装和更新；iOS 和 HarmonyOS / OpenHarmony 版只使用安装包内置的核心。',
+      '桌面和 Android 可按需安装核心。iOS 与 OpenHarmony 的基础 IPA 和 HAP 不含核心。请先确认有匹配的核心组件，再用 shinki-pack assemble 组装并签名。',
   },
   compatibility: {
+    matrixTitle: '核心与平台兼容性',
+    unverified: '未验证',
+    matrixHint: '按核心汇总全部作品报告，各状态旁为报告数。未验证表示暂无报告。',
     title: '兼容性',
     description: 'ShinkiEMU 按作品、发行版、核心与平台记录的实测兼容性报告',
     lead: '每条记录对应具体的作品发行版、引擎核心与运行平台。未列出的组合欢迎提交你的实测体验，帮助社区一起完善列表。',
@@ -372,7 +375,7 @@ const zh = {
     reason: '原因',
     supported: '可构建',
     blocked: '阻塞',
-    staticBadge: '内置',
+    staticBadge: '静态集成配置',
     supportedNote: '标注「可构建」表示该平台已有构建配置；实际安装包下载与运行情况请参考下方发布列表和兼容性报告。',
     publishBlocked: '暂不发布二进制',
     coreVersion: '核心版本',
@@ -392,7 +395,7 @@ const zh = {
     upstreamRefLabel: (ref: string, sha: string, repo: string) => `${repo} 的 ${ref}（提交 ${sha}）`,
     adapterBranchLabel: (branch: string, repo: string) => `${repo} 的适配分支 ${branch}`,
     latest: '最新',
-    staticInManager: (platforms: string) => `${platforms} 版 Manager 安装包内置此核心，无需单独下载。`,
+    staticInManager: (platforms: string) => `${platforms} 有静态集成配置，基础包不含此核心。`,
     releases: '已发布的安装包',
     noReleases: '尚无发布。',
     version: '版本',
@@ -526,7 +529,7 @@ const zh = {
     appliesTo: '适用目标',
     supported: '可构建',
     blocked: '阻塞',
-    staticNote: '随 Manager 内置',
+    staticNote: '静态集成配置',
     product: '核心发布与兼容性见 ShinkiEMU 产品页面。',
   },
   notFound: {
@@ -584,7 +587,7 @@ const zh = {
       },
       {
         q: '为什么不同平台可用的核心有差异？',
-        a: '桌面端与 Android 版 Manager 支持在线按需下载并更新独立核心包；iOS 与 HarmonyOS / OpenHarmony 受系统签名限制，仅加载随安装包一同签名的内置核心。',
+        a: '桌面和 Android 可按需安装核心。iOS 与 OpenHarmony 的基础 IPA 和 HAP 不含核心。请先确认有匹配的核心组件，再用 shinki-pack assemble 组装并签名。',
         link: { to: 'shinkiemu/docs/platforms/', label: '平台与构建矩阵' },
       },
       {
@@ -794,10 +797,10 @@ const zh = {
     reports: (n: number) =>
       n === 0 ? '兼容性数据库正在收集首批社区实测报告。' : `兼容性数据库已收录 ${n} 条社区实测报告。`,
     mobileTitle: '移动平台进展',
-    mobileEmbedded: (platform: string, names: string) => `${platform} 版 Manager 已内置：${names}。`,
-    mobileBlocked: (platform: string, names: string) => `${platform} 版暂未包含：${names}（构建受阻，正在推进）。`,
+    mobileEmbedded: (platform: string, names: string) => `${platform} 静态集成配置（非预装）：${names}。`,
+    mobileBlocked: (platform: string, names: string) => `${platform} 构建受阻：${names}。`,
     ohosNote: 'HarmonyOS / OpenHarmony 版目前为测试签名实验包，真机与模拟器启动仍在验证中。',
-    mobileSource: (version: string) => `数据来源：Manager ${version} 发布说明与构建矩阵`,
+    mobileSource: (version: string) => `Manager ${version} 发布说明 · 构建配置`,
     roukakuBody:
       'RoukakuEngine 目前暂停功能开发，暂不提供预编译安装包；源码与文档持续公开，可按快速开始指南自行构建体验。',
     roukakuTitle: '暂停开发',
@@ -937,7 +940,7 @@ const en: Strings = {
       title: (n: number) => `${n} ${n === 1 ? 'platform' : 'platforms'}`,
       body: (names: string) => `Build targets span ${names} across desktop and mobile.`,
       blocked: (names: string) => `${names}: coming later.`,
-      embedded: (platform: string, n: number) => `The ${platform} Manager bundles ${n} ${n === 1 ? 'core' : 'cores'} out of the box.`,
+      embedded: (platform: string, n: number) => `${platform} has ${n} static core build configurations.`,
       link: 'Platform and build matrix',
     },
     enhancements: {
@@ -1018,8 +1021,8 @@ const en: Strings = {
     legend: 'Legend',
     legendSupported: 'At least one target buildable',
     legendBlocked: 'All targets blocked',
-    legendStatic: 'Bundled in the Manager package (icon with a dot)',
-    static: 'Bundled in Manager',
+    legendStatic: 'Static build configuration (dot). No guarantee of a preinstalled core or published component.',
+    static: 'Static build configuration',
     label: (platform: string, state: string) => `${platform}: ${state}`,
   },
   download: {
@@ -1055,9 +1058,12 @@ const en: Strings = {
     choose: 'Choose a package',
     details: 'Checksums and build status',
     componentNote:
-      'Desktop and Android Manager packages do not bundle cores. After installing, add and update cores from the Manager’s core management page. The iOS and HarmonyOS / OpenHarmony Managers use only the cores bundled in their package.',
+      'Install cores on demand on desktop and Android. The base iOS IPA and OpenHarmony HAP contain no cores. Check for matching components before using shinki-pack assemble and signing the result.',
   },
   compatibility: {
+    matrixTitle: 'Core compatibility by platform',
+    unverified: 'Unverified',
+    matrixHint: 'Counts include all game reports by status. Unverified means no reports.',
     title: 'Compatibility',
     description: 'Community-tested ShinkiEMU compatibility reports by work, release, core and platform',
     lead: 'Real-world playtest results indexed by game release, engine core, and platform. Help grow the list by sharing your results for untested titles.',
@@ -1150,7 +1156,7 @@ const en: Strings = {
     reason: 'Reason',
     supported: 'Buildable',
     blocked: 'Blocked',
-    staticBadge: 'Bundled',
+    staticBadge: 'Static build configuration',
     supportedNote:
       '“Buildable” marks targets configured in the build manifest; see published packages below for downloads and compatibility reports for gameplay results.',
     publishBlocked: 'Binaries withheld',
@@ -1171,7 +1177,7 @@ const en: Strings = {
     upstreamRefLabel: (ref: string, sha: string, repo: string) => `${repo} ${ref} at commit ${sha}`,
     adapterBranchLabel: (branch: string, repo: string) => `Adapter branch ${branch} of ${repo}`,
     latest: 'Latest',
-    staticInManager: (platforms: string) => `Bundled directly in the ${platforms} Manager package—no separate download needed.`,
+    staticInManager: (platforms: string) => `${platforms} has a static build configuration. The base package excludes this core.`,
     releases: 'Published packages',
     noReleases: 'No releases yet.',
     version: 'Version',
@@ -1308,7 +1314,7 @@ const en: Strings = {
     appliesTo: 'Targets',
     supported: 'Buildable',
     blocked: 'Blocked',
-    staticNote: 'bundled in Manager',
+    staticNote: 'Static build configuration',
     product: 'Core releases and compatibility are on the ShinkiEMU product pages.',
   },
   notFound: {
@@ -1367,7 +1373,7 @@ const en: Strings = {
       },
       {
         q: 'Why do platforms have different available cores?',
-        a: 'Desktop and Android Managers download and update standalone core packages on demand. Because of OS code-signing rules, iOS and HarmonyOS / OpenHarmony Managers load only the cores signed into the app package.',
+        a: 'Install cores on demand on desktop and Android. The base iOS IPA and OpenHarmony HAP contain no cores. Check for matching components before using shinki-pack assemble and signing the result.',
         link: { to: 'shinkiemu/docs/platforms/', label: 'Platform and build matrix' },
       },
       {
@@ -1581,11 +1587,11 @@ const en: Strings = {
         ? 'The compatibility database is collecting its first community playtest reports.'
         : `The compatibility database has ${n} community ${n === 1 ? 'report' : 'reports'}.`,
     mobileTitle: 'Mobile platforms',
-    mobileEmbedded: (platform: string, names: string) => `Bundled in ${platform} Manager: ${names}.`,
-    mobileBlocked: (platform: string, names: string) => `Not yet on ${platform}: ${names} (build blocked, in progress).`,
+    mobileEmbedded: (platform: string, names: string) => `${platform} static build configurations (not preinstalled): ${names}.`,
+    mobileBlocked: (platform: string, names: string) => `Blocked builds for ${platform}: ${names}.`,
     ohosNote:
       'The HarmonyOS / OpenHarmony Manager is currently an experimental test-signed package; device and emulator launch validation is still underway.',
-    mobileSource: (version: string) => `Source: Manager ${version} release notes and build matrix`,
+    mobileSource: (version: string) => `Manager ${version} release notes · Build configuration`,
     roukakuBody:
       'RoukakuEngine feature development is currently paused with no prebuilt binaries. The source code and documentation remain public and buildable from source.',
     roukakuTitle: 'Development paused',
@@ -1723,7 +1729,7 @@ const ja: Strings = {
       title: (n: number) => `${n} のプラットフォーム`,
       body: (names: string) => `${names} 向けのビルドターゲットを用意し、デスクトップからモバイルまで対応しています。`,
       blocked: (names: string) => `${names} は今後対応予定です。`,
-      embedded: (platform: string, n: number) => `${platform} 版 Manager には ${n} 個のコアを同梱しています。`,
+      embedded: (platform: string, n: number) => `${platform} には ${n} 件の静的組み込み設定があります。`,
       link: 'プラットフォームとビルドマトリクス',
     },
     enhancements: {
@@ -1803,8 +1809,8 @@ const ja: Strings = {
     legend: '凡例',
     legendSupported: '1 つ以上のターゲットでビルド可能',
     legendBlocked: 'すべてのターゲットでビルド不可',
-    legendStatic: 'Manager のパッケージに同梱（アイコンに点付き）',
-    static: 'Manager に同梱',
+    legendStatic: '点付きは静的組み込み設定です。標準パッケージへの同梱や部品の公開を示しません。',
+    static: '静的組み込み設定',
     label: (platform: string, state: string) => `${platform}：${state}`,
   },
   download: {
@@ -1840,9 +1846,12 @@ const ja: Strings = {
     choose: 'パッケージを選ぶ',
     details: 'チェックサムとビルド状況',
     componentNote:
-      'デスクトップ版と Android 版 Manager のパッケージにコアは含まれません。インストール後、Manager のコア管理ページでコアを追加・更新します。iOS 版と HarmonyOS / OpenHarmony 版はパッケージに同梱されたコアだけを使います。',
+      'PC と Android では必要なコアを追加できます。iOS の基本 IPA と OpenHarmony の基本 HAP にコアは含まれません。対応部品を確認し、shinki-pack assemble で組み立ててから署名してください。',
   },
   compatibility: {
+    matrixTitle: 'コアとプラットフォームの互換性',
+    unverified: '未検証',
+    matrixHint: '全作品の報告数を状態別に集計しています。未検証は報告がないことを示します。',
     title: '互換性',
     description: '作品・リリース・コア・プラットフォーム別の ShinkiEMU 実測互換性レポート',
     lead: 'リリース・コア・プラットフォームごとの実機プレイ結果をまとめています。未掲載の作品もぜひ動作確認レポートをお寄せください。',
@@ -1934,7 +1943,7 @@ const ja: Strings = {
     reason: '理由',
     supported: 'ビルド可能',
     blocked: 'ビルド不可',
-    staticBadge: '同梱',
+    staticBadge: '静的組み込み設定',
     supportedNote:
       '「ビルド可能」はビルド設定が用意されていることを示します。配布パッケージの有無や実機での動作は下のリリース一覧と互換性レポートをご確認ください。',
     publishBlocked: 'バイナリ非公開',
@@ -1955,7 +1964,7 @@ const ja: Strings = {
     upstreamRefLabel: (ref: string, sha: string, repo: string) => `${repo} の ${ref}（コミット ${sha}）`,
     adapterBranchLabel: (branch: string, repo: string) => `${repo} のアダプタブランチ ${branch}`,
     latest: '最新',
-    staticInManager: (platforms: string) => `${platforms} 版 Manager に同梱されているため、単体ダウンロードは不要です。`,
+    staticInManager: (platforms: string) => `${platforms} に静的組み込み設定があります。基本パッケージにこのコアは含まれません。`,
     releases: '公開済みパッケージ',
     noReleases: 'リリースはまだありません。',
     version: 'バージョン',
@@ -2089,7 +2098,7 @@ const ja: Strings = {
     appliesTo: '対象',
     supported: 'ビルド可能',
     blocked: 'ビルド不可',
-    staticNote: 'Manager に同梱',
+    staticNote: '静的組み込み設定',
     product: 'コアのリリースと互換性は ShinkiEMU の製品ページにあります。',
   },
   notFound: {
@@ -2148,7 +2157,7 @@ const ja: Strings = {
       },
       {
         q: 'プラットフォームによって使えるコアが異なるのはなぜですか？',
-        a: 'デスクトップ版と Android 版 Manager は単体コアをオンラインで随時導入・更新できます。iOS と HarmonyOS / OpenHarmony は OS の署名要件により、アプリ本体と一緒に署名・同梱されたコアのみを利用します。',
+        a: 'PC と Android では必要なコアを追加できます。iOS の基本 IPA と OpenHarmony の基本 HAP にコアは含まれません。対応部品を確認し、shinki-pack assemble で組み立ててから署名してください。',
         link: { to: 'shinkiemu/docs/platforms/', label: 'プラットフォームとビルドマトリクス' },
       },
       {
@@ -2362,11 +2371,11 @@ const ja: Strings = {
         ? '互換性データベースでは最初のコミュニティ動作確認レポートを募集しています。'
         : `互換性データベースに ${n} 件のコミュニティレポートが登録されています。`,
     mobileTitle: 'モバイルの進捗',
-    mobileEmbedded: (platform: string, names: string) => `${platform} 版 Manager に同梱済み：${names}。`,
-    mobileBlocked: (platform: string, names: string) => `${platform} 版で未収録：${names}（ビルド課題の解消を進行中）。`,
+    mobileEmbedded: (platform: string, names: string) => `${platform} の静的組み込み設定（標準では未収録）：${names}。`,
+    mobileBlocked: (platform: string, names: string) => `${platform} のビルドがブロックされているコア：${names}。`,
     ohosNote:
       'HarmonyOS / OpenHarmony 版 Manager は現在テスト署名の実験パッケージで、実機・エミュレーターでの起動確認を進めています。',
-    mobileSource: (version: string) => `出典：Manager ${version} リリースノートおよびビルドマトリクス`,
+    mobileSource: (version: string) => `Manager ${version} リリースノート · ビルド設定`,
     roukakuBody:
       'RoukakuEngine は現在機能開発を休止しており、ビルド済みバイナリは公開していません。ソースとドキュメントは引き続き公開しており、ソースからビルドできます。',
     roukakuTitle: '開発休止中',
