@@ -1,0 +1,49 @@
+# Reviewed Web Manager promotion
+
+With no pin, Pages keeps the current experimental /shinkiemu/play/ untouched.
+The Web cut has no Git tag and creates no desktop or mobile release.
+
+## Record the build before Actions retention expires
+
+1. Run Web Manager package from reviewed ShinkiEMU main with the exact SHA.
+   Download manager-web. Compare the inner ZIP with manager-web.json and
+   the Verify Web ZIP job digest. Add the numeric run_id to a copy of the
+   receipt. Run python3 scripts/stage-manager.py receipt.json --freeze.
+   This checks public main ancestry, workflow, event, success and ZIP digest.
+2. Review the emitted JSON against the live run and commit it through an
+   approved ShinkiEMU main PR at build/web-receipts/<source-commit>.json.
+   Use the resulting full main commit as receipt_commit. This small reviewed
+   record is the trust anchor for rebuilding the site after run expiration.
+   No automatic trust is given to PR builds.
+
+## Preserve and review the complete pair
+
+Use approved public, immutable GitHub release assets in Project-Shinkirou
+outside the Manager repository. No mirror is selected or created here.
+If no such location has been approved, stop. Preserve each original ZIP.
+A reference named asset has repo (repository name), release_id and asset_id
+(positive integers). Never commit ZIPs to the portal or pin Actions URLs.
+
+Independently rebuild every producer using public main revisions with no
+local overrides. Check ABI query, rendering, normal exit, switching without
+reload and rollback on the exact pair. A timeout or crash recovery fails.
+The reviewers must verify these logs. The staging script checks the records
+and archives, and cannot attest the underlying browser or rebuild evidence.
+
+Submit two small files through a reviewed portal PR.
+
+* build/manager-web.json contains commit, tag (web-<commit>), sha256, run_id,
+  receipt_commit, asset, a nonempty cores array and acceptance_sha256.
+  Each core has repo, commit, asset, dependencies (public repository names
+  mapped to full SHAs), sha256, rebuild_sha256 and session ("finished").
+* build/web/acceptance.json contains manager (the first six fields), identical
+  cores, switch and rollback ("passed") and evidence referencing the reviewed
+  logs. Pin its exact byte digest in acceptance_sha256.
+
+Pages retains its normal main build and deployment approval. The separate
+path /shinkiemu/manager/<commit>/ includes its own v2 feed. Revert the whole
+pin PR to restore the preceding files. Verify prior immutable assets remain
+readable before any change. Missing sources or bytes stop staging. Returning
+profiles retain browser storage, so test saved sources across same-layout cuts.
+
+Run python3 scripts/test-stage-manager.py for synthetic offline contract tests.
