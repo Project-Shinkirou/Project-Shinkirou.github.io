@@ -277,7 +277,7 @@ const zh = {
     choose: '选择安装包',
     details: '校验值与构建状态',
     componentNote:
-      '桌面和 Android 可按需安装核心。iOS 与 OpenHarmony 的基础 IPA 和 HAP 不含核心。请先确认有匹配的核心组件，再用 shinki-pack assemble 组装并签名。',
+      '桌面和 Android 可按需安装核心。iOS 和 OpenHarmony 的官方基础包不含核心。请选择与 Manager 版本和设备架构匹配的核心，用 shinki-pack assemble 自行装配，再签名并安装。',
   },
   compatibility: {
     matrixTitle: '核心与平台兼容性',
@@ -395,7 +395,6 @@ const zh = {
     upstreamRefLabel: (ref: string, sha: string, repo: string) => `${repo} 的 ${ref}（提交 ${sha}）`,
     adapterBranchLabel: (branch: string, repo: string) => `${repo} 的适配分支 ${branch}`,
     latest: '最新',
-    staticInManager: (platforms: string) => `${platforms} 有静态集成配置，基础包不含此核心。`,
     releases: '已发布的安装包',
     noReleases: '尚无发布。',
     version: '版本',
@@ -587,7 +586,7 @@ const zh = {
       },
       {
         q: '为什么不同平台可用的核心有差异？',
-        a: '桌面和 Android 可按需安装核心。iOS 与 OpenHarmony 的基础 IPA 和 HAP 不含核心。请先确认有匹配的核心组件，再用 shinki-pack assemble 组装并签名。',
+        a: '各核心支持的系统和处理器架构不同。请在核心页查看构建目标，并在兼容性页核对作品的实测报告。',
         link: { to: 'shinkiemu/docs/platforms/', label: '平台与构建矩阵' },
       },
       {
@@ -1058,7 +1057,7 @@ const en: Strings = {
     choose: 'Choose a package',
     details: 'Checksums and build status',
     componentNote:
-      'Install cores on demand on desktop and Android. The base iOS IPA and OpenHarmony HAP contain no cores. Check for matching components before using shinki-pack assemble and signing the result.',
+      'Install cores on demand on desktop and Android. The official iOS and OpenHarmony base packages contain no cores. Choose cores matching your Manager version and device architecture, assemble with shinki-pack assemble, then sign and install the package.',
   },
   compatibility: {
     matrixTitle: 'Core compatibility by platform',
@@ -1177,7 +1176,6 @@ const en: Strings = {
     upstreamRefLabel: (ref: string, sha: string, repo: string) => `${repo} ${ref} at commit ${sha}`,
     adapterBranchLabel: (branch: string, repo: string) => `Adapter branch ${branch} of ${repo}`,
     latest: 'Latest',
-    staticInManager: (platforms: string) => `${platforms} has a static build configuration. The base package excludes this core.`,
     releases: 'Published packages',
     noReleases: 'No releases yet.',
     version: 'Version',
@@ -1373,7 +1371,7 @@ const en: Strings = {
       },
       {
         q: 'Why do platforms have different available cores?',
-        a: 'Install cores on demand on desktop and Android. The base iOS IPA and OpenHarmony HAP contain no cores. Check for matching components before using shinki-pack assemble and signing the result.',
+        a: 'Cores support different operating systems and processor architectures. Check the Cores page for build targets and the Compatibility page for game reports.',
         link: { to: 'shinkiemu/docs/platforms/', label: 'Platform and build matrix' },
       },
       {
@@ -1846,7 +1844,7 @@ const ja: Strings = {
     choose: 'パッケージを選ぶ',
     details: 'チェックサムとビルド状況',
     componentNote:
-      'PC と Android では必要なコアを追加できます。iOS の基本 IPA と OpenHarmony の基本 HAP にコアは含まれません。対応部品を確認し、shinki-pack assemble で組み立ててから署名してください。',
+      'PC と Android では必要なコアを追加できます。iOS と OpenHarmony の公式基本パッケージにはコアが含まれません。Manager のバージョンと端末のアーキテクチャに合うコアを選び、shinki-pack assemble で組み立ててから署名し、インストールしてください。',
   },
   compatibility: {
     matrixTitle: 'コアとプラットフォームの互換性',
@@ -1964,7 +1962,6 @@ const ja: Strings = {
     upstreamRefLabel: (ref: string, sha: string, repo: string) => `${repo} の ${ref}（コミット ${sha}）`,
     adapterBranchLabel: (branch: string, repo: string) => `${repo} のアダプタブランチ ${branch}`,
     latest: '最新',
-    staticInManager: (platforms: string) => `${platforms} に静的組み込み設定があります。基本パッケージにこのコアは含まれません。`,
     releases: '公開済みパッケージ',
     noReleases: 'リリースはまだありません。',
     version: 'バージョン',
@@ -2157,7 +2154,7 @@ const ja: Strings = {
       },
       {
         q: 'プラットフォームによって使えるコアが異なるのはなぜですか？',
-        a: 'PC と Android では必要なコアを追加できます。iOS の基本 IPA と OpenHarmony の基本 HAP にコアは含まれません。対応部品を確認し、shinki-pack assemble で組み立ててから署名してください。',
+        a: 'コアごとに対応 OS と CPU アーキテクチャが異なります。ビルド対象はコアのページで、作品の動作報告は互換性のページで確認してください。',
         link: { to: 'shinkiemu/docs/platforms/', label: 'プラットフォームとビルドマトリクス' },
       },
       {
