@@ -117,7 +117,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Project-Shinkirou/ShinkiEMU-CoreKit
-          ref: ca6117985e6e0e673e00e8f2fff3c017cdf68318
+          ref: e1de471b7ae6c54a6c1e7fe1b9f1f27cec92d922
           path: .work/corekit
           persist-credentials: false
       - name: Verify the unified catalog and stage digest-addressed Web downloads

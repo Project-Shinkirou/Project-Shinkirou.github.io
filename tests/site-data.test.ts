@@ -1459,7 +1459,7 @@ test('one v3 version has independent native and browser slots', () => {
   const native = { platform: 'windows', architecture: 'x86_64', target: 'x86_64-pc-windows-msvc',
     variant: 'desktop', abi_layout: null, release: runtimeEntry({ abi }) };
   const web = { platform: 'web', architecture: 'wasm32', target, variant: 'browser',
-    abi_layout: '53484b4900040001', release: runtimeEntry({ abi, platform: 'web-wasm32',
+    abi_layout: '53484b4900040002', release: runtimeEntry({ abi, platform: 'web-wasm32',
       url: ORG + 'demo-fvp/releases/download/1.2.3/web.zip',
       runtime: { ...(native.release.runtime as object), target } }) };
   const parse = (item: unknown) => parseCoreRepositoryV3({schema: 'shinki.emu.core_repository.v3', entries: [native, item]});

@@ -50,8 +50,11 @@ def github(url, timeout):
     if "/releases/" in url:
         release_id = int(url.split("/")[-1])
         path = assets[release_id + 10]
-        data = dict(id=release_id, immutable=immutable, draft=False, assets=[
-            dict(id=release_id + 10, digest="sha256:" + path.stem, size=path.stat().st_size)])
+        data = dict(id=release_id, immutable=immutable, draft=False, published_at="2026", url=url,
+                    tag_name=manager["tag"] if release_id == 1 else "1.0.0", assets=[
+            dict(id=release_id + 10, state="uploaded",
+                 browser_download_url="https://github.com/Project-Shinkirou/fixture/releases/download/1.0.0/core.zip",
+                 digest="sha256:" + path.stem, size=path.stat().st_size)])
     elif url.startswith("https://raw.githubusercontent.com/"):
         data = {k: manager[k] for k in ("commit", "tag", "sha256", "run_id")}
     elif "/compare/" in url:
@@ -134,8 +137,27 @@ with tempfile.TemporaryDirectory() as directory, patch("urllib.request.urlopen",
     pin = checked_pin(api["LAYOUT"])
     bind(pin)
     immutable = False
-    reject(pin)
-    immutable = True
+    for change in (dict(draft=True), dict(published_at=None), dict(id=999),
+                   dict(tag_name="wrong"), dict(url="wrong"), dict(assets=[])):
+        def wrong(url, timeout):
+            if isinstance(url, str) and "/releases/" in url:
+                return io.BytesIO(json.dumps(json.load(github(url, timeout)) | change).encode())
+            return github(url, timeout)
+        with patch("urllib.request.urlopen", wrong):
+            reject(pin)
+    reads = []
+    def changed(url, timeout):
+        response = github(url, timeout)
+        if isinstance(url, str) and url.endswith("/releases/2"):
+            reads.append(url)
+            if len(reads) == 2:
+                payload = json.load(response)
+                payload["assets"][0]["digest"] = "sha256:" + "0"*64
+                return io.BytesIO(json.dumps(payload).encode())
+        return response
+    with patch("urllib.request.urlopen", changed):
+        reject(pin)
+    assert len(reads) == 2
     reject(dict(pin, cores=[]))
     reject(dict(pin, tag="preview-" + commit))
     reject(dict(pin, sha256="0" * 64))

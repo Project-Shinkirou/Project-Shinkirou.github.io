@@ -18,11 +18,11 @@ The Web cut has no Git tag and creates no desktop or mobile release.
 
 ## Preserve and review the complete pair
 
-Use approved public, immutable GitHub release assets in Project-Shinkirou
+Use approved published GitHub release assets in Project-Shinkirou
 outside the Manager repository. Use each registered producer's own tagged
 Release for its cores. Pages mirrors the verified ZIP bytes under their digest
 for same-origin browser downloads. The Manager asset host needs separate approval.
-If no such location has been approved, stop. Preserve each original ZIP.
+If no such location has been approved, stop. Preserve each original ZIP. The immutable flag is optional. The reviewed tag, release ID, asset ID, byte count and SHA-256 must match before and after download.
 A reference named asset has repo (repository name), release_id and asset_id
 (positive integers). Never commit ZIPs to the portal or pin Actions URLs.
 
@@ -48,7 +48,7 @@ Pages retains its normal main build and deployment approval. The separate
 path /shinkiemu/manager/<commit>/ reads the same /data/shinkiemu/v3/ index as
 native clients. The historical /shinkiemu/play/v2/ and /data/shinkiemu/v2/
 trees stay separate. Roll back the Manager pin together with the reviewed
-metadata revision and acceptance record. Verify prior immutable assets remain
+metadata revision and acceptance record. Verify prior digest-pinned assets remain
 readable before any change. Missing sources or bytes stop staging. Returning
 profiles retain browser storage, so test saved sources across same-layout cuts.
 

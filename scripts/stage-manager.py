@@ -22,7 +22,7 @@ def stage(pin, archive, root):
     with zipfile.ZipFile(archive) as z:
         manifest = json.loads(z.read("manager.json"))
         if (manifest["schema"], manifest["commit"], manifest["tag"], manifest["abi_layout"]) != (
-            "shinki.manager.web.v1", commit, pin["tag"], "53484b4900040001"
+            "shinki.manager.web.v1", commit, pin["tag"], "53484b4900040002"
         ):
             raise ValueError("wrong Manager identity or ABI")
         files = manifest["files"]
@@ -42,7 +42,7 @@ def stage(pin, archive, root):
 
 ORG = "Project-Shinkirou"
 ABI = "shinki.emu.native.c.v4"
-LAYOUT = "53484b4900040001"
+LAYOUT = "53484b4900040002"
 
 
 def require(ok, message):
@@ -93,7 +93,7 @@ def reviewed_cut(pin):
             "wrong reviewed Web receipt")
 
 
-def artifact(folder, proof):
+def artifact(folder, proof, row=None):
     digest = proof["sha256"]
     require(re.fullmatch("[0-9a-f]{64}", digest), "invalid digest")
     ref = proof["asset"]
@@ -103,11 +103,24 @@ def artifact(folder, proof):
             and all(type(ref[k]) is int and ref[k] > 0 for k in ("release_id", "asset_id")),
             "expected an independent release asset")
     url = f"https://api.github.com/repos/{ORG}/{repo}/releases"
-    with urllib.request.urlopen(url + "/" + str(ref["release_id"]), timeout=30) as response:
-        release = json.load(response)
-    require(release["immutable"] is True and not release["draft"]
-            and release["id"] == ref["release_id"], "not a published immutable release")
-    asset = next((a for a in release["assets"] if a["id"] == ref["asset_id"]), None)
+    tag = proof["tag"] if row is None else row["release_tag"]
+    if row is not None:
+        require(repo == proof["repo"] and row["sha256"] == digest, "wrong producer")
+    def inspect_release():
+        source = url + "/" + str(ref["release_id"])
+        with urllib.request.urlopen(source, timeout=30) as response:
+            release = json.load(response)
+        require(release.get("draft") is False and release.get("published_at")
+                and release.get("url") == source and release.get("tag_name") == tag
+                and release["id"] == ref["release_id"], "wrong release source or publication")
+        matches = [a for a in release["assets"] if a["id"] == ref["asset_id"]]
+        require(len(matches) == 1 and matches[0]["state"] == "uploaded", "wrong asset")
+        a = matches[0]
+        if row is not None:
+            require(a["browser_download_url"] == row["url"] and a["size"] == row["size"],
+                    "asset differs from catalog")
+        return a
+    asset = inspect_release()
     require(asset and asset["digest"] == "sha256:" + digest and 0 < asset["size"] <= 536870912,
             "unverified release asset")
     request = urllib.request.Request(url + "/assets/" + str(asset["id"]),
@@ -120,6 +133,9 @@ def artifact(folder, proof):
             require(remaining >= 0, "oversized archive")
             out.write(block)
     require(remaining == 0 and sha(path.read_bytes()) == digest, "archive mismatch")
+    again = inspect_release()
+    require(all(again[k] == asset[k] for k in ("id", "digest", "size", "browser_download_url")),
+            "asset changed during download")
     return path
 
 
@@ -194,7 +210,7 @@ def promote(pin, folder, root):
         dest = stage(pin, archive, Path(scratch))
         for proof in pin["cores"]:
             digest = proof["sha256"]
-            path = artifact(Path(scratch), proof)
+            path = artifact(Path(scratch), proof, rows[digest])
             mirror = feed / "assets" / (digest + ".zip")
             require(mirror.stat().st_size == rows[digest]["size"] and sha(mirror.read_bytes()) == digest,
                     "staged mirror differs from release")
