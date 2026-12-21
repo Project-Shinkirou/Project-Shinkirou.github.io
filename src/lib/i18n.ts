@@ -79,7 +79,7 @@ const zh = {
     ecosystemTitle: '同系列开源引擎',
     stats: {
       engines: (n: number) => `${n} 个引擎家族`,
-      platforms: (n: number) => `${n} 大平台`,
+      platforms: (n: number) => `${n} 个原生平台 + Web`,
       releases: (total: string) => `覆盖 ${total}+ VNDB 发行版`,
       freeOpen: '永久免费开源 · 零广告',
     },
@@ -246,6 +246,8 @@ const zh = {
     label: (platform: string, state: string) => `${platform}：${state}`,
   },
   download: {
+    playOnline: '在线运行',
+    webHint: '直接在桌面版 Chrome 或 Edge 中运行',
     yourDevice: '当前设备',
     notReleased: '尚未发布',
     notReleasedBody: 'ShinkiEMU Manager 还没有发布版本。可以按文档从源码构建，或关注 GitHub Releases。',
@@ -854,7 +856,7 @@ const en: Strings = {
     ecosystemTitle: 'Authoring engine in the same ecosystem',
     stats: {
       engines: (n: number) => `${n} engine ${n === 1 ? 'family' : 'families'}`,
-      platforms: (n: number) => `${n} ${n === 1 ? 'platform' : 'platforms'}`,
+      platforms: (n: number) => `${n} native ${n === 1 ? 'platform' : 'platforms'} + Web`,
       releases: (total: string) => `${total}+ VNDB releases`,
       freeOpen: 'Free & open source · No ads',
     },
@@ -1021,6 +1023,8 @@ const en: Strings = {
     label: (platform: string, state: string) => `${platform}: ${state}`,
   },
   download: {
+    playOnline: 'Play in browser',
+    webHint: 'Open in desktop Chrome or Edge',
     yourDevice: 'This device',
     notReleased: 'Not released yet',
     notReleasedBody:
@@ -1638,7 +1642,7 @@ const ja: Strings = {
     ecosystemTitle: '同プロジェクトの制作エンジン',
     stats: {
       engines: (n: number) => `${n} エンジン系統`,
-      platforms: (n: number) => `${n} プラットフォーム`,
+      platforms: (n: number) => `ネイティブ ${n} 環境 + Web`,
       releases: (total: string) => `VNDB ${total}+ 作品対応`,
       freeOpen: '無料・オープンソース · 広告なし',
     },
@@ -1804,6 +1808,8 @@ const ja: Strings = {
     label: (platform: string, state: string) => `${platform}：${state}`,
   },
   download: {
+    playOnline: 'ブラウザーで遊ぶ',
+    webHint: 'デスクトップ版 Chrome または Edge で起動',
     yourDevice: 'このデバイス',
     notReleased: '未リリース',
     notReleasedBody:

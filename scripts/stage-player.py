@@ -56,4 +56,18 @@ assert f'data-bytes="{wasm.stat().st_size}"' in html
 assert (root / "viewport.js").is_file()
 assert "../viewport.js" in (root / "pkg/shinki_emu_manager_web.js").read_text("utf8")
 assert 'id="splash"' in html and 'class="mirage-horizon"' in html
-shutil.copytree(root, "dist/shinkiemu/play", dirs_exist_ok=True)
+# Localize the pinned shell's release labels only in the staged copy.
+# Keep all browser requirements, warnings and saved source names intact.
+shell = (root / "manager.js").read_bytes()
+for old, new in (
+    ("name: 'Web • Experimental'", "name: 'Web'"),
+    ("实验版 · 桌面 Chrome", "桌面 Chrome"),
+    ("実験版 · デスクトップ Chrome", "デスクトップ Chrome"),
+    ("Experimental · Desktop Chrome", "Desktop Chrome"),
+):
+    if shell.count(old.encode()) != 1:
+        raise ValueError(f"Review pinned Web player wording: {old}")
+    shell = shell.replace(old.encode(), new.encode())
+destination = Path("dist/shinkiemu/play")
+shutil.copytree(root, destination, dirs_exist_ok=True)
+(destination / "manager.js").write_bytes(shell)

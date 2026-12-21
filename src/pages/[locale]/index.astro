@@ -58,6 +58,7 @@ const jsonLd = [
 <ProductLayout locale={locale} title={t.title} description={t.description} current="home" {jsonLd} hasFloatingBar>
   <PageHero size="home" eyebrow={t.eyebrow} title="ShinkiEMU" pitch={t.tagline} lead={t.intro}>
     <DownloadButton locale={locale} href="#download" />
+    <a class="button button-secondary" href="/shinkiemu/play/">{strings.download.playOnline}</a>
     <PlayerSearch {locale} />
     <ul class="hero-stats" slot="meta">
       {
