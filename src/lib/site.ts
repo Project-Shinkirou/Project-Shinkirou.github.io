@@ -5,6 +5,15 @@ import type { SiteData } from './site-data.ts';
 
 export const site = generated as SiteData;
 
+// Keep producer-only targets out of Manager downloads and v2 runtime metadata.
+export const webBuilds = site.web_builds ?? [];
+export const webTargets = [...new Set(webBuilds.map(build => build.target))];
+export const coreMatrix = site.matrix.map(core => ({
+  ...core,
+  targets: [...core.targets, ...webBuilds.filter(build => build.plugin_id === core.plugin_id)
+    .map(build => ({ target: build.target, status: 'supported' as const, reason: null }))],
+}));
+
 export const ORG_URL = 'https://github.com/Project-Shinkirou';
 export const ISSUES_URL = 'https://github.com/Project-Shinkirou/ShinkiEMU/issues';
 export const DISCUSSIONS_URL = 'https://github.com/Project-Shinkirou/ShinkiEMU/discussions';

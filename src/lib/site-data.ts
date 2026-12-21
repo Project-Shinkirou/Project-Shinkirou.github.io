@@ -83,7 +83,7 @@ export const STATUSES = ['perfect', 'completable', 'flawed', 'boot_only', 'unpla
 /** patches.v1 kinds; v2 lists reviewed recipes only. */
 export const PATCH_KINDS = ['recipe', 'external', 'hosted'] as const;
 
-export type Platform = (typeof PLATFORMS)[number];
+export type Platform = (typeof REPORT_PLATFORMS)[number];
 export type Architecture = (typeof ARCHITECTURES)[number];
 export type Variant = (typeof VARIANTS)[number];
 export type Status = (typeof STATUSES)[number];
@@ -454,6 +454,7 @@ export interface SiteData {
   patches: PatchEntry[];
   targets: BuildTarget[];
   matrix: MatrixCore[];
+  web_builds?: { plugin_id: string; target: string; commit: string }[];
   /** Classic visual novel engine families recognized by Manager's library scanner (`build/engine-families.toml`). */
   recognized_engines: RecognizedEngine[];
 }
