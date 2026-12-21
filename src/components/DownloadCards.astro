@@ -197,6 +197,18 @@ const assetBadge = (asset: ManagerAsset) =>
       </li>
     ))
   }
+  <li class="download-card" data-platform="web">
+    <div class="download-head">
+      <PlatformIcon platform="web" size={28} class="download-icon" />
+      <h3>{strings.platform.web}</h3>
+    </div>
+    <ul class="asset-actions">
+      <li>
+        <a class="button button-primary" href="/shinkiemu/play/">{t.playOnline}</a>
+        <span class="asset-meta">{t.webHint}</span>
+      </li>
+    </ul>
+  </li>
 </ul>
 
 <script>
