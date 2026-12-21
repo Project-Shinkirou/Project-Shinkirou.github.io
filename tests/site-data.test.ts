@@ -1439,3 +1439,25 @@ test('the synthetic v2 snapshot verifies cleanly alongside v1 with an empty runt
   }
   assert.deepEqual(parseCoreRepositoryV2(JSON.parse(readV2('cores.json').toString('utf8'))), []);
 });
+
+test('Web report parser requires browser evidence and a reviewed work type', () => {
+  // Parser-only data. Never included in a site fixture or a published report.
+  const proof = { kind: 'authorized-work', target: 'wasm32-unknown-emscripten', browser: 'Chrome 145',
+    isolation: 'COOP + COEP', evidence: 'internal parser test' };
+  const entry = {
+    vn_id: 'v1', release_id: 'r1', emulator: 'example', emulator_version: '1.0', manager_version: '2',
+    status: 'unplayable', issue: 1, updated_at_unix_ms: 1, platform: 'web', architecture: 'wasm32',
+    variant: 'browser', notes: JSON.stringify(proof),
+  };
+  const parse = (changes = {}) => parseCompatibility({
+    schema: COMPATIBILITY_V5_SCHEMA, entries: [{ ...entry, ...changes }],
+  }, new Set(['example']));
+  assert.equal(parse()[0].notes, 'Chrome 145 / wasm32-unknown-emscripten / COOP + COEP / internal parser test');
+  for (const change of [{ kind: 'synthetic' }, { target: 'wasm64' }, { browser: '' }, { isolation: '' }, { evidence: '' }]) {
+    assert.throws(() => parse({ notes: JSON.stringify({ ...proof, ...change }) }));
+  }
+  for (const change of [{ platform: 'android' }, { architecture: 'aarch64' }, { variant: 'device' },
+    { issue: null }, { updated_at_unix_ms: 0 }, { manager_version: null }, { emulator_version: null }, { notes: 'bad' }]) {
+    assert.throws(() => parse(change));
+  }
+});
