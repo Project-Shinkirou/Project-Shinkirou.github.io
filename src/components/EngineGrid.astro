@@ -4,8 +4,8 @@
 import PlatformStates from './PlatformStates.astro';
 import StateLegend from './StateLegend.astro';
 import { STRINGS, type Locale } from '../lib/i18n.ts';
-import { coreAnchor, engineFamilies } from '../lib/platforms.ts';
-import { site } from '../lib/site.ts';
+import { coreAnchor } from '../lib/platforms.ts';
+import { buildFamilies } from '../lib/site.ts';
 
 interface Props {
   locale: Locale;
@@ -14,7 +14,7 @@ interface Props {
 const { locale } = Astro.props;
 const t = STRINGS[locale].engines;
 const base = `/${locale}`;
-const families = engineFamilies(site.matrix, site.targets);
+const families = buildFamilies;
 ---
 
 <StateLegend locale={locale} />

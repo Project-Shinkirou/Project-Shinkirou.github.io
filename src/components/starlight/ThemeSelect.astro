@@ -1,9 +1,10 @@
 ---
 // Starlight ThemeSelect override: the product header's dark/light switch.
 import ThemeToggle from '../ThemeToggle.astro';
-import { isLocale } from '../../lib/i18n.ts';
+import { isLocale, STRINGS } from '../../lib/i18n.ts';
 
 const { locale } = Astro.locals.starlightRoute;
 ---
 
+<a href="/shinkiemu/play/">{STRINGS[isLocale(locale) ? locale : 'zh-cn'].download.playOnline}</a>
 <ThemeToggle locale={isLocale(locale) ? locale : 'zh-cn'} />

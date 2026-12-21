@@ -38,7 +38,7 @@ const cores = coreMatrix.map((core) => ({
   ...core,
   cells: core.targets.map((target) => ({
     ...target,
-    note: reasonNumber(target.reason, `${core.core} · ${target.target}`),
+    note: target.status === 'static' ? null : reasonNumber(target.reason, `${core.core} · ${target.target}`),
   })),
 }));
 const combos = cores.length * (site.targets.length + webTargets.length);

@@ -5,8 +5,8 @@
 // aliases (e.g. 吉里吉里, Kirikiroid, Key, RenPy) and tested compatibility titles.
 import PlatformStates from './PlatformStates.astro';
 import { LANG, STRINGS, type Locale } from '../lib/i18n.ts';
-import { coreAnchor, engineFamilies } from '../lib/platforms.ts';
-import { ISSUES_URL, site } from '../lib/site.ts';
+import { coreAnchor } from '../lib/platforms.ts';
+import { ISSUES_URL, buildFamilies, site } from '../lib/site.ts';
 import type { Status } from '../lib/site-data.ts';
 
 interface Props {
@@ -39,7 +39,7 @@ const FAMILY_ALIASES: Record<string, string> = {
   crysirror: 'crysirror circus',
 };
 
-const families = engineFamilies(site.matrix, site.targets)
+const families = buildFamilies
   .map((family) => {
     const releases = coverageByFamily.get(family.family) ?? null;
     const key = family.family.toLowerCase();
