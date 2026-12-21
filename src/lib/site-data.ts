@@ -76,11 +76,14 @@ export const MAX_CORE_PACKAGE_BYTES = 512 * 1024 * 1024;
 export const PLATFORMS = ['windows', 'linux', 'macos', 'android', 'ios', 'ohos'] as const;
 export const ARCHITECTURES = ['x86_64', 'aarch64'] as const;
 export const VARIANTS = ['desktop', 'device', 'simulator'] as const;
+export const REPORT_PLATFORMS = [...PLATFORMS, 'web'] as const;
+export const REPORT_ARCHITECTURES = [...ARCHITECTURES, 'wasm32'] as const;
+export const REPORT_VARIANTS = [...VARIANTS, 'browser'] as const;
 export const STATUSES = ['perfect', 'completable', 'flawed', 'boot_only', 'unplayable'] as const;
 /** patches.v1 kinds; v2 lists reviewed recipes only. */
 export const PATCH_KINDS = ['recipe', 'external', 'hosted'] as const;
 
-export type Platform = (typeof PLATFORMS)[number];
+export type Platform = (typeof REPORT_PLATFORMS)[number];
 export type Architecture = (typeof ARCHITECTURES)[number];
 export type Variant = (typeof VARIANTS)[number];
 export type Status = (typeof STATUSES)[number];
@@ -107,9 +110,9 @@ export interface CompatibilityEntry {
   notes: string | null;
   emulator_version: string | null;
   manager_version: string | null;
-  platform: Platform;
-  architecture: Architecture;
-  variant: Variant;
+  platform: (typeof REPORT_PLATFORMS)[number];
+  architecture: (typeof REPORT_ARCHITECTURES)[number];
+  variant: (typeof REPORT_VARIANTS)[number];
   issue: number | null;
   updated_at_unix_ms: number;
 }
@@ -451,6 +454,7 @@ export interface SiteData {
   patches: PatchEntry[];
   targets: BuildTarget[];
   matrix: MatrixCore[];
+  web_builds?: { plugin_id: string; target: string; commit: string }[];
   /** Classic visual novel engine families recognized by Manager's library scanner (`build/engine-families.toml`). */
   recognized_engines: RecognizedEngine[];
 }
@@ -726,8 +730,8 @@ export function parseCompatibility(value: Json, cores: ReadonlySet<string>): Com
       'vn_id', 'release_id', 'emulator', 'status', 'notes', 'emulator_version', 'manager_version',
       'platform', 'architecture', 'variant', 'issue', 'updated_at_unix_ms',
     ]);
-    const platform = oneOf(entry.platform, `${where}.platform`, PLATFORMS);
-    const variant = oneOf(entry.variant, `${where}.variant`, VARIANTS);
+    const platform = oneOf(entry.platform, `${where}.platform`, REPORT_PLATFORMS);
+    const variant = oneOf(entry.variant, `${where}.variant`, REPORT_VARIANTS);
     const desktop = platform === 'windows' || platform === 'linux' || platform === 'macos';
     if (desktop !== (variant === 'desktop')) {
       throw new DataError(`${where}.variant`, `"${variant}" is not valid for platform "${platform}"`);
@@ -743,11 +747,28 @@ export function parseCompatibility(value: Json, cores: ReadonlySet<string>): Com
       emulator_version: optionalText(entry.emulator_version, `${where}.emulator_version`, 1, emulatorVersionMax),
       manager_version: optionalText(entry.manager_version, `${where}.manager_version`, 1, 64),
       platform,
-      architecture: oneOf(entry.architecture, `${where}.architecture`, ARCHITECTURES),
+      architecture: oneOf(entry.architecture, `${where}.architecture`, REPORT_ARCHITECTURES),
       variant,
       issue: entry.issue === undefined || entry.issue === null ? null : integer(entry.issue, `${where}.issue`, 1),
       updated_at_unix_ms: integer(entry.updated_at_unix_ms, `${where}.updated_at_unix_ms`, 0),
     };
+    if ((platform === 'web') !== (parsed.architecture === 'wasm32') ||
+        (platform === 'web') !== (variant === 'browser')) throw new DataError(where, 'invalid Web target');
+    if (platform === 'web') {
+      let evidence: Json;
+      try {
+        evidence = JSON.parse(parsed.notes ?? 'null');
+      } catch {
+        throw new DataError(where, 'invalid Web evidence');
+      }
+      const proof = record(evidence, where);
+      only(proof, where, ['kind', 'browser', 'target', 'isolation', 'evidence']);
+      if (!v5 || !parsed.issue || !parsed.updated_at_unix_ms || !parsed.emulator_version || !parsed.manager_version ||
+          proof.kind !== 'authorized-work') throw new DataError(where, 'verified work evidence required');
+      oneOf(proof.target, where, ['wasm32-unknown-unknown', 'wasm32-unknown-emscripten'] as const);
+      for (const k of ['browser', 'isolation', 'evidence']) text(proof[k], where, 1, 256);
+      parsed.notes = [proof.browser, proof.target, proof.isolation, proof.evidence].join(' / ');
+    }
     const key = [
       parsed.vn_id,
       parsed.release_id,

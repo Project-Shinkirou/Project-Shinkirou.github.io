@@ -491,7 +491,9 @@ function importDocs(docs: DocsSource, contentRoot: string): number {
   return count;
 }
 
-function main(): void {
+import { webBuilds } from './core-web.ts';
+
+async function main(): Promise<void> {
   const dataDir = inputDir('SHINKI_DATA_DIR', 'data');
   let loaded: LoadedSnapshot;
   try {
@@ -542,6 +544,7 @@ function main(): void {
 
   // `synthetic` may have been set by a docs or v2 input after the v1 data was loaded.
   loaded.data.synthetic = synthetic;
+  if (!synthetic) loaded.data.web_builds = await webBuilds(loaded.data.matrix);
   const generated = path.join(root, 'src', 'generated');
   mkdirSync(generated, { recursive: true });
   writeFileSync(path.join(generated, 'site-data.json'), JSON.stringify(loaded.data, null, 2) + '\n');
@@ -557,4 +560,4 @@ function main(): void {
   );
 }
 
-main();
+await main();

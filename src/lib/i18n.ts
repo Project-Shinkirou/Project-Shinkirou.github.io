@@ -1,7 +1,7 @@
 // Portal UI strings. Product documentation is not translated here; it comes
 // from the product repositories' docs/ trees.
 
-import type { Architecture, LocalizedText, Platform, Status, Variant } from './site-data.ts';
+import type { CompatibilityEntry, LocalizedText, Status } from './site-data.ts';
 
 /** One FAQ entry; `link.to` is a path below the locale root or an absolute URL. */
 export interface FaqItem {
@@ -545,17 +545,20 @@ const zh = {
     macos: 'macOS',
     android: 'Android',
     ios: 'iOS',
+    web: 'Web',
     ohos: 'HarmonyOS / OpenHarmony',
-  } satisfies Record<Platform, string>,
+  } satisfies Record<CompatibilityEntry['platform'], string>,
   architecture: {
     x86_64: 'x86_64',
+    wasm32: 'Wasm32',
     aarch64: 'AArch64',
-  } satisfies Record<Architecture, string>,
+  } satisfies Record<CompatibilityEntry['architecture'], string>,
   variant: {
     desktop: '桌面',
     device: '设备',
+    browser: '浏览器',
     simulator: '模拟器',
-  } satisfies Record<Variant, string>,
+  } satisfies Record<CompatibilityEntry['variant'], string>,
   faq: {
     title: '常见问题',
     description: 'ShinkiEMU 常见问题：费用、游戏文件、兼容性、各平台核心、存档位置、补丁安全与社区反馈',
@@ -1322,15 +1325,18 @@ const en: Strings = {
     macos: 'macOS',
     android: 'Android',
     ios: 'iOS',
+    web: 'Web',
     ohos: 'HarmonyOS / OpenHarmony',
   },
   architecture: {
     x86_64: 'x86_64',
+    wasm32: 'Wasm32',
     aarch64: 'AArch64',
   },
   variant: {
     desktop: 'Desktop',
     device: 'Device',
+    browser: 'Browser',
     simulator: 'Simulator',
   },
   faq: {
@@ -2098,15 +2104,18 @@ const ja: Strings = {
     macos: 'macOS',
     android: 'Android',
     ios: 'iOS',
+    web: 'Web',
     ohos: 'HarmonyOS / OpenHarmony',
   },
   architecture: {
     x86_64: 'x86_64',
+    wasm32: 'Wasm32',
     aarch64: 'AArch64',
   },
   variant: {
     desktop: 'デスクトップ',
     device: 'デバイス',
+    browser: 'ブラウザ',
     simulator: 'シミュレーター',
   },
   faq: {

@@ -5,7 +5,7 @@ import ProductLayout from '../../../layouts/ProductLayout.astro';
 import { formatBytes, formatList, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
 import { coreAnchor, corePlatformStates, PLATFORM_ORDER } from '../../../lib/platforms.ts';
 import { coreReleaseLabel, latestCoreRelease, sortCoreReleases } from '../../../lib/site-data.ts';
-import { site } from '../../../lib/site.ts';
+import { site, coreMatrix, webTargets } from '../../../lib/site.ts';
 
 export function getStaticPaths() {
   return LOCALES.map((locale) => ({ params: { locale } }));
@@ -18,13 +18,16 @@ const base = `/${locale}`;
 const repoName = (repo: string) => repo.replace('https://github.com/', '');
 const platformOf = new Map(site.targets.map((target) => [target.triple, target.platform]));
 
-const cores = site.matrix.map((core) => {
+const cores = coreMatrix.map((core) => {
   const releases = sortCoreReleases(site.cores.filter((release) => release.plugin_id === core.plugin_id));
   const pluginIds = new Set([core.plugin_id, ...core.logical_cores.map((logical) => logical.id)]);
   return {
     ...core,
     anchor: coreAnchor(core.plugin_id),
-    states: corePlatformStates(core, site.targets),
+    states: [
+      ...corePlatformStates(core, site.targets),
+      { platform: 'web' as const, state: core.targets.some(t => webTargets.includes(t.target)) ? 'supported' as const : 'none' as const },
+    ],
     supported: core.targets.filter((target) => target.status !== 'blocked').length,
     shortRevision: core.revision?.slice(0, 12) ?? null,
     repoName: repoName(core.repo),
@@ -327,6 +330,7 @@ const families = [...new Set(cores.map((core) => core.family))];
                             <tr>
                               <th scope="row">
                                 <code>{target.target}</code>
+                                {webTargets.includes(target.target) && <small> Web · web-wasm32</small>}
                               </th>
                               <td>
                                 <span class={`chip chip-${target.status === 'blocked' ? 'blocked' : 'supported'}`}>

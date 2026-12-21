@@ -4,7 +4,7 @@
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import PlatformIcon from '../../../../components/PlatformIcon.astro';
 import { LOCALES, STRINGS, type Locale } from '../../../../lib/i18n.ts';
-import { site } from '../../../../lib/site.ts';
+import { site, coreMatrix, webTargets } from '../../../../lib/site.ts';
 import '../../../../styles/docs-matrix.css';
 
 export function getStaticPaths() {
@@ -34,14 +34,14 @@ const manager = site.targets.map((target) => ({
   ...target,
   note: reasonNumber(target.manager.reason, `Manager · ${target.triple}`),
 }));
-const cores = site.matrix.map((core) => ({
+const cores = coreMatrix.map((core) => ({
   ...core,
   cells: core.targets.map((target) => ({
     ...target,
     note: reasonNumber(target.reason, `${core.core} · ${target.target}`),
   })),
 }));
-const combos = cores.reduce((sum, core) => sum + core.cells.length, 0);
+const combos = cores.length * (site.targets.length + webTargets.length);
 // Static targets count: the core is available there inside the Manager.
 const supported = cores.reduce((sum, core) => sum + core.cells.filter((cell) => cell.status !== 'blocked').length, 0);
 ---
@@ -55,7 +55,7 @@ const supported = cores.reduce((sum, core) => sum + core.cells.filter((cell) => 
   ]}
 >
   <p>{t.lead}</p>
-  <p>{t.summary(supported, combos, site.targets.length)}</p>
+  <p>{t.summary(supported, combos, site.targets.length + webTargets.length)}</p>
   <p>
     <a href={`${base}/shinkiemu/`}>{t.product}</a>
   </p>
@@ -115,6 +115,7 @@ const supported = cores.reduce((sum, core) => sum + core.cells.filter((cell) => 
               </th>
             ))
           }
+          {webTargets.map(target => <th scope="col">Web · web-wasm32 <code>{target}</code></th>)}
         </tr>
       </thead>
       <tbody>
@@ -125,7 +126,7 @@ const supported = cores.reduce((sum, core) => sum + core.cells.filter((cell) => 
                 {core.core}
                 <code class="matrix-sub">{core.plugin_id}</code>
               </th>
-              {core.cells.map((cell) => (
+              {core.cells.filter(cell => !webTargets.includes(cell.target)).map((cell) => (
                 <td>
                   <span class={`matrix-state is-${cell.status}`}>{cell.status === 'blocked' ? t.blocked : t.supported}</span>
                   {cell.note !== null && (
@@ -137,6 +138,11 @@ const supported = cores.reduce((sum, core) => sum + core.cells.filter((cell) => 
                   )}
                   {cell.status === 'static' && <span class="matrix-sub">{t.staticNote}</span>}
                 </td>
+              ))}
+              {webTargets.map(target => (
+                <td>{core.cells.some(cell => cell.target === target)
+                  ? <span class="matrix-state is-supported">{t.supported}</span>
+                  : strings.platformState.none}</td>
               ))}
             </tr>
           ))

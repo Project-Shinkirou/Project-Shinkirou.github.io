@@ -3,7 +3,7 @@ import ProductLayout from '../../../layouts/ProductLayout.astro';
 import VndbTitle from '../../../components/VndbTitle.astro';
 import { formatCount, formatCoveragePercent, formatPercent, formatUtc, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
 import { coreDisplayNames, corePluginOwners } from '../../../lib/platforms.ts';
-import { ARCHITECTURES, PLATFORMS, STATUSES, VARIANTS } from '../../../lib/site-data.ts';
+import { REPORT_ARCHITECTURES, REPORT_PLATFORMS, STATUSES, REPORT_VARIANTS } from '../../../lib/site-data.ts';
 import { COMPAT_ISSUE_URL, METADATA_ISSUES_URL, site } from '../../../lib/site.ts';
 
 type Status = (typeof STATUSES)[number];
@@ -87,9 +87,9 @@ const coreOptions = site.matrix.flatMap((core) => [
 
 const filters = [
   { name: 'core', label: t.core, options: coreOptions },
-  { name: 'platform', label: t.platform, options: PLATFORMS.map((value) => ({ value, label: strings.platform[value] })) },
-  { name: 'arch', label: t.architecture, options: ARCHITECTURES.map((value) => ({ value, label: strings.architecture[value] })) },
-  { name: 'variant', label: t.variant, options: VARIANTS.map((value) => ({ value, label: strings.variant[value] })) },
+  { name: 'platform', label: t.platform, options: REPORT_PLATFORMS.map((value) => ({ value, label: strings.platform[value] })) },
+  { name: 'arch', label: t.architecture, options: REPORT_ARCHITECTURES.map((value) => ({ value, label: strings.architecture[value] })) },
+  { name: 'variant', label: t.variant, options: REPORT_VARIANTS.map((value) => ({ value, label: strings.variant[value] })) },
 ];
 
 const sortButtonAttrs = {
@@ -117,6 +117,8 @@ const submitUrl = COMPAT_ISSUE_URL;
   <div class="container page-head">
     <p class="breadcrumb"><a href={`${base}/shinkiemu/`}>ShinkiEMU</a></p>
     <h1>{t.title}</h1>
+    {!entries.some((entry) => entry.platform === 'web') &&
+      <p>Web &middot; {locale === 'ja' ? '\u672a\u691c\u8a3c' : locale === 'en' ? 'Unverified' : '\u672a\u9a8c\u8bc1'}</p>}
     <p class="lead">{t.lead}</p>
     <div class="actions">
       <a class="button button-primary" href={submitUrl}>{t.submit}</a>
