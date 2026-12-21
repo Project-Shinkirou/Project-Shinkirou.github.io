@@ -943,6 +943,8 @@ export function parseCores(value: Json, cores: ReadonlySet<string>, name: CoreCa
 const WINDOWS_DEVICE_STEM = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
 const ENGINE_FAMILY_ID = /^[a-z][a-z0-9-]{0,63}$/;
 const RUNTIME_TARGET_PLATFORMS: Readonly<Record<string, string>> = {
+  'wasm32-unknown-unknown': 'web-wasm32',
+  'wasm32-unknown-emscripten': 'web-wasm32',
   'x86_64-pc-windows-msvc': 'windows-x86_64',
   'x86_64-unknown-linux-gnu': 'linux-x86_64',
   'x86_64-apple-darwin': 'macos-x86_64',
@@ -1019,7 +1021,42 @@ export function parseCoreRepositoryV2(value: Json): RuntimeCoreRelease[] {
   if (object.schema !== CORE_REPOSITORY_V2_SCHEMA) {
     throw new DataError('cores.json.schema', `expected ${CORE_REPOSITORY_V2_SCHEMA}`);
   }
-  const rawEntries = array(object.entries, 'cores.json.entries');
+  return parseRuntimeRows(object.entries, CORE_ABI_V3);
+}
+
+export function parseCoreRepositoryV3(value: Json): RuntimeCoreRelease[] {
+  const doc = record(value, 'cores.json');
+  only(doc, 'cores.json', ['schema', 'entries']);
+  const rows = array(doc.entries, 'cores.json.entries');
+  if (doc.schema !== 'shinki.emu.core_repository.v3' || !rows.length || rows.length > 100_000) {
+    throw new DataError('cores.json', 'expected nonempty v3 repository');
+  }
+  const slots = rows.map((value, i) => {
+    const slot = record(value, 'entries[' + i + ']');
+    only(slot, 'entry', ['platform', 'architecture', 'target', 'variant', 'abi_layout', 'release']);
+    return slot;
+  });
+  const releases = parseRuntimeRows(slots.map((slot) => slot.release), 'shinki.emu.native.c.v4');
+  const identities = new Map<string, string>();
+  releases.forEach((row, i) => {
+    const slot = slots[i];
+    const [os, arch] = row.platform.split('-');
+    const variant = os === 'web' ? 'browser' : os === 'android' ? 'device' : 'desktop';
+    const layout = os === 'web' ? '53484b4900040002' : null;
+    if (slot.platform !== os || slot.architecture !== arch || slot.variant !== variant ||
+        slot.target !== row.runtime.target || slot.abi_layout !== layout) {
+      throw new DataError('entry', 'target or layout mismatch');
+    }
+    const key = row.plugin_id + '/' + row.version;
+    const identity = row.repo + '/' + row.release_tag;
+    if ((identities.get(key) ?? identity) !== identity) throw new DataError('entry', 'conflicting release');
+    identities.set(key, identity);
+  });
+  return releases;
+}
+
+function parseRuntimeRows(entries: Json, expectedAbi: string): RuntimeCoreRelease[] {
+  const rawEntries = array(entries, 'cores.json.entries');
   if (rawEntries.length > 100_000) {
     throw new DataError('cores.json.entries', 'more than 100000 entries');
   }
@@ -1039,7 +1076,10 @@ export function parseCoreRepositoryV2(value: Json): RuntimeCoreRelease[] {
       throw new DataError(`${where}.runtime.target`, 'bundled mobile targets cannot be published as standalone packages');
     }
     const abi = text(entry.abi, `${where}.abi`, 1, 128);
-    if (abi !== CORE_ABI_V3) throw new DataError(`${where}.abi`, `expected ${CORE_ABI_V3}`);
+    if (abi !== expectedAbi) throw new DataError(where + '.abi', 'expected ' + expectedAbi);
+    if (expectedAbi === CORE_ABI_V3 && runtime.target.startsWith('wasm32-')) {
+      throw new DataError(where, 'Web requires a v3 repository');
+    }
     const platform = text(entry.platform, `${where}.platform`, 1, 64);
     if (platform !== RUNTIME_TARGET_PLATFORMS[runtime.target]) {
       throw new DataError(`${where}.platform`, `must match target platform ${RUNTIME_TARGET_PLATFORMS[runtime.target]}`);
