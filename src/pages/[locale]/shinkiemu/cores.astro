@@ -2,8 +2,8 @@
 import PlatformStates from '../../../components/PlatformStates.astro';
 import StateLegend from '../../../components/StateLegend.astro';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
-import { formatBytes, formatList, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
-import { coreAnchor, corePlatformStates, PLATFORM_ORDER } from '../../../lib/platforms.ts';
+import { formatBytes, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
+import { coreAnchor, corePlatformStates } from '../../../lib/platforms.ts';
 import { coreReleaseLabel, latestCoreRelease, sortCoreReleases } from '../../../lib/site-data.ts';
 import { site, coreMatrix, webTargets } from '../../../lib/site.ts';
 
@@ -16,7 +16,6 @@ const strings = STRINGS[locale];
 const t = strings.cores;
 const base = `/${locale}`;
 const repoName = (repo: string) => repo.replace('https://github.com/', '');
-const platformOf = new Map(site.targets.map((target) => [target.triple, target.platform]));
 
 const cores = coreMatrix.map((core) => {
   const releases = sortCoreReleases(site.cores.filter((release) => release.plugin_id === core.plugin_id));
@@ -34,9 +33,6 @@ const cores = coreMatrix.map((core) => {
     revisionRepoName: core.revision_repo === null ? null : repoName(core.revision_repo),
     upstreamName: core.upstream === null ? null : repoName(core.upstream),
     upstreamCommitShort: core.identity?.upstream.commit.slice(0, 12) ?? null,
-    bundledPlatforms: PLATFORM_ORDER.filter((platform) =>
-      core.static_manager_targets.some((triple) => platformOf.get(triple) === platform),
-    ),
     siblings: site.matrix.filter((other) => other.family === core.family && other.plugin_id !== core.plugin_id),
     releases,
     latestVersion: latestCoreRelease(releases)?.version ?? null,
@@ -114,18 +110,12 @@ const families = [...new Set(cores.map((core) => core.family))];
 
               <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
 
-              {(core.publish_blocked || core.bundledPlatforms.length > 0 || core.siblings.length > 0) && (
+              {(core.publish_blocked || core.siblings.length > 0) && (
                 <ul class="core-notes">
                   {core.publish_blocked && (
                     <li>
                       <span class="chip chip-blocked">{t.publishBlocked}</span>
                       {core.publish_blocked}
-                    </li>
-                  )}
-                  {core.bundledPlatforms.length > 0 && (
-                    <li>
-                      <span class="chip chip-static">{t.staticBadge}</span>
-                      {t.staticInManager(formatList(core.bundledPlatforms.map((platform) => strings.platform[platform]), locale))}
                     </li>
                   )}
                   {core.siblings.length > 0 && <li>{t.sameFamily(core.siblings.map((other) => other.core).join(', '))}</li>}
@@ -338,7 +328,7 @@ const families = [...new Set(cores.map((core) => core.family))];
                                 </span>
                                 {target.status === 'static' && <span class="chip chip-static">{t.staticBadge}</span>}
                               </td>
-                              <td>{target.status === 'static' ? strings.platforms.staticNote : target.reason}</td>
+                              <td>{target.status === 'static' ? null : target.reason}</td>
                             </tr>
                           ))}
                         </tbody>

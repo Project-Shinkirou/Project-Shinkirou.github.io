@@ -3,6 +3,7 @@ import { player } from '../lib/player.ts';
 // Product-page shell: top navigation, language switcher (same path in every
 // locale), theme toggle shared with Starlight, synthetic banner and the
 // source-revision footer. Documentation pages stay on Starlight.
+import ManagerActions from '../components/ManagerActions.astro';
 import LogoMark from '../components/LogoMark.astro';
 import SourceFooter from '../components/SourceFooter.astro';
 import SyntheticBanner from '../components/SyntheticBanner.astro';
@@ -56,7 +57,6 @@ const links: { section?: Section; href: string; label: string }[] = [
   { section: 'compatibility', href: `${base}/shinkiemu/compatibility/`, label: t.compatibility },
   { section: 'cores', href: `${base}/shinkiemu/cores/`, label: t.cores },
   { section: 'patches', href: `${base}/shinkiemu/patches/`, label: t.patches },
-  { href: '/shinkiemu/play/', label: STRINGS[locale].download.playOnline },
   { href: base+'/#community', label: player[locale].community },
   { section: 'faq', href: `${base}/shinkiemu/faq/`, label: t.faq },
 ];
@@ -142,7 +142,7 @@ const docs: { section?: Section; href: string; label: string }[] = [
         </nav>
 
         <div class="site-controls">
-          <a class="nav-cta" href={`${base}/shinkiemu/#download`}>{t.download}</a>
+          <ManagerActions {locale} />
           {
             !multilingual && (
               <details class="nav-dropdown lang-switcher" data-dropdown>
@@ -191,6 +191,7 @@ const docs: { section?: Section; href: string; label: string }[] = [
               <span>{t.menu}</span>
             </summary>
             <nav class="nav-mobile-panel" aria-label={t.label}>
+              <ManagerActions {locale} />
               <ul>
                 <li>
                   <a href={`${base}/`} aria-current={current === 'home' ? 'page' : undefined}>Project-Shinkirou</a>
