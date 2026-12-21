@@ -249,7 +249,14 @@ const docs: { section?: Section; href: string; label: string }[] = [
       // Language links keep filters and anchors of the current page.
       for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-keep-query]')) {
         link.addEventListener('click', () => {
-          link.href = `${link.pathname}${window.location.search}${window.location.hash}`;
+          const target = new URL(link.pathname + location.search + location.hash, location.origin);
+          const checker = document.querySelector<HTMLInputElement>('[data-checker-input]');
+          if (checker) {
+            const query = checker.value.trim();
+            if (query) target.searchParams.set('q', query);
+            else target.searchParams.delete('q');
+          }
+          link.href = target.href;
         });
       }
       // Dropdowns close on Escape and on clicks outside them; they still open

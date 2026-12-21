@@ -1,4 +1,5 @@
 ---
+import { displayTitle } from '../../../lib/work-titles.ts';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
 import VndbTitle from '../../../components/VndbTitle.astro';
 import { formatBytes, LANG, localizedText, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
@@ -37,7 +38,9 @@ const corePlatforms = new Map(
 
 const searchText = (parts: (string | null | undefined)[]) =>
   parts.filter(Boolean).join('\n').normalize('NFKC').toLowerCase();
-const workTitle = (id: string) => site.titles.vn[id].title;
+const workName = (id: string) => displayTitle(id, site.titles.vn[id], locale);
+const workTitle = (id: string) => workName(id).title;
+const releaseName = (id: string) => displayTitle(id, site.titles.release[id], locale);
 const releaseAnchor = (id: string) => `release-${id}`;
 
 // One card per release. patches-v2 validation guarantees that a release shared
@@ -72,7 +75,7 @@ const patches = site.patches
       patch.summary.ja,
       patch.version,
       patch.recipe?.script,
-      ...patch.vn_ids.flatMap((id) => [id, site.titles.vn[id].title, site.titles.vn[id].alttitle]),
+      ...patch.vn_ids.flatMap((id) => [id, ...workName(id).aliases]),
       ...patch.releases.flatMap((release) => [
         release.release_id,
         release.title['zh-CN'],
@@ -80,8 +83,7 @@ const patches = site.patches
         release.title.ja,
         release.edition,
         release.game_version,
-        site.titles.release[release.release_id].title,
-        site.titles.release[release.release_id].alttitle,
+        ...releaseName(release.release_id).aliases,
       ]),
       ...patch.emulators.flatMap((id) => [id, coreName[id]]),
     ]),
@@ -90,7 +92,7 @@ const patches = site.patches
 const patchById = new Map(patches.map((patch) => [patch.id, patch]));
 
 const works = [...new Set(patches.flatMap((patch) => patch.vn_ids))].sort(
-  (a, b) => workTitle(a).localeCompare(workTitle(b), 'en') || a.localeCompare(b, 'en', { numeric: true }),
+  (a, b) => workTitle(a).localeCompare(workTitle(b), lang) || a.localeCompare(b, 'en', { numeric: true }),
 );
 // Release cards and release options follow the work order, then the release id.
 const releases = [...releaseCards.values()].sort(
@@ -233,7 +235,7 @@ const otherLang = (value: 'zh-CN' | 'en' | 'ja') => (value === lang ? undefined 
                         const bound = patch.releases.filter((release) => release.vn_id === id);
                         return (
                           <li>
-                            <VndbTitle id={id} kind="vn" />
+                            <VndbTitle {locale} id={id} kind="vn" />
                             {bound.length === 0 ? (
                               <span class="cell-sub">{t.unbound}</span>
                             ) : (
@@ -379,7 +381,7 @@ const otherLang = (value: 'zh-CN' | 'en' | 'ja') => (value === lang ? undefined 
               <div class="grid grid-2 release-grid">
                 {releases.map(({ release, patchIds }) => {
                   const title = localizedText(release.title, locale);
-                  const vndb = site.titles.release[release.release_id];
+                  const vndb = releaseName(release.release_id);
                   return (
                     <article
                       class="card release-card"
@@ -403,7 +405,7 @@ const otherLang = (value: 'zh-CN' | 'en' | 'ja') => (value === lang ? undefined 
                         <div>
                           <dt>{t.work}</dt>
                           <dd>
-                            <VndbTitle id={release.vn_id} kind="vn" />
+                            <VndbTitle {locale} id={release.vn_id} kind="vn" />
                           </dd>
                         </div>
                         <div>

@@ -1,15 +1,19 @@
 ---
+import { displayTitle } from '../lib/work-titles.ts';
 // VNDB title of a work (`v…`) or release (`r…`), the original-script title
 // as secondary text, and the ID linked to vndb.org.
 import { site } from '../lib/site.ts';
 
+import type { Locale } from '../lib/i18n.ts';
+
 interface Props {
+  locale: Locale;
   id: string;
   kind: 'vn' | 'release';
 }
 
-const { id, kind } = Astro.props;
-const { title, alttitle } = site.titles[kind][id];
+const { id, kind, locale } = Astro.props;
+const { title, alttitle } = displayTitle(id, site.titles[kind][id], locale);
 ---
 
 <span class="vndb">

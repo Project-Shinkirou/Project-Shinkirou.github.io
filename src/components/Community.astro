@@ -1,4 +1,5 @@
 ---
+import { displayTitle } from '../lib/work-titles.ts';
 import { player } from '../lib/player.ts';
 import { STRINGS,type Locale } from '../lib/i18n.ts';
 import { site,ISSUES_URL,DISCUSSIONS_URL,COMPAT_ISSUE_URL,PATCH_ISSUE_URL } from '../lib/site.ts';
@@ -61,7 +62,7 @@ const base='/'+locale+'/shinkiemu/compatibility/';
                 }
               >
                 <div class="report-main">
-                  <strong class="report-title">{site.titles.vn[r.vn_id]?.title ?? r.vn_id}</strong>
+                  <strong class="report-title">{site.titles.vn[r.vn_id] ? displayTitle(r.vn_id, site.titles.vn[r.vn_id], locale).title : r.vn_id}</strong>
                   <small class="report-meta">{s.platform[r.platform]} · {r.emulator}</small>
                 </div>
                 <div class="report-side">

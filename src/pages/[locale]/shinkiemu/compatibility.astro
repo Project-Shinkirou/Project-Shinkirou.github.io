@@ -1,4 +1,5 @@
 ---
+import { displayTitle } from '../../../lib/work-titles.ts';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
 import VndbTitle from '../../../components/VndbTitle.astro';
 import { formatCount, formatCoveragePercent, formatPercent, formatUtc, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
@@ -16,6 +17,7 @@ const locale = Astro.params.locale as Locale;
 const strings = STRINGS[locale];
 const t = strings.compatibility;
 const base = `/${locale}`;
+const workName = (id: string) => displayTitle(id, site.titles.vn[id], locale);
 const coreName = coreDisplayNames(site.matrix);
 const coreOwners = corePluginOwners(site.matrix);
 
@@ -45,7 +47,7 @@ const STATUS_RANK: Record<Status, number> = {
 const entries = [...site.compatibility].sort(
   (a, b) =>
     STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
-    site.titles.vn[a.vn_id].title.localeCompare(site.titles.vn[b.vn_id].title, 'en') ||
+    workName(a.vn_id).title.localeCompare(workName(b.vn_id).title, locale) ||
     a.release_id.localeCompare(b.release_id, 'en', { numeric: true }) ||
     a.emulator.localeCompare(b.emulator) ||
     a.platform.localeCompare(b.platform) ||
@@ -417,18 +419,16 @@ const submitUrl = COMPAT_ISSUE_URL;
                 </thead>
                 <tbody>
                   {entries.map((entry, rowIndex) => {
-                    const work = site.titles.vn[entry.vn_id];
-                    const release = site.titles.release[entry.release_id];
+                    const work = workName(entry.vn_id);
+                    const release = displayTitle(entry.release_id, site.titles.release[entry.release_id], locale);
                     const displayCore = coreName[entry.emulator] ?? entry.emulator;
                     const ownerId = coreOwners.get(entry.emulator)?.plugin_id ?? entry.emulator;
                     const coreTokens = ownerId === entry.emulator ? entry.emulator : `${ownerId} ${entry.emulator}`;
                     const haystack = [
                       entry.vn_id,
                       entry.release_id,
-                      work.title,
-                      work.alttitle,
-                      release.title,
-                      release.alttitle,
+                      ...work.aliases,
+                      ...release.aliases,
                       displayCore,
                       ownerId,
                       entry.emulator,
@@ -493,11 +493,11 @@ const submitUrl = COMPAT_ISSUE_URL;
                                 {initialOf(entry.vn_id)}
                               </span>
                             )}
-                            <VndbTitle id={entry.vn_id} kind="vn" />
+                            <VndbTitle {locale} id={entry.vn_id} kind="vn" />
                           </div>
                         </th>
                         <td>
-                          <VndbTitle id={entry.release_id} kind="release" />
+                          <VndbTitle {locale} id={entry.release_id} kind="release" />
                         </td>
                         <td data-value={displayCore}>
                           <span class="compat-core-name">{displayCore}</span>

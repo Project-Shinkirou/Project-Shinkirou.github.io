@@ -44,6 +44,7 @@ const t=player[locale];
   };
   customElements.whenDefined('engine-checker').then(()=>{
     input.oninput=sync;
+    input.value ||= new URLSearchParams(location.search).get('q') ?? '';
     if(input.value)sync();
     form.onsubmit=(e)=>{
       if(input.value.trim() && !results.querySelector('li')){

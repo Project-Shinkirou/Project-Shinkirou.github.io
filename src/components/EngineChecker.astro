@@ -1,4 +1,5 @@
 ---
+import { displayTitle } from '../lib/work-titles.ts';
 // Interactive 3-second engine & playtested-title quick checker.
 // Server-rendered with every engine family from build/cores.toml and VNDB release
 // counts; client-side filtering matches family names, core names, common player
@@ -72,10 +73,11 @@ const STATUS_RANK: Record<Status, number> = {
 // Deduplicate playtested works to their best status for fast instant matching.
 const workMap = new Map<string, { vnId: string; title: string; alttitle: string | null; status: Status; environment: string; search: string }>();
 for (const entry of site.compatibility) {
-  const vn = site.titles.vn[entry.vn_id];
-  if (!vn) continue;
+  const source = site.titles.vn[entry.vn_id];
+  if (!source) continue;
+  const vn = displayTitle(entry.vn_id, source, locale);
   const existing = workMap.get(entry.vn_id);
-  const terms = [vn.title, vn.alttitle, entry.vn_id, entry.emulator, entry.release_id].join(' ').toLowerCase();
+  const terms = [...vn.aliases, entry.vn_id, entry.emulator, entry.release_id].join(' ').toLowerCase();
   if (existing) existing.search += ' ' + terms;
   if (!existing || STATUS_RANK[entry.status] < STATUS_RANK[existing.status]) {
     workMap.set(entry.vn_id, {
@@ -89,7 +91,7 @@ for (const entry of site.compatibility) {
   }
 }
 const testedWorks = [...workMap.values()].sort(
-  (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || a.title.localeCompare(b.title, 'en'),
+  (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || a.title.localeCompare(b.title, LANG[locale]),
 );
 
 const quickChips = families.slice(0, 8);
