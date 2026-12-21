@@ -41,6 +41,7 @@ import {
   mergeRuntimeCoreReleases,
   parseCompatibility,
   parseCoreRepositoryV2,
+  parseCoreRepositoryV3,
   parseCores,
   parseEngineFamilies,
   parseIndex,
@@ -172,6 +173,12 @@ function loadData(dataDir: string): LoadedSnapshot {
     json(files.has('compatibility-v5.json') ? 'compatibility-v5.json' : 'compatibility.json'),
     knownPlugins,
   );
+  if (process.env.SHINKI_DATA_V3_DIR) {
+    const dir = path.resolve(process.env.SHINKI_DATA_V3_DIR);
+    const web = parseCompatibility(parseJson(readInside(dir, 'compatibility-v5.json'), 'compatibility-v5.json'), knownPlugins);
+    if (web.some((row) => row.platform !== 'web')) fail('unexpected non-Web report in Web supplement');
+    compatibility.push(...web);
+  }
   // Legacy patches.json stays published and validated for older Managers; the
   // page lists the additive v2 catalog, or the v1 entries until a snapshot has one.
   const legacyPatches = parsePatches(json('patches.json'), knownPlugins);
@@ -293,6 +300,41 @@ function writePublishedSnapshot(
     }
   };
   writeTree('v1', v1Files);
+  if (process.env.SHINKI_DATA_V3_DIR) {
+    const dir = path.resolve(process.env.SHINKI_DATA_V3_DIR);
+    const index = readInside(dir, 'index.json');
+    const meta = parseIndex(parseJson(index, 'index.json'));
+    const data = readInside(dir, 'cores.json');
+    if (!synthetic && meta.source_commit !== sources.metadata_commit) fail('wrong v3 source revision');
+    const file = meta.files.find((item) => item.path === 'cores.json');
+    const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+    if (!file || data.length !== file.size || sha(data) !== file.sha256) fail('invalid v3 snapshot');
+    const catalog = parseCoreRepositoryV3(parseJson(data, 'cores.json'));
+    if (!v2Files || (!synthetic && !v2Files.has('presets.json'))) fail('missing runtime metadata');
+    const files = new Map(v2Files);
+    files.delete('index.json');
+    files.delete('cores-v2.json');
+    files.delete('cores-v3.json');
+    files.set('cores.json', data);
+    const reports = JSON.parse(readInside(dir, 'compatibility-v5.json').toString('utf8'));
+    const native = JSON.parse((files.get('compatibility-v5.json') ?? files.get('compatibility.json')!).toString('utf8'));
+    const combined = { ...native, schema: reports.schema, entries: [...native.entries, ...reports.entries] };
+    files.set('compatibility-v5.json', Buffer.from(JSON.stringify(combined)));
+    const snapshot = { ...meta, generated_at_unix_ms: native.generated_at_unix_ms,
+      files: [...files].map(([path, bytes]) => ({ path, size: bytes.length, sha256: sha(bytes) })) };
+    const published = Buffer.from(JSON.stringify(snapshot));
+    parseIndex(snapshot);
+    files.set('index.json', published);
+    for (const [name, bytes] of [...files]) files.set('snapshots/' + sha(published) + '/' + name, bytes);
+    for (const row of catalog) {
+      if (row.platform !== 'web-wasm32') continue;
+      const name = 'assets/' + row.sha256 + '.zip';
+      const bytes = readInside(dir, name);
+      if (bytes.length !== row.size || sha(bytes) !== row.sha256) fail('Web asset mismatch');
+      files.set(name, bytes);
+    }
+    writeTree('v3', files);
+  }
   if (v2Files !== null) {
     writeTree('v2', v2Files);
   }

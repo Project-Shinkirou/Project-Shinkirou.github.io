@@ -3,7 +3,6 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import shutil
 import tempfile
 from functools import cache
 import sys
@@ -52,10 +51,14 @@ def require(ok, message):
 
 
 @cache
-def public_main(repo, revision):
+def public_main(repo, revision, branch="main"):
     require(re.fullmatch(r"[A-Za-z0-9_-]+", repo) and
             re.fullmatch("[0-9a-f]{40}", revision), "invalid source")
-    url = f"https://api.github.com/repos/{ORG}/{repo}/compare/{revision}...main?per_page=1"
+    if branch != "main":
+        with urllib.request.urlopen(f"https://api.github.com/repos/{ORG}/{repo}", timeout=30) as response:
+            require(json.load(response)["default_branch"] == branch and re.fullmatch(r"[\w.-]+", branch),
+                    "unexpected default branch")
+    url = f"https://api.github.com/repos/{ORG}/{repo}/compare/{revision}...{branch}?per_page=1"
     with urllib.request.urlopen(url, timeout=30) as response:
         result = json.load(response)
     require(result["merge_base_commit"]["sha"] == revision, "not on public main")
@@ -120,8 +123,12 @@ def artifact(folder, proof):
     return path
 
 
-def core_entry(path, proof, url):
-    public_main(proof["repo"], proof["commit"])
+def check_pair(path, proof, row):
+    public_main(proof["repo"], proof["commit"], proof.get("branch", "main"))
+    require(row["repo"] == f"https://github.com/{ORG}/" + proof["repo"] and
+            proof["asset"]["repo"] == proof["repo"] and
+            row["url"].startswith(row["repo"] + "/releases/download/" + row["release_tag"] + "/"),
+            "wrong producer asset")
     require(proof["dependencies"] and proof["rebuild_sha256"] == proof["sha256"]
             and proof["session"] == "finished", "missing rebuild or lifecycle acceptance")
     for repo, commit in proof["dependencies"].items():
@@ -129,24 +136,24 @@ def core_entry(path, proof, url):
     with zipfile.ZipFile(path) as z:
         spec = json.loads(z.read("web.json"))
         core = json.loads(z.read("core.json"))
-        require(z.read("source-commit.txt").decode() == proof["commit"]
+        commit = (core["identity"]["adapter"]["commit"] if "identity" in core
+                  else z.read("source-commit.txt").decode())
+        require(commit == proof["commit"]
                 and core["schema"] == "shinki.emu.core_package.v2"
                 and core["abi"] == ABI and spec["abi_layout"] == LAYOUT
                 and core["library"] == "shinki_emu_core.wasm"
-                and core["runtime"]["target"] == "wasm32-unknown-unknown"
+                and core["runtime"]["target"] in ("wasm32-unknown-unknown", "wasm32-unknown-emscripten")
+                and core["runtime"]["target"] == spec["target"]
+                and all(core.get(key) == row.get(key) for key in ("plugin_id", "abi", "runtime", "version", "identity"))
                 and spec["plugin_id"] == core["plugin_id"]
                 and spec["version"] == core["version"], "core source or layout mismatch")
         files = core["files"]
         names = {item["path"] for item in files}
-        require({"adapter.js", "bindings.js", core["library"], "web.json", "source-commit.txt"} <= names
+        require({"adapter.js", "bindings.js", core["library"], "web.json"} <= names
                 and len(names) == len(files) == len(z.namelist()) - 1
                 and set(z.namelist()) == names | {"core.json"}
                 and all(sha(z.read(f["path"])) == f["sha256"] for f in files),
                 "core contents mismatch")
-    entry = {k: core[k] for k in ("plugin_id", "abi", "runtime", "version")}
-    return dict(entry, license=spec["license"], release_tag=core["version"],
-                platform="web-wasm32", sha256=proof["sha256"], size=path.stat().st_size,
-                url=url + path.name)
 
 
 def promote(pin, folder, root):
@@ -161,7 +168,23 @@ def promote(pin, folder, root):
     require(review["manager"] == {k: pin[k] for k in ("commit", "tag", "sha256", "run_id", "asset", "receipt_commit")}
             and review["cores"] == pin["cores"] and review["rollback"] == "passed"
             and review["switch"] == "passed" and review["evidence"], "unreviewed pair")
-    base = f"https://project-shinkirou.github.io/shinkiemu/manager/{commit}/v2/"
+    feed = root / "data/shinkiemu/v3"
+    data = (feed / "cores.json").read_bytes()
+    index = json.loads((feed / "index.json").read_bytes())
+    require(any(f == dict(path="cores.json", size=len(data), sha256=sha(data)) for f in index["files"]),
+            "wrong v3 index")
+    catalog = json.loads(data)
+    require(catalog["schema"] == "shinki.emu.core_repository.v3", "expected v3")
+    rows = {}
+    for item in catalog["entries"]:
+        if item["platform"] != "web":
+            continue
+        row = item["release"]
+        require(item["abi_layout"] == LAYOUT and item["variant"] == "browser"
+                and item["architecture"] == "wasm32" and item["target"] == row["runtime"]["target"]
+                and row["sha256"] not in rows and row["platform"] == "web-wasm32", "bad Web selection")
+        rows[row["sha256"]] = row
+    require(sorted(rows) == sorted(proof["sha256"] for proof in pin["cores"]), "unreviewed Web releases")
     with tempfile.TemporaryDirectory(dir=root) as scratch:
         archive = artifact(Path(scratch), pin)
         with zipfile.ZipFile(archive) as z:
@@ -169,22 +192,13 @@ def promote(pin, folder, root):
                     and {"index.html", "manager.js", "worker.js",
                          "pkg/shinki_emu_manager_web_bg.wasm"} <= set(z.namelist()), "wrong Manager")
         dest = stage(pin, archive, Path(scratch))
-        feed = dest / "v2"
-        feed.mkdir()
-        entries = {}
         for proof in pin["cores"]:
+            digest = proof["sha256"]
             path = artifact(Path(scratch), proof)
-            row = core_entry(path, proof, base)
-            require(row["plugin_id"] not in entries, "duplicate plugin")
-            entries[row["plugin_id"]] = row
-            shutil.copyfile(path, feed / path.name)
-        data = json.dumps(dict(schema="shinki.emu.core_repository.v2",
-                               entries=list(entries.values()))).encode()
-        (feed / "cores.json").write_bytes(data)
-        index = dict(schema="shinki.emu.metadata.index.v1", source_commit=commit,
-                     generated_at_unix_ms=0, files=[dict(path="cores.json", size=len(data),
-                                                       sha256=sha(data))])
-        (feed / "index.json").write_text(json.dumps(index), encoding="utf8")
+            mirror = feed / "assets" / (digest + ".zip")
+            require(mirror.stat().st_size == rows[digest]["size"] and sha(mirror.read_bytes()) == digest,
+                    "staged mirror differs from release")
+            check_pair(path, proof, rows[digest])
         target = root / "shinkiemu/manager" / commit
         target.parent.mkdir(parents=True, exist_ok=True)
         require(not target.exists(), "existing deployment")

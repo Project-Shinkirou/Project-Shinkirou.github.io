@@ -70,6 +70,7 @@ jobs:
     if: github.event_name != 'schedule' || needs.sources.outputs.changed == 'true'
     outputs:
       metadata_v2: ${{ steps.record.outputs.metadata_v2 }}
+      v3_digest: ${{ steps.record.outputs.v3_digest }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -111,6 +112,21 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: cargo xtask site prepare --roukaku .work/roukaku --shinkiemu .work/shinkiemu --metadata .work/shinki-metadata --out .work/prepared
+      - name: Checkout the common receipt verifier
+        if: hashFiles('.work/shinki-metadata/engines/catalog-v3/**/*.json') != ''
+        uses: actions/checkout@v4
+        with:
+          repository: Project-Shinkirou/ShinkiEMU-CoreKit
+          ref: e77ffe0f778d60777cb76a5b8117395c64909a63
+          path: .work/corekit
+          persist-credentials: false
+      - name: Verify the unified catalog and stage digest-addressed Web downloads
+        if: hashFiles('.work/shinki-metadata/engines/catalog-v3/**/*.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B .work/shinki-metadata/.github/scripts/refresh-core-catalog.py \
+            --root .work/shinki-metadata --corekit .work/corekit --stage-v3 .work/prepared/data-v3
       - name: Build production portal
         run: cargo xtask site build --prepared .work/prepared
       - name: Test portal data contract
@@ -123,6 +139,10 @@ jobs:
             const fs = require('node:fs');
             const sources = JSON.parse(fs.readFileSync('dist/data/shinkiemu/site-sources.json', 'utf8'));
             core.setOutput('metadata_v2', String(sources.metadata_v2 === true));
+            const v3 = 'dist/data/shinkiemu/v3/index.json';
+            if (fs.existsSync(v3)) {
+              core.setOutput('v3_digest', require('node:crypto').createHash('sha256').update(fs.readFileSync(v3)).digest('hex'));
+            }
       # Keep production data on the normal release line. Only this subdirectory
       # consumes the independently pinned experimental Manager and BGI producer.
       - name: Restore the verified Web player
@@ -170,6 +190,11 @@ jobs:
           else
             cargo xtask site verify --base-url https://project-shinkirou.github.io
           fi
+      - name: Verify the published v3 snapshot and Web mirrors
+        if: needs.build.outputs.v3_digest != ''
+        env:
+          EXPECTED: ${{ needs.build.outputs.v3_digest }}
+        run: python3 scripts/verify-v3.py "$EXPECTED"
       - name: Check the public player
         run: |
           curl --fail --retry 3 --silent --show-error https://project-shinkirou.github.io/shinkiemu/play/v2/cores.json | grep -F 'shinki.emu.native.c.v4'

@@ -31,6 +31,7 @@ import {
   parseBuildInventory,
   parseCompatibility,
   parseCoreRepositoryV2,
+  parseCoreRepositoryV3,
   parseCores,
   parseIndex,
   parseManagerRelease,
@@ -1438,4 +1439,35 @@ test('the synthetic v2 snapshot verifies cleanly alongside v1 with an empty runt
     assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256, file.path);
   }
   assert.deepEqual(parseCoreRepositoryV2(JSON.parse(readV2('cores.json').toString('utf8'))), []);
+});
+
+test('internal synthetic input tests Web report validation only', () => {
+  const proof = { kind: 'authorized-work', target: 'wasm32-unknown-emscripten', browser: 'Chrome 145',
+    isolation: 'COOP + COEP', evidence: 'internal parser test' };
+  const parse = (kind: string) => parseCompatibility({ schema: COMPATIBILITY_V5_SCHEMA, entries: [{
+    vn_id: 'v1', release_id: 'r1', emulator: 'example', emulator_version: '1.0', manager_version: '2',
+    status: 'unplayable', issue: 1, updated_at_unix_ms: 1, platform: 'web', architecture: 'wasm32',
+    variant: 'browser', notes: JSON.stringify({ ...proof, kind }),
+  }] }, new Set(['example']));
+  assert.match(parse(proof.kind)[0].notes!, /Chrome 145/);
+  assert.throws(() => parse('synthetic'), /verified work/);
+});
+
+test('one v3 version has independent native and browser slots', () => {
+  const abi = 'shinki.emu.native.c.v4';
+  const target = 'wasm32-unknown-emscripten';
+  const native = { platform: 'windows', architecture: 'x86_64', target: 'x86_64-pc-windows-msvc',
+    variant: 'desktop', abi_layout: null, release: runtimeEntry({ abi }) };
+  const web = { platform: 'web', architecture: 'wasm32', target, variant: 'browser',
+    abi_layout: '53484b4900040001', release: runtimeEntry({ abi, platform: 'web-wasm32',
+      url: ORG + 'demo-fvp/releases/download/1.2.3/web.zip',
+      runtime: { ...(native.release.runtime as object), target } }) };
+  const parse = (item: unknown) => parseCoreRepositoryV3({schema: 'shinki.emu.core_repository.v3', entries: [native, item]});
+  assert.equal(parse(web).length, 2);
+  assert.throws(() => parse(native), /duplicate/);
+  assert.throws(() => parse({ ...web, target: native.target }), /target/);
+  assert.throws(() => parse({ ...web, abi_layout: null }), /layout/);
+  for (const bad of [{ abi: CORE_ABI_V3 }, { sha256: 'bad' }, { url: 'https://example.org/latest' }]) {
+    assert.throws(() => parse({ ...web, release: { ...web.release, ...bad } }));
+  }
 });

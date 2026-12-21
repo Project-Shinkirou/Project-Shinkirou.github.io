@@ -19,12 +19,14 @@ The Web cut has no Git tag and creates no desktop or mobile release.
 ## Preserve and review the complete pair
 
 Use approved public, immutable GitHub release assets in Project-Shinkirou
-outside the Manager repository. No mirror is selected or created here.
+outside the Manager repository. Use each registered producer's own tagged
+Release for its cores. Pages mirrors the verified ZIP bytes under their digest
+for same-origin browser downloads. The Manager asset host needs separate approval.
 If no such location has been approved, stop. Preserve each original ZIP.
 A reference named asset has repo (repository name), release_id and asset_id
 (positive integers). Never commit ZIPs to the portal or pin Actions URLs.
 
-Independently rebuild every producer using public main revisions with no
+Independently rebuild every producer using public default-branch revisions with no
 local overrides. Check ABI query, rendering, normal exit, switching without
 reload and rollback on the exact pair. A timeout or crash recovery fails.
 The reviewers must verify these logs. The staging script checks the records
@@ -36,13 +38,17 @@ Submit two small files through a reviewed portal PR.
   receipt_commit, asset, a nonempty cores array and acceptance_sha256.
   Each core has repo, commit, asset, dependencies (public repository names
   mapped to full SHAs), sha256, rebuild_sha256 and session ("finished").
+  Specify branch when the producer default differs from main. Cover every Web
+  archive in the selected v3 snapshot. The acceptance record cannot add a core.
 * build/web/acceptance.json contains manager (the first six fields), identical
   cores, switch and rollback ("passed") and evidence referencing the reviewed
   logs. Pin its exact byte digest in acceptance_sha256.
 
 Pages retains its normal main build and deployment approval. The separate
-path /shinkiemu/manager/<commit>/ includes its own v2 feed. Revert the whole
-pin PR to restore the preceding files. Verify prior immutable assets remain
+path /shinkiemu/manager/<commit>/ reads the same /data/shinkiemu/v3/ index as
+native clients. The historical /shinkiemu/play/v2/ and /data/shinkiemu/v2/
+trees stay separate. Roll back the Manager pin together with the reviewed
+metadata revision and acceptance record. Verify prior immutable assets remain
 readable before any change. Missing sources or bytes stop staging. Returning
 profiles retain browser storage, so test saved sources across same-layout cuts.
 

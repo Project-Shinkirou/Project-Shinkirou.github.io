@@ -25,7 +25,7 @@ def store(files):
 
 
 def checked_pin(layout, session="finished", rebuild=True, repo="fixture"):
-    spec = dict(plugin_id="fixture", version="1.0.0", license="MIT", abi_layout=layout)
+    spec = dict(target="wasm32-unknown-unknown", plugin_id="fixture", version="1.0.0", license="MIT", abi_layout=layout)
     files = {"web.json": json.dumps(spec).encode(), "source-commit.txt": revision.encode(),
              "adapter.js": b"adapter", "bindings.js": b"bindings", "shinki_emu_core.wasm": b"core"}
     manifest = dict(schema="shinki.emu.core_package.v2", plugin_id="fixture", version="1.0.0",
@@ -105,7 +105,23 @@ with tempfile.TemporaryDirectory() as directory, patch("urllib.request.urlopen",
             raise AssertionError("unrelated workflow accepted")
     expired = True
     def bind(record):
-        global assets
+        global assets, feed
+        feed = root / "data/shinkiemu/v3"
+        (feed / "assets").mkdir(parents=True, exist_ok=True)
+        digest = record["cores"][0]["sha256"]
+        path = folder / (digest + ".zip")
+        (feed / "assets" / path.name).write_bytes(path.read_bytes())
+        with zipfile.ZipFile(path) as z:
+            row = json.loads(z.read("core.json"))
+        repo = "https://github.com/Project-Shinkirou/fixture"
+        row.update(platform="web-wasm32", repo=repo, release_tag="1.0.0",
+                   url=repo + "/releases/download/1.0.0/core.zip", sha256=digest, size=path.stat().st_size)
+        entry = dict(platform="web", variant="browser", architecture="wasm32",
+                     abi_layout=api["LAYOUT"], target=row["runtime"]["target"], release=row)
+        data = json.dumps(dict(schema="shinki.emu.core_repository.v3", entries=[entry])).encode()
+        (feed / "cores.json").write_bytes(data)
+        (feed / "index.json").write_text(json.dumps(dict(files=[dict(
+            path="cores.json", size=len(data), sha256=sha(data))])))
         assets = {11: folder / (record["sha256"] + ".zip"),
                   12: folder / (record["cores"][0]["sha256"] + ".zip")}
     bad = checked_pin("legacy")
@@ -131,10 +147,15 @@ with tempfile.TemporaryDirectory() as directory, patch("urllib.request.urlopen",
     core_path.write_bytes(b"tamper")
     reject(pin)
     core_path.write_bytes(good)
+    mirror = feed / "assets" / core_path.name
+    mirror.write_bytes(b"wrong staged bytes")
+    reject(pin)
+    mirror.write_bytes(good)
     target = promote(pin, folder, root)
-    data = (target / "v2/cores.json").read_bytes()
+    assert not (target / "v2").exists()
+    data = (feed / "cores.json").read_bytes()
     assert len(json.loads(data)["entries"]) == 1
-    assert json.loads((target / "v2/index.json").read_bytes())["files"][0]["sha256"] == sha(data)
+    assert json.loads((feed / "index.json").read_bytes())["files"][0]["sha256"] == sha(data)
     assert legacy.read_bytes() == b"legacy" and stable.read_bytes() == b"stable"
     original = (target / "manager.json").read_bytes()
     previous = (manager, pin, (folder / "acceptance.json").read_bytes())
@@ -156,5 +177,5 @@ with tempfile.TemporaryDirectory() as directory, patch("urllib.request.urlopen",
         target = promote(next_pin, folder, root)
         assert target.name == version
     assert (target / "manager.json").read_bytes() == original
-    assert (target / "v2/cores.json").read_bytes() == data
+    assert (feed / "cores.json").read_bytes() == data
     print("Promotion and rollback passed without Actions history. Legacy and stable files unchanged.")

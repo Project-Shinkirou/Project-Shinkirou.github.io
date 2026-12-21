@@ -424,6 +424,7 @@ pub fn npm(root: &Path, prepared: Option<&Path>, dev: Option<(&str, u16)>) -> Re
             "SITE_PRODUCTION",
             "SHINKI_DATA_DIR",
             "SHINKI_DATA_V2_DIR",
+            "SHINKI_DATA_V3_DIR",
             "ROUKAKU_DOCS_DIR",
             "SHINKIEMU_DOCS_DIR",
         ] {
@@ -436,6 +437,9 @@ pub fn npm(root: &Path, prepared: Option<&Path>, dev: Option<(&str, u16)>) -> Re
                 .env("SHINKIEMU_DOCS_DIR", &inputs.shinkiemu_docs_dir);
             if inputs.metadata_v2 {
                 cmd.env("SHINKI_DATA_V2_DIR", dir.join("data-v2"));
+                if dir.join("data-v3/index.json").is_file() {
+                    cmd.env("SHINKI_DATA_V3_DIR", dir.join("data-v3"));
+                }
             }
         }
         cmd

@@ -117,6 +117,8 @@ const submitUrl = COMPAT_ISSUE_URL;
   <div class="container page-head">
     <p class="breadcrumb"><a href={`${base}/shinkiemu/`}>ShinkiEMU</a></p>
     <h1>{t.title}</h1>
+    {!entries.some((entry) => entry.platform === 'web') &&
+      <p>Web &middot; {locale === 'ja' ? '\u672a\u691c\u8a3c' : locale === 'en' ? 'Unverified' : '\u672a\u9a8c\u8bc1'}</p>}
     <p class="lead">{t.lead}</p>
     <div class="actions">
       <a class="button button-primary" href={submitUrl}>{t.submit}</a>

@@ -545,15 +545,18 @@ const zh = {
     macos: 'macOS',
     android: 'Android',
     ios: 'iOS',
+    web: 'Web',
     ohos: 'HarmonyOS / OpenHarmony',
   } satisfies Record<Platform, string>,
   architecture: {
     x86_64: 'x86_64',
+    wasm32: 'Wasm32',
     aarch64: 'AArch64',
   } satisfies Record<Architecture, string>,
   variant: {
     desktop: '桌面',
     device: '设备',
+    browser: 'Browser',
     simulator: '模拟器',
   } satisfies Record<Variant, string>,
   faq: {
@@ -1322,15 +1325,18 @@ const en: Strings = {
     macos: 'macOS',
     android: 'Android',
     ios: 'iOS',
+    web: 'Web',
     ohos: 'HarmonyOS / OpenHarmony',
   },
   architecture: {
     x86_64: 'x86_64',
+    wasm32: 'Wasm32',
     aarch64: 'AArch64',
   },
   variant: {
     desktop: 'Desktop',
     device: 'Device',
+    browser: 'Browser',
     simulator: 'Simulator',
   },
   faq: {
@@ -2098,15 +2104,18 @@ const ja: Strings = {
     macos: 'macOS',
     android: 'Android',
     ios: 'iOS',
+    web: 'Web',
     ohos: 'HarmonyOS / OpenHarmony',
   },
   architecture: {
     x86_64: 'x86_64',
+    wasm32: 'Wasm32',
     aarch64: 'AArch64',
   },
   variant: {
     desktop: 'デスクトップ',
     device: 'デバイス',
+    browser: 'Browser',
     simulator: 'シミュレーター',
   },
   faq: {
