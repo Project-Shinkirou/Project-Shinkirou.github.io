@@ -1,0 +1,44 @@
+{
+  "manager": {
+    "commit": "2165fa5975829b46eb9aa25b76af163bd19d0e9e",
+    "run_id": 50966437848,
+    "sha256": "9bad7965ef10cd4872545a8613f669043096fe11d95d132338a1e3f158b77427",
+    "tag": "web-2165fa5975829b46eb9aa25b76af163bd19d0e9e",
+    "receipt_commit": "b5de7955cf7f641aad910399b43702e3ffc307fd",
+    "asset": {
+      "repo": "Project-Shinkirou.github.io",
+      "asset_id": 919441410,
+      "release_id": 492232386
+    }
+  },
+  "cores": [
+    {
+      "repo": "shinki-emu-lucifen",
+      "commit": "9cb92d5e30d7582ee9f1f5a41793f186c0cf4477",
+      "sha256": "8b9bfff17e516e7b3f09f3e9b8cf3960c74a72e804fde2408e1ca52f0d297577",
+      "asset": {
+        "repo": "shinki-emu-lucifen",
+        "release_id": 492375940,
+        "asset_id": 920067465
+      },
+      "dependencies": {
+        "ShinkiEMU-CoreKit": "c13dadc7666331568e3305220fb072a9595c2712",
+        "RoukakuEngine": "7acb79146ca0bfb382a76563007caee5481ec491",
+        "ShinkiEMU": "2165fa5975829b46eb9aa25b76af163bd19d0e9e"
+      },
+      "rebuild_sha256": "8b9bfff17e516e7b3f09f3e9b8cf3960c74a72e804fde2408e1ca52f0d297577",
+      "session": "finished"
+    }
+  ],
+  "switch": "passed",
+  "rollback": "passed",
+  "evidence": {
+    "producer_run": 50979502446,
+    "browser": "Chrome 159.0.8154.113",
+    "fixture": "Synthetic ScRiPt.LpK",
+    "checks": "Worker PCM, rendering and player started/closed twice. Corrupted update rejected. Same installed SHA and repeat playback without reload.",
+    "browser_log_sha256": "864b23800be61f8e2f0d3040be2b6a88ac4b31c2bf8b329d814b0f017ce31503",
+    "rebuild": "Independent Linux build using the public runner source paths. ZIP byte comparison passed.",
+    "size": 33319967
+  }
+}
