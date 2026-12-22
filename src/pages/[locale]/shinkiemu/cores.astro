@@ -12,6 +12,18 @@ export function getStaticPaths() {
 }
 
 const locale = Astro.params.locale as Locale;
+const cmvsNotes: Record<string, string> = {
+  'shinki.emu.cmvs': {
+    'zh-cn': 'ShinkiEMU 自研 CMVS。配置和存档与 cmvs-rs 分开管理。',
+    en: 'CMVS is developed by ShinkiEMU. Its settings and saves are separate from cmvs-rs.',
+    ja: 'ShinkiEMU が開発した CMVS です。設定とセーブデータは cmvs-rs と別に管理されます。',
+  }[locale],
+  'cmvs-rs': {
+    'zh-cn': 'Project-Shinkirou 维护的分支，基于 Shizuku-in/cmvs-rs 未打标签的源码快照 7887d98425ad。配置和存档与自研 CMVS 分开管理。',
+    en: 'Project-Shinkirou fork of the untagged Shizuku-in/cmvs-rs snapshot 7887d98425ad. Settings and saves are separate from ShinkiEMU CMVS.',
+    ja: 'Shizuku-in/cmvs-rs のタグ未付与のスナップショット 7887d98425ad を基にした Project-Shinkirou のフォークです。設定とセーブデータは ShinkiEMU の CMVS と別に管理されます。',
+  }[locale],
+};
 const strings = STRINGS[locale];
 const t = strings.cores;
 const base = `/${locale}`;
@@ -108,6 +120,7 @@ const families = [...new Set(cores.map((core) => core.family))];
                 )}
               </div>
 
+              {cmvsNotes[core.plugin_id] && <p>{cmvsNotes[core.plugin_id]}</p>}
               <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
 
               {(core.publish_blocked || core.siblings.length > 0) && (
