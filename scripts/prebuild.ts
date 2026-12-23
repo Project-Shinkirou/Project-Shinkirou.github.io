@@ -39,6 +39,7 @@ import {
   checkCoreCatalogVersions,
   isSafeRelativePath,
   mergeRuntimeCoreReleases,
+  coreIdentityLabel,
   parseCompatibility,
   parseCoreRepositoryV2,
   parseCoreRepositoryV3,
@@ -288,7 +289,8 @@ function writePublishedSnapshot(
   v1Files: Map<string, Buffer>,
   v2Files: Map<string, Buffer> | null,
   sources: SiteSources,
-): void {
+): RuntimeCoreRelease[] {
+  let verified: RuntimeCoreRelease[] = [];
   const dataRoot = path.join(root, 'public', 'data', 'shinkiemu');
   rmSync(dataRoot, { recursive: true, force: true });
   const writeTree = (subdir: string, files: Map<string, Buffer>) => {
@@ -334,11 +336,43 @@ function writePublishedSnapshot(
       files.set(name, bytes);
     }
     writeTree('v3', files);
+    verified = catalog;
   }
   if (v2Files !== null) {
     writeTree('v2', v2Files);
   }
   writeFileSync(path.join(dataRoot, 'site-sources.json'), JSON.stringify(sources, null, 2) + '\n');
+  return verified;
+}
+
+// This producer joined after the pinned Manager inventory. Derive platform
+// availability from the verified release pair without changing legacy catalogs.
+function addPc98Release(site: SiteData, rows: RuntimeCoreRelease[]) {
+  const plugin = 'NP2kai';
+  const pair = rows.filter(r => r.plugin_id === plugin && r.release_tag === '0.86.0-shinki-3');
+  if (!pair.length) return;
+  const win = pair.find(r => r.platform === 'windows-x86_64');
+  const web = pair.find(r => r.platform === 'web-wasm32');
+  if (!win || !web || pair.length !== 2 || !win.identity ||
+      win.runtime.target !== 'x86_64-pc-windows-msvc' || web.runtime.target !== 'wasm32-unknown-emscripten' ||
+      win.version !== web.version || win.license !== web.license ||
+      pair.some(r => r.repo !== 'https://github.com/Project-Shinkirou/NP2kai' ||
+        r.identity?.adapter.commit !== '5e2ddd0ece15c2f1d0083a8f8b37495fd6a3cdb8' ||
+        r.runtime.implementations.length !== 1 || r.runtime.implementations[0]?.plugin_id !== plugin ||
+        r.runtime.implementations[0]?.family_id !== 'pc98')) fail('Invalid NP2kai release pair');
+  if (!site.matrix.some(core => core.plugin_id === plugin)) {
+    site.matrix.push({
+      plugin_id: plugin, core: win.runtime.display_name, family: 'NEC PC-98', license: win.license,
+      logical_cores: [], version: coreIdentityLabel(win.identity), revision: win.identity.adapter.commit,
+      revision_repo: win.repo, repo: win.repo, release: null, upstream: win.identity.upstream.repo,
+      adapter_branch: win.identity.adapter.branch, identity: win.identity, publish_blocked: null,
+      static_manager_targets: [], targets: [{target: win.runtime.target, status: 'supported', reason: null}],
+    });
+  }
+  site.cores = mergeRuntimeCoreReleases(site.cores, pair, site.matrix);
+  site.web_builds ??= [];
+  if (!site.web_builds.some(build => build.plugin_id === plugin))
+    site.web_builds.push({plugin_id: plugin, target: web.runtime.target, commit: win.identity.adapter.commit});
 }
 
 interface DocsSource {
@@ -587,10 +621,10 @@ async function main(): Promise<void> {
   // `synthetic` may have been set by a docs or v2 input after the v1 data was loaded.
   loaded.data.synthetic = synthetic;
   if (!synthetic) loaded.data.web_builds = await webBuilds(loaded.data.matrix);
+  addPc98Release(loaded.data, writePublishedSnapshot(loaded.files, loadedV2?.files ?? null, sources));
   const generated = path.join(root, 'src', 'generated');
   mkdirSync(generated, { recursive: true });
   writeFileSync(path.join(generated, 'site-data.json'), JSON.stringify(loaded.data, null, 2) + '\n');
-  writePublishedSnapshot(loaded.files, loadedV2?.files ?? null, sources);
 
   const { data } = loaded;
   console.log(
