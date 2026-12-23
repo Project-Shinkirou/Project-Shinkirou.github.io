@@ -201,3 +201,14 @@ with tempfile.TemporaryDirectory() as directory, patch("urllib.request.urlopen",
     assert (target / "manager.json").read_bytes() == original
     assert (feed / "cores.json").read_bytes() == data
     print("Promotion and rollback passed without Actions history. Legacy and stable files unchanged.")
+
+# The asset CDN must never receive the API token.
+import os
+import urllib.request
+with patch.dict(os.environ, {"PORTAL_READ_TOKEN": "fixture"}), patch("urllib.request.urlopen") as opened:
+    api["github_open"]("https://api.github.com/repos/Project-Shinkirou/example", timeout=30)
+    req = opened.call_args.args[0]
+    assert req.get_header("Authorization") == "Bearer fixture"
+    redirect = urllib.request.HTTPRedirectHandler().redirect_request(
+        req, None, 302, "Found", {}, "https://example.org/asset")
+    assert not redirect.has_header("Authorization")

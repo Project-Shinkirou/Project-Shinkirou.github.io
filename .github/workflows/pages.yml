@@ -158,6 +158,8 @@ jobs:
         run: python3 scripts/stage-player.py
       - name: Stage reviewed standalone Manager when pinned
         if: hashFiles('build/manager-web.json') != ''
+        env:
+          PORTAL_READ_TOKEN: ${{ github.token }}
         run: |
           test "$GITHUB_REF" = refs/heads/main
           git ls-files --error-unmatch build/manager-web.json build/web/acceptance.json

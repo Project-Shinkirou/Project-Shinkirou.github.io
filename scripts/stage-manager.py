@@ -1,5 +1,6 @@
 """Stage a reviewed standalone Manager under its commit, never over /play/."""
 import hashlib
+import os
 import json
 from pathlib import Path
 import re
@@ -50,16 +51,28 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def github_open(source, *, timeout):
+    """Use the Pages job's read token only on the initial GitHub API request."""
+    token = os.environ.get("PORTAL_READ_TOKEN")
+    if token:
+        request = urllib.request.Request(source) if isinstance(source, str) else source
+        require(request.full_url.startswith(f"https://api.github.com/repos/{ORG}/"),
+                "unexpected GitHub API origin")
+        request.add_unredirected_header("Authorization", "Bearer " + token)
+        source = request
+    return urllib.request.urlopen(source, timeout=timeout)
+
+
 @cache
 def public_main(repo, revision, branch="main"):
     require(re.fullmatch(r"[A-Za-z0-9_-]+", repo) and
             re.fullmatch("[0-9a-f]{40}", revision), "invalid source")
     if branch != "main":
-        with urllib.request.urlopen(f"https://api.github.com/repos/{ORG}/{repo}", timeout=30) as response:
+        with github_open(f"https://api.github.com/repos/{ORG}/{repo}", timeout=30) as response:
             require(json.load(response)["default_branch"] == branch and re.fullmatch(r"[\w.-]+", branch),
                     "unexpected default branch")
     url = f"https://api.github.com/repos/{ORG}/{repo}/compare/{revision}...{branch}?per_page=1"
-    with urllib.request.urlopen(url, timeout=30) as response:
+    with github_open(url, timeout=30) as response:
         result = json.load(response)
     require(result["merge_base_commit"]["sha"] == revision, "not on public main")
 
@@ -68,13 +81,13 @@ def manager_run(pin):
     run_id = pin["run_id"]
     require(type(run_id) is int and run_id > 0, "invalid run")
     url = f"https://api.github.com/repos/{ORG}/ShinkiEMU/actions/runs/{run_id}"
-    with urllib.request.urlopen(url, timeout=30) as response:
+    with github_open(url, timeout=30) as response:
         run = json.load(response)
     require(run["head_sha"] == pin["commit"] and run["head_branch"] == "main"
             and run["path"] == ".github/workflows/manager-web.yml"
             and run["event"] == "workflow_dispatch" and run["conclusion"] == "success",
             "not an approved Web build")
-    with urllib.request.urlopen(url + "/jobs", timeout=30) as response:
+    with github_open(url + "/jobs", timeout=30) as response:
         jobs = json.load(response)["jobs"]
     require(any(j["name"] == "Verify Web ZIP " + pin["sha256"]
                 and j["conclusion"] == "success" for j in jobs), "unverified Web ZIP")
@@ -108,7 +121,7 @@ def artifact(folder, proof, row=None):
         require(repo == proof["repo"] and row["sha256"] == digest, "wrong producer")
     def inspect_release():
         source = url + "/" + str(ref["release_id"])
-        with urllib.request.urlopen(source, timeout=30) as response:
+        with github_open(source, timeout=30) as response:
             release = json.load(response)
         require(release.get("draft") is False and release.get("published_at")
                 and release.get("url") == source and release.get("tag_name") == tag
@@ -126,7 +139,7 @@ def artifact(folder, proof, row=None):
     request = urllib.request.Request(url + "/assets/" + str(asset["id"]),
                                      headers={"Accept": "application/octet-stream"})
     path = folder / (digest + ".zip")
-    with urllib.request.urlopen(request, timeout=120) as response, path.open("xb") as out:
+    with github_open(request, timeout=120) as response, path.open("xb") as out:
         remaining = asset["size"]
         while block := response.read(1024 * 1024):
             remaining -= len(block)
