@@ -1,5 +1,6 @@
 """Stage the stable release after the archived Web cut has verified the v3 core set."""
 import json
+import re
 from pathlib import Path
 import runpy
 import tempfile
@@ -14,6 +15,15 @@ base = "https://api.github.com/repos/Project-Shinkirou/ShinkiEMU"
 def read(url):
     with github(url, timeout=30) as response:
         return json.load(response)
+
+
+def accepts(pin, variant):
+    if variant == "browser":
+        return True
+    return (variant == "browser-portable-v1"
+            and pin.get("web_profile") == variant
+            and re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", pin["tag"]) is not None
+            and tuple(map(int, pin["tag"].split("."))) >= (0, 7, 0))
 
 
 def promote(pin, root):
@@ -34,7 +44,7 @@ def promote(pin, root):
             continue
         row = entry["release"]
         digest = row["sha256"]
-        require(entry["abi_layout"] == api["LAYOUT"] and entry["variant"] == "browser"
+        require(entry["abi_layout"] == api["LAYOUT"] and accepts(pin, entry["variant"])
                 and entry["architecture"] == "wasm32" and row["platform"] == "web-wasm32"
                 and entry["target"] == row["runtime"]["target"]
                 and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest),

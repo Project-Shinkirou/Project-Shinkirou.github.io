@@ -8,6 +8,13 @@ from unittest.mock import patch
 import zipfile
 
 api = runpy.run_path(str(Path(__file__).with_name("stage-manager.py")))
+accepts = runpy.run_path(str(Path(__file__).with_name("stage-stable.py")))["accepts"]
+profile = "browser-portable-v1"
+assert accepts({"tag": "0.6.3"}, "browser")
+assert not accepts({"tag": "0.6.3", "web_profile": profile}, profile)
+assert not accepts({"tag": "0.7.0"}, profile)
+assert not accepts({"tag": "0.7.0", "web_profile": profile}, "future")
+assert accepts({"tag": "0.7.0", "web_profile": profile}, profile)
 sha, promote = api["sha"], api["promote"]
 commit = "1" * 40
 revision = "2" * 40

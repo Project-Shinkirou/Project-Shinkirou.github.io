@@ -209,9 +209,12 @@ def promote(pin, folder, root):
         if item["platform"] != "web":
             continue
         row = item["release"]
-        require(item["abi_layout"] == LAYOUT and item["variant"] == "browser"
+        require(item["abi_layout"] == LAYOUT and item["variant"] in ("browser", "browser-portable-v1")
                 and item["architecture"] == "wasm32" and item["target"] == row["runtime"]["target"]
                 and row["sha256"] not in rows and row["platform"] == "web-wasm32", "bad Web selection")
+        if item["variant"] == "browser-portable-v1":
+            require(row["sha256"] not in {proof["sha256"] for proof in pin["cores"]},
+                    "archived core profile changed")
         rows[row["sha256"]] = row
     # This archived cut certifies its historical pairs only. New entries are
     # verified by catalog intake and the stable runtime staging step.
