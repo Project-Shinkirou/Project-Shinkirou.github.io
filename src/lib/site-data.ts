@@ -1043,7 +1043,7 @@ export function parseCoreRepositoryV3(value: Json): RuntimeCoreRelease[] {
     const [os, arch] = row.platform.split('-');
     const variant = os === 'web' ? 'browser' : os === 'android' ? 'device' : 'desktop';
     const layout = os === 'web' ? '53484b4900040002' : null;
-    if (slot.platform !== os || slot.architecture !== arch || slot.variant !== variant ||
+    if (slot.platform !== os || slot.architecture !== arch || (slot.variant !== variant && !(os === 'web' && slot.variant === 'browser-portable-v1')) ||
         slot.target !== row.runtime.target || slot.abi_layout !== layout) {
       throw new DataError('entry', 'target or layout mismatch');
     }

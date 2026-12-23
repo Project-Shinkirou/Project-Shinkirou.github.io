@@ -1,18 +1,19 @@
 {
-  "commit": "f1953b67870d081395088308353e997ad7f81c06",
-  "tag": "0.6.3",
-  "sha256": "b38e3a1ae73cc9b74513c130fafbcea710414b2dcee80787e6102e1042d50a3e",
-  "release_id": 493881225,
+  "commit": "7adbee3900d7bdc53e78d1cd34730be0cc73b5e2",
+  "tag": "0.7.0",
+  "release_id": 494250268,
+  "web_profile": "browser-portable-v1",
+  "sha256": "5bf0a3771825de6afbf66aae2c9ce50ff0f1a297c4134df48b7602ca2e032597",
   "assets": {
     "manager-web.json": [
-      925150651,
+      926782056,
       149,
-      "sha256:69ffa594b6ba1adc9d3b64f149428c9b654f377bcdf78eb2533bde1e99af2598"
+      "sha256:4d46d69cd636e80c7a9c9e5e697d83c7d48b23828673b92d065687269adbe2a3"
     ],
-    "ShinkiEMU-Manager-0.6.3-web.zip": [
-      925150324,
-      43884561,
-      "sha256:b38e3a1ae73cc9b74513c130fafbcea710414b2dcee80787e6102e1042d50a3e"
+    "ShinkiEMU-Manager-0.7.0-web.zip": [
+      926781781,
+      43889067,
+      "sha256:5bf0a3771825de6afbf66aae2c9ce50ff0f1a297c4134df48b7602ca2e032597"
     ]
   }
 }

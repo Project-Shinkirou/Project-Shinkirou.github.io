@@ -345,34 +345,50 @@ function writePublishedSnapshot(
   return verified;
 }
 
-// This producer joined after the pinned Manager inventory. Derive platform
-// availability from the verified release pair without changing legacy catalogs.
-function addPc98Release(site: SiteData, rows: RuntimeCoreRelease[]) {
-  const plugin = 'NP2kai';
-  const pair = rows.filter(r => r.plugin_id === plugin && r.release_tag === '0.86.0-shinki-3');
-  if (!pair.length) return;
-  const win = pair.find(r => r.platform === 'windows-x86_64');
-  const web = pair.find(r => r.platform === 'web-wasm32');
-  if (!win || !web || pair.length !== 2 || !win.identity ||
-      win.runtime.target !== 'x86_64-pc-windows-msvc' || web.runtime.target !== 'wasm32-unknown-emscripten' ||
-      win.version !== web.version || win.license !== web.license ||
-      pair.some(r => r.repo !== 'https://github.com/Project-Shinkirou/NP2kai' ||
-        r.identity?.adapter.commit !== '5e2ddd0ece15c2f1d0083a8f8b37495fd6a3cdb8' ||
-        r.runtime.implementations.length !== 1 || r.runtime.implementations[0]?.plugin_id !== plugin ||
-        r.runtime.implementations[0]?.family_id !== 'pc98')) fail('Invalid NP2kai release pair');
-  if (!site.matrix.some(core => core.plugin_id === plugin)) {
-    site.matrix.push({
-      plugin_id: plugin, core: win.runtime.display_name, family: 'NEC PC-98', license: win.license,
-      logical_cores: [], version: coreIdentityLabel(win.identity), revision: win.identity.adapter.commit,
-      revision_repo: win.repo, repo: win.repo, release: null, upstream: win.identity.upstream.repo,
-      adapter_branch: win.identity.adapter.branch, identity: win.identity, publish_blocked: null,
-      static_manager_targets: [], targets: [{target: win.runtime.target, status: 'supported', reason: null}],
+// Bind the matrix to reviewed releases. Platform availability conveys no game test result.
+function applyWebReleases(site: SiteData, rows: RuntimeCoreRelease[]) {
+  const pins: Record<string, {repo: string; tag: string; commit: string; sha256: string; targets: string[]}> =
+    JSON.parse(readInside(root, 'build/web-producers.json').toString('utf8'));
+  site.web_builds = [];
+  for (const [plugin, pin] of Object.entries(pins)) {
+    const batch = rows.filter(r => r.plugin_id === plugin && r.release_tag === pin.tag);
+    const web = batch.find(r => r.platform === 'web-wasm32');
+    const win = batch.find(r => r.platform === 'windows-x86_64');
+    const existing = site.matrix.find(core => core.plugin_id === plugin);
+    const family = plugin === 'NP2kai' ? 'NEC PC-98' : plugin === 'ppsspp' ? 'Sony PSP' : existing?.family;
+    const familyId = plugin === 'NP2kai' ? 'pc98' : plugin === 'ppsspp' ? 'psp' : web?.runtime.implementations[0]?.family_id;
+    if (!web || !win || !family || !familyId || (existing && existing.repo !== pin.repo) ||
+        !/^[a-f0-9]{40}$/.test(pin.commit) || web.sha256 !== pin.sha256 ||
+        JSON.stringify(batch.map(r => r.runtime.target).sort()) !== JSON.stringify(pin.targets) ||
+        batch.some(r => r.repo !== pin.repo || r.version !== web.version || r.license !== web.license ||
+          (r.identity ? r.identity.adapter.commit !== pin.commit : !plugin.startsWith('shinki.emu.') || r.version !== pin.tag) ||
+          r.runtime.implementations.length !== 1 || r.runtime.implementations[0]?.plugin_id !== plugin ||
+          r.runtime.implementations[0]?.family_id !== familyId)) fail('Invalid reviewed release for ' + plugin);
+    const identity = web.identity;
+    const current = {
+      version: identity ? coreIdentityLabel(identity) : web.version, revision: pin.commit,
+      revision_repo: pin.repo, repo: pin.repo, release: identity ? null : {repo: pin.repo, tag: pin.tag},
+      upstream: identity?.upstream.repo ?? null, adapter_branch: identity?.adapter.branch ?? null,
+      license: web.license, identity,
+    };
+    if (existing) {
+      Object.assign(existing, current);
+      for (const target of existing.targets) {
+        if (pin.targets.includes(target.target)) {
+          target.status = 'supported';
+          target.reason = null;
+        } else if (target.status === 'supported') fail('Missing release target ' + target.target);
+      }
+    }
+    else site.matrix.push({
+      ...current, plugin_id: plugin, core: win.runtime.display_name, family,
+      logical_cores: [], publish_blocked: null, static_manager_targets: [],
+      targets: [{target: win.runtime.target, status: 'supported', reason: null}],
     });
+    site.cores = mergeRuntimeCoreReleases(site.cores, batch, site.matrix);
+    site.web_builds.push({plugin_id: plugin, target: web.runtime.target, commit: pin.commit});
   }
-  site.cores = mergeRuntimeCoreReleases(site.cores, pair, site.matrix);
-  site.web_builds ??= [];
-  if (!site.web_builds.some(build => build.plugin_id === plugin))
-    site.web_builds.push({plugin_id: plugin, target: web.runtime.target, commit: win.identity.adapter.commit});
+  checkCoreCatalogVersions(site.matrix, site.cores);
 }
 
 interface DocsSource {
@@ -567,7 +583,7 @@ function importDocs(docs: DocsSource, contentRoot: string): number {
   return count;
 }
 
-import { webBuilds } from './core-web.ts';
+
 
 async function main(): Promise<void> {
   const dataDir = inputDir('SHINKI_DATA_DIR', 'data');
@@ -620,8 +636,8 @@ async function main(): Promise<void> {
 
   // `synthetic` may have been set by a docs or v2 input after the v1 data was loaded.
   loaded.data.synthetic = synthetic;
-  if (!synthetic) loaded.data.web_builds = await webBuilds(loaded.data.matrix);
-  addPc98Release(loaded.data, writePublishedSnapshot(loaded.files, loadedV2?.files ?? null, sources));
+  const releases = writePublishedSnapshot(loaded.files, loadedV2?.files ?? null, sources);
+  if (!synthetic && releases.length) applyWebReleases(loaded.data, releases);
   const generated = path.join(root, 'src', 'generated');
   mkdirSync(generated, { recursive: true });
   writeFileSync(path.join(generated, 'site-data.json'), JSON.stringify(loaded.data, null, 2) + '\n');

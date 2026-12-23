@@ -39,6 +39,8 @@ def promote(pin, root):
     index = json.loads((feed / "index.json").read_bytes())
     require(dict(path="cores.json", size=len(catalog), sha256=sha(catalog)) in index["files"],
             "bad catalog digest")
+    reviewed = json.loads(Path("build/web-producers.json").read_bytes())
+    remaining = set(reviewed)
     for entry in json.loads(catalog)["entries"]:
         if entry["platform"] != "web":
             continue
@@ -49,9 +51,18 @@ def promote(pin, root):
                 and entry["target"] == row["runtime"]["target"]
                 and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest),
                 "unexpected Web target")
+        plugin = row["plugin_id"]
+        proof = reviewed.get(plugin)
+        if proof and proof["sha256"] == digest:
+            require(plugin in remaining and entry["variant"] == proof["variant"]
+                    and row["repo"] == proof["repo"] and row["release_tag"] == proof["tag"],
+                    "wrong Web release profile")
+            remaining.remove(plugin)
         mirror = feed / "assets" / (digest + ".zip")
         require(mirror.stat().st_size == row["size"] and sha(mirror.read_bytes()) == digest,
                 "wrong Web mirror")
+
+    require(not remaining, "missing reviewed Web release")
 
     def inspect():
         release = read(release_url)
@@ -80,6 +91,11 @@ def promote(pin, root):
         path.write_bytes(data)
         with ZipFile(path) as package:
             manifest = json.loads(package.read("manager.json"))
+            if pin.get("web_profile") == "browser-portable-v1":
+                require("isolate.js" in package.namelist() and
+                        b"credentialless" in package.read("isolate.js") and
+                        b"repository_profiles" in package.read("catalog.js"),
+                        "stable Manager missing portable host support")
             require(manifest["repository"] == "Project-Shinkirou/ShinkiEMU"
                     and manifest["version"] == tag and {"index.html", "manager.js", "worker.js",
                     "catalog.js", "pkg/shinki_emu_manager_web_bg.wasm"} <= set(package.namelist()),

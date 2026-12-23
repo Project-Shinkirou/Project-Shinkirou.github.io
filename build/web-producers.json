@@ -1,0 +1,88 @@
+{
+  "ethornell-rs": {
+    "variant": "browser",
+    "repo": "https://github.com/Project-Shinkirou/ethornell-rs",
+    "commit": "49a05d0b662c69950addddb56968147793449b55",
+    "tag": "0.1.0-shinki-12",
+    "sha256": "f0da78de571770a19bfa1451bf6ff96578963843bcb51ac0b671fc965fb46ee5",
+    "targets": [
+      "aarch64-apple-darwin",
+      "aarch64-linux-android",
+      "wasm32-unknown-unknown",
+      "x86_64-apple-darwin",
+      "x86_64-linux-android",
+      "x86_64-pc-windows-msvc",
+      "x86_64-unknown-linux-gnu"
+    ]
+  },
+  "NP2kai": {
+    "variant": "browser",
+    "repo": "https://github.com/Project-Shinkirou/NP2kai",
+    "commit": "5e2ddd0ece15c2f1d0083a8f8b37495fd6a3cdb8",
+    "tag": "0.86.0-shinki-3",
+    "sha256": "7dd2289e5b42c846b87b2b873f9844de85d634d77b57a3c6efa2884c2072666f",
+    "targets": [
+      "wasm32-unknown-emscripten",
+      "x86_64-pc-windows-msvc"
+    ]
+  },
+  "ppsspp": {
+    "variant": "browser-portable-v1",
+    "repo": "https://github.com/Project-Shinkirou/ppsspp",
+    "commit": "29866a59252baeeda576d953541ec9af041216dc",
+    "tag": "2.0.1-shinki-3",
+    "sha256": "22226b1e6484bef7e8de0c7eab53532bf478750063d98c0e8f07bea227cbd756",
+    "targets": [
+      "wasm32-unknown-emscripten",
+      "x86_64-pc-windows-msvc"
+    ]
+  },
+  "shinki.emu.cmvs": {
+    "variant": "browser-portable-v1",
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-cmvs",
+    "commit": "15329c45db15767d3e9576edec45a98762418ec1",
+    "tag": "0.1.1",
+    "sha256": "3d7ea9a7072f0730fb717f8c66edf7fe9bfff8cfdb6aab5cdbd68cbf10c0790e",
+    "targets": [
+      "aarch64-apple-darwin",
+      "aarch64-linux-android",
+      "wasm32-unknown-emscripten",
+      "x86_64-apple-darwin",
+      "x86_64-linux-android",
+      "x86_64-pc-windows-msvc",
+      "x86_64-unknown-linux-gnu"
+    ]
+  },
+  "shinki.emu.adv32": {
+    "variant": "browser-portable-v1",
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-adv32",
+    "commit": "1a82c2f7bb46146f22cad13de905aa5b283f1583",
+    "tag": "0.1.9",
+    "sha256": "20f61170826fcb7a0be3a3ee22839f8ab1e689f899316703de304951a64dffab",
+    "targets": [
+      "aarch64-apple-darwin",
+      "aarch64-linux-android",
+      "wasm32-unknown-emscripten",
+      "x86_64-apple-darwin",
+      "x86_64-linux-android",
+      "x86_64-pc-windows-msvc",
+      "x86_64-unknown-linux-gnu"
+    ]
+  },
+  "shinki.emu.lucifen": {
+    "variant": "browser",
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-lucifen",
+    "commit": "dfeb142c00e9020abe1f06f22ece6ad7773d300b",
+    "tag": "0.1.11",
+    "sha256": "d2de6053beeaefe305a020c0ebdff5f877436d6243a8da59979eaf6fe9470eb6",
+    "targets": [
+      "aarch64-apple-darwin",
+      "aarch64-linux-android",
+      "wasm32-unknown-emscripten",
+      "x86_64-apple-darwin",
+      "x86_64-linux-android",
+      "x86_64-pc-windows-msvc",
+      "x86_64-unknown-linux-gnu"
+    ]
+  }
+}
