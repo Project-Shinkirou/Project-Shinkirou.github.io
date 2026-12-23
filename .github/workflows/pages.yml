@@ -164,6 +164,7 @@ jobs:
           test "$GITHUB_REF" = refs/heads/main
           git ls-files --error-unmatch build/manager-web.json build/web/acceptance.json
           python3 scripts/stage-manager.py build/manager-web.json
+          python3 scripts/stage-stable.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

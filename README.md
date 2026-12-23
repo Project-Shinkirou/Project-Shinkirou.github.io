@@ -1,4 +1,17 @@
-# Reviewed Web Manager promotion
+# Stable Web Manager
+
+All public play buttons open /shinkiemu/manager/stable/. The release ZIP
+ships without cores. Users manage installs from the verified v3 catalog.
+For each new Manager release, update build/stable-manager.json with the
+published release ID, source commit, and both Web asset IDs, sizes and digests.
+Check a fresh profile, manual install, launch, exit and removal before deploying.
+Pages checks the paired receipt and every Web mirror before publication.
+To roll back, restore a reviewed source and asset pair with its matching site inputs.
+
+The experimental /shinkiemu/play/ and commit-specific links are preserved
+for bookmarks. Their review records only cover the historical pairs.
+
+# Archived Web Manager promotion
 
 With no pin, Pages keeps the current experimental /shinkiemu/play/ untouched.
 The Web cut has no Git tag and creates no desktop or mobile release.

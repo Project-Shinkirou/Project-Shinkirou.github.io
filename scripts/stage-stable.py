@@ -1,0 +1,83 @@
+"""Stage the stable release after the archived Web cut has verified the v3 core set."""
+import json
+from pathlib import Path
+import runpy
+import tempfile
+from urllib.request import Request
+from zipfile import ZipFile
+
+api = runpy.run_path(str(Path(__file__).with_name("stage-manager.py")))
+require, github, sha = (api[k] for k in ("require", "github_open", "sha"))
+base = "https://api.github.com/repos/Project-Shinkirou/ShinkiEMU"
+
+
+def read(url):
+    with github(url, timeout=30) as response:
+        return json.load(response)
+
+
+def promote(pin, root):
+    tag, commit = pin["tag"], pin["commit"]
+    archive = f"ShinkiEMU-Manager-{tag}-web.zip"
+    receipt = "manager-web.json"
+    release_url = f"{base}/releases/{pin['release_id']}"
+    sources = json.loads((root / "data/shinkiemu/site-sources.json").read_bytes())
+    require(sources["manager_release_tag"] == tag, "review the current Manager release")
+    # Catalog intake verifies producers and manifests. Recheck every published Web mirror.
+    feed = root / "data/shinkiemu/v3"
+    catalog = (feed / "cores.json").read_bytes()
+    index = json.loads((feed / "index.json").read_bytes())
+    require(dict(path="cores.json", size=len(catalog), sha256=sha(catalog)) in index["files"],
+            "bad catalog digest")
+    for entry in json.loads(catalog)["entries"]:
+        if entry["platform"] != "web":
+            continue
+        row = entry["release"]
+        digest = row["sha256"]
+        require(entry["abi_layout"] == api["LAYOUT"] and entry["variant"] == "browser"
+                and entry["architecture"] == "wasm32" and row["platform"] == "web-wasm32"
+                and entry["target"] == row["runtime"]["target"]
+                and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest),
+                "unexpected Web target")
+        mirror = feed / "assets" / (digest + ".zip")
+        require(mirror.stat().st_size == row["size"] and sha(mirror.read_bytes()) == digest,
+                "wrong Web mirror")
+
+    def inspect():
+        release = read(release_url)
+        require(release["url"] == release_url and release["id"] == pin["release_id"]
+                and release["tag_name"] == tag and release["target_commitish"] == commit
+                and release["published_at"] and not release["draft"] and not release["prerelease"]
+                and read(f"{base}/commits/{tag}")["sha"] == commit, "wrong stable release")
+        for name in (archive, receipt):
+            item, = [a for a in release["assets"] if a["name"] == name]
+            require(item["state"] == "uploaded" and
+                    [item["id"], item["size"], item["digest"]] == pin["assets"][name]
+                    and 0 < item["size"] <= 536870912, "wrong release asset")
+
+    inspect()
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        for name in (receipt, archive):
+            asset, size, digest = pin["assets"][name]
+            request = Request(f"{base}/releases/assets/{asset}", headers={"Accept": "application/octet-stream"})
+            with github(request, timeout=120) as response:
+                data = response.read(size + 1)
+            require(len(data) == size and "sha256:" + sha(data) == digest, "asset mismatch")
+            if name == receipt:
+                require(json.loads(data) == {k: pin[k] for k in ("commit", "tag", "sha256")},
+                        "incorrect paired receipt")
+        path = Path(tmp) / archive
+        path.write_bytes(data)
+        with ZipFile(path) as package:
+            manifest = json.loads(package.read("manager.json"))
+            require(manifest["repository"] == "Project-Shinkirou/ShinkiEMU"
+                    and manifest["version"] == tag and {"index.html", "manager.js", "worker.js",
+                    "catalog.js", "pkg/shinki_emu_manager_web_bg.wasm"} <= set(package.namelist()),
+                    "invalid stable Manager")
+        dest = api["stage"](pin, path, Path(tmp))
+        inspect()
+        dest.rename(root / "shinkiemu/manager/stable")
+
+
+if __name__ == "__main__":
+    promote(json.loads(Path("build/stable-manager.json").read_bytes()), Path("dist"))
