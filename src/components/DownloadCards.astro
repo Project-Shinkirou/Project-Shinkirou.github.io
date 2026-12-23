@@ -4,6 +4,7 @@
 // `compact` (home page) shows only the actions; the full view adds targets,
 // sizes and checksums in a collapsed panel. The visitor's own platform is
 // highlighted and moved first client-side.
+import webPin from '../../build/manager-web.json';
 import PlatformIcon from './PlatformIcon.astro';
 import { formatBytes, formatUtc, STRINGS, type Locale } from '../lib/i18n.ts';
 import { managerDownloads } from '../lib/platforms.ts';
@@ -204,7 +205,11 @@ const assetBadge = (asset: ManagerAsset) =>
     </div>
     <ul class="asset-actions">
       <li>
-        <a class="button button-primary" href="/shinkiemu/play/">{t.playOnline}</a>
+        <a class="button button-primary" href={`/shinkiemu/manager/${webPin.commit}/`}>{t.playOnline} · Lucifen</a>
+        <span class="asset-meta">{t.webHint}</span>
+      </li>
+      <li>
+        <a class="button button-primary" href="/shinkiemu/play/">{t.playOnline} · BGI</a>
         <span class="asset-meta">{t.webHint}</span>
       </li>
     </ul>
