@@ -127,7 +127,7 @@ const supported = cores.reduce((sum, core) => sum + core.cells.filter((cell) => 
                 {core.core}
                 <code class="matrix-sub">{core.plugin_id}</code>
               </th>
-              {core.candidatePlatforms && <td colspan={site.targets.length}>{packageNote(locale, core.candidatePlatforms)}</td>}
+              {core.candidatePlatforms && <td colspan={site.targets.length}>{packageNote(locale, core.candidatePlatforms, core.plugin_id)}</td>}
               {core.cells.filter(cell => !webTargets.includes(cell.target)).map((cell) => (
                 <td>
                   <span class={`matrix-state is-${cell.status}`}>{cell.status === 'blocked' ? t.blocked : t.supported}</span>

@@ -129,7 +129,7 @@ const families = [...new Set(cores.map((core) => core.family))];
               </div>
 
               {coreNotes[core.plugin_id] && <p>{coreNotes[core.plugin_id]}</p>}
-              {core.candidatePlatforms ? <p class="core-notes">{packageNote(locale, core.candidatePlatforms)}</p> : <>
+              {core.candidatePlatforms ? <p class="core-notes">{packageNote(locale, core.candidatePlatforms, core.plugin_id)} {core.plugin_id === 'yuka-rs' && <a href="https://github.com/Project-Shinkirou/yuka-rs/releases/tag/0.1.0">Yuka RS 0.1.0 · GitHub</a>}</p> : <>
               <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
 
               {core.native_assets?.length && <div class="core-notes">

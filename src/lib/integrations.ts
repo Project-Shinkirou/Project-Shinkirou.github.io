@@ -23,7 +23,11 @@ export const integrations: MatrixCore[] = rows.map(([plugin_id, core, engineKey,
   release: null, upstream: null, adapter_branch: null, identity: null, publish_blocked: null,
 }));
 
-export const packageNote = (locale: Locale, platforms: string) => ({
+export const packageNote = (locale: Locale, platforms: string, id: string) => id === 'yuka-rs' ? ({
+  'zh-cn': '0.1.0 已发布（Windows x64、Linux x64、Android arm64、Web）。尚未列入安装目录，未验证原版游戏。',
+  en: '0.1.0 is available for Windows x64, Linux x64, Android arm64 and Web. Not yet in the install catalog. Original games remain unverified.',
+  ja: '0.1.0 公開済み（Windows x64、Linux x64、Android arm64、Web）。インストール一覧には未掲載です。原作ゲームは未検証です。',
+})[locale] : ({
   'zh-cn': `已接入，暂无正式安装包。候选包检查覆盖 ${platforms}。检查包括包结构、加载或合成测试，原版游戏尚未验证。`,
   en: `Integrated. No official package yet. Candidate checks on ${platforms} cover packaging, loading or synthetic tests. Original games remain unverified.`,
   ja: `統合済み。正式パッケージは未公開です。${platforms} で候補版の構成、読み込み、合成データのいずれかを確認しました。原作ゲームは未検証です。`,

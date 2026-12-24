@@ -33,7 +33,7 @@ const families = buildFamilies;
           ))}
         </ul>
         {family.cores[0].candidatePlatforms
-          ? <p>{packageNote(locale, family.cores[0].candidatePlatforms)}</p>
+          ? <p>{packageNote(locale, family.cores[0].candidatePlatforms, family.cores[0].plugin_id)}</p>
           : <PlatformStates states={family.states} locale={locale} label={t.platforms(family.family)} />}
       </li>
     ))
