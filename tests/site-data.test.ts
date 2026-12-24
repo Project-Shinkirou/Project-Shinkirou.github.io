@@ -26,6 +26,7 @@ import {
   allCorePluginIds,
   checkCoreCatalogVersions,
   coreReleaseLabel,
+  designatedCoreRepo,
   isCoreId,
   latestCoreRelease,
   parseBuildInventory,
@@ -1492,4 +1493,12 @@ test('one v3 version has independent native and browser slots', () => {
   for (const bad of [{ abi: CORE_ABI_V3 }, { sha256: 'bad' }, { url: 'https://example.org/latest' }]) {
     assert.throws(() => parse({ ...web, release: { ...web.release, ...bad } }));
   }
+});
+
+test('FlyingShine DSF releases bind to its designated owner repository', () => {
+  assert.equal(
+    designatedCoreRepo('shinki.emu.flyingshine-dsf'),
+    `${ORG}shinki-emu-flyingshine`,
+  );
+  assert.equal(designatedCoreRepo('shinki.emu.flyingshine-dsf-unknown'), null);
 });

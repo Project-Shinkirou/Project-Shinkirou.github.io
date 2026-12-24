@@ -43,6 +43,7 @@ export const ROUKAKU_REPO = 'https://github.com/Project-Shinkirou/RoukakuEngine'
 const DESIGNATED_CORE_REPOS: Readonly<Record<string, string>> = {
   'shinki.emu.adv32': 'shinki-emu-adv32',
   'shinki.emu.cmvs': 'shinki-emu-cmvs',
+  'shinki.emu.flyingshine-dsf': 'shinki-emu-flyingshine',
   'shinki.emu.lucifen': 'shinki-emu-lucifen',
   'shinki.emu.musica': 'shinki-emu-musica',
   'whitealbum2-Android': 'shinki-leaf',

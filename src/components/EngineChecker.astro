@@ -37,6 +37,7 @@ const FAMILY_ALIASES: Record<string, string> = {
   leaf: 'leaf aquaplus white album wa2 白色相簿',
   lucifen: 'lucifen nibble',
   impacto: 'impacto mages 5pb sciadv steins gate 命运石之门',
+  'flyingshine-dsf': 'flying shine dsf carnival 狂欢',
   crysirror: 'crysirror circus',
 };
 
@@ -110,7 +111,7 @@ const extraRecognized = site.recognized_engines
   )
   .map((engine) => ({
     ...engine,
-    search: `${engine.label} ${engine.id}`.toLowerCase(),
+    search: `${engine.label} ${engine.id} ${FAMILY_ALIASES[engine.id.toLowerCase()] ?? ''}`.toLowerCase(),
   }));
 ---
 
