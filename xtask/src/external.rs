@@ -37,6 +37,7 @@ const VNDB_ENGINES: &[(&str, &[&str])] = &[
     ("CMVS / CVNS", &["CVNS"]),
     ("ADV32", &["adv32"]),
     ("Lucifen", &["Lucifen"]),
+    ("FlyingShine DSF", &["FS"]),
     ("MAGES.", &["MAGES. Engine"]),
     ("Ren’Py", &["Ren'Py"]),
     // Multi-engine CrySirror core: count only exact VNDB engine strings not
@@ -752,6 +753,8 @@ mod tests {
             family_name = "ADV32"
             [[cores]]
             family_name = "Lucifen"
+            [[cores]]
+            family_name = "FlyingShine DSF"
             "#,
         )
         .unwrap();
@@ -762,6 +765,7 @@ mod tests {
                 ("CMVS / CVNS".into(), &["CVNS"][..]),
                 ("ADV32".into(), &["adv32"][..]),
                 ("Lucifen".into(), &["Lucifen"][..]),
+                ("FlyingShine DSF".into(), &["FS"][..]),
             ]
         );
     }
