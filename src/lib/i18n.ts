@@ -290,10 +290,10 @@ const zh = {
     summaryTitle: '兼容性概览',
     total: (n: number) => `共 ${n} 条报告`,
     worksCount: (n: number) => `${n} 部作品`,
-    playableRate: (pct: string) => `可通关 ${pct}`,
+    playableRate: (pct: string) => `标记为可通关或完美的报告 ${pct}`,
     vndbCoverageLabel: 'VNDB 实测作品覆盖率',
     vndbCoverageDetail: (tested: string, totalVns: string, playableWorks: string) =>
-      `已实测 ${tested} / ${totalVns} 部 VNDB 作品（其中 ${playableWorks} 部可通关）`,
+      `已实测 ${tested} / ${totalVns} 部 VNDB 作品（其中 ${playableWorks} 部有可通关或完美标签）`,
     vndbEngineCoverageLabel: '按支持引擎估算覆盖率',
     vndbEngineCoverageRate: (pct: string) => `约 ${pct}`,
     vndbEngineCoverageDetail: (supported: string, engineVns: string, directPct: string, totalVns: string) =>
@@ -1070,10 +1070,10 @@ const en: Strings = {
     summaryTitle: 'Compatibility overview',
     total: (n: number) => `${n} ${n === 1 ? 'report' : 'reports'}`,
     worksCount: (n: number) => `${n} ${n === 1 ? 'work' : 'works'}`,
-    playableRate: (pct: string) => `${pct} playable`,
+    playableRate: (pct: string) => `${pct} of reports marked completable or perfect`,
     vndbCoverageLabel: 'VNDB tested coverage',
     vndbCoverageDetail: (tested: string, totalVns: string, playableWorks: string) =>
-      `${tested} of ${totalVns} VNDB works tested (${playableWorks} playable)`,
+      `${tested} of ${totalVns} VNDB works tested (${playableWorks} labelled completable or perfect)`,
     vndbEngineCoverageLabel: 'Estimated engine coverage',
     vndbEngineCoverageRate: (pct: string) => `~${pct}`,
     vndbEngineCoverageDetail: (supported: string, engineVns: string, directPct: string, totalVns: string) =>
@@ -1857,10 +1857,10 @@ const ja: Strings = {
     summaryTitle: '互換性の概要',
     total: (n: number) => `全 ${n} 件のレポート`,
     worksCount: (n: number) => `${n} 作品`,
-    playableRate: (pct: string) => `プレイ可能 ${pct}`,
+    playableRate: (pct: string) => `クリア可能・完全動作の報告 ${pct}`,
     vndbCoverageLabel: 'VNDB 実測カバー率',
     vndbCoverageDetail: (tested: string, totalVns: string, playableWorks: string) =>
-      `VNDB 全 ${totalVns} 作品中 ${tested} 作品を検証済み（うち ${playableWorks} 作品プレイ可能）`,
+      `VNDB 全 ${totalVns} 作品中 ${tested} 作品を検証済み（うち ${playableWorks} 作品にクリア可能・完全動作の報告）`,
     vndbEngineCoverageLabel: '対応エンジン基準の推定カバー率',
     vndbEngineCoverageRate: (pct: string) => `約 ${pct}`,
     vndbEngineCoverageDetail: (supported: string, engineVns: string, directPct: string, totalVns: string) =>

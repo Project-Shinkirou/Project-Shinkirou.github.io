@@ -1,4 +1,5 @@
 ---
+import DevelopmentCores from '../../../components/DevelopmentCores.astro';
 import PlatformStates from '../../../components/PlatformStates.astro';
 import StateLegend from '../../../components/StateLegend.astro';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
@@ -359,6 +360,7 @@ const families = [...new Set(cores.map((core) => core.family))];
         {t.filterNoMatch}
       </p>
     </core-filter>
+    <DevelopmentCores locale={locale} />
   </div>
 </ProductLayout>
 

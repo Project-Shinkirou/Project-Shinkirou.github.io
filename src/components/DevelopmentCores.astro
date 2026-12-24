@@ -1,0 +1,71 @@
+---
+import type { Locale } from '../lib/i18n.ts';
+import { site, webBuilds } from '../lib/site.ts';
+interface Props { locale: Locale; compact?: boolean }
+const { locale, compact = false } = Astro.props;
+const copy = {
+  'zh-cn': {
+    title: '开发中的引擎与核心', core: '候选核心', engine: '引擎', tested: '已有候选验证',
+    note: 'Manager 开发版已加入或改进下列识别规则。识别到文件不代表核心已安装，也不能证明作品可运行。表中平台仅有候选包、加载或合成测试记录，未列平台尚未验证。',
+    coverage: '作品报告与平台覆盖', works: '部作品', reports: '条报告', web: '个正式 Web 核心',
+    detail: '统计按作品 ID 去重，报告按原始条目计数。状态来自报告者，部分“可通关”记录的备注仅涉及开场或序章，仍待复核。引擎覆盖估算不计入作品实测。',
+    link: '查看开发中的核心', webLabel: 'Web 核心可在统一的 Manager 中自行安装。'
+  },
+  en: {
+    title: 'Engines and cores in development', core: 'Candidate core', engine: 'Engine', tested: 'Candidate checks',
+    note: 'The development build of Manager adds or improves these detection rules. A match does not install a core or establish that a game runs. Platforms listed have package, loading or synthetic checks only. Other platforms remain unverified.',
+    coverage: 'Title reports and platform coverage', works: 'distinct titles', reports: 'reports', web: 'released Web cores',
+    detail: 'Titles are counted once per VN ID. Each report counts separately. Status labels come from contributors. Some reports marked completable describe only the opening or prologue and need review. Engine estimates do not count as tested titles.',
+    link: 'See cores in development', webLabel: 'Install Web cores from the shared Manager.'
+  },
+  ja: {
+    title: '開発中のエンジンとコア', core: '候補コア', engine: 'エンジン', tested: '候補版の確認環境',
+    note: 'Manager 開発版で以下の識別処理を追加・改善しました。識別できても、コアの導入や作品の動作は保証されません。掲載環境ではパッケージ、読み込み、合成データのいずれかを確認しました。他の環境は未検証です。',
+    coverage: '作品レポートと対応環境', works: '作品', reports: '件の報告', web: '件の正式 Web コア',
+    detail: '作品は VN ID ごとに集計し、報告は個別に数えます。状態は投稿者の申告です。クリア可能とされた報告の一部は冒頭や序章までの記録にとどまり、再確認が必要です。エンジン別の推計は実測作品数に含めません。',
+    link: '開発中のコアを見る', webLabel: 'Web コアは共通の Manager からインストールできます。'
+  }
+}[locale];
+const rows = [
+  ['AliceSoft System 1–3', 'System3-sdl2', 'Windows · Web'],
+  ['AliceSoft System 3.5–3.9', 'xsystem35-sdl2', 'Windows · Linux · Web'],
+  ['AliceSoft System4.X', 'xsystem4', 'Windows'],
+  ['AI5WIN', 'AI5-SDL2', 'Windows · Linux'],
+  ['NScripter / ONScripter', 'ONScripter Yuri', 'Windows · Linux · Web'],
+  ['Yuka System', 'Yuka RS', 'Windows · Linux · Android · Web'],
+  ...['Overflow ADV2','Overflow ADV3','Overflow MAINSYS','Overflow MainSystem','TOPCAT TCD3']
+    .map(engine => [engine, 'VNRevival', 'Windows · Web']),
+];
+const reports = site.compatibility;
+const works = new Set(reports.map(row => row.vn_id)).size;
+const web = new Set(webBuilds.map(row => row.plugin_id));
+const href = `/${locale}/shinkiemu/cores/#development`;
+---
+{compact ? (
+  <aside class="card evidence">
+    <h2>{copy.coverage}</h2>
+    <p><strong>{works} {copy.works} · {reports.length} {copy.reports} · {web.size} {copy.web}</strong></p>
+    <p>{copy.detail}</p>
+    <a href={href}>{copy.link}</a>
+  </aside>
+) : (
+  <section class="evidence" id="development" aria-labelledby="development-title">
+    <h2 id="development-title">{copy.title}</h2>
+    <p>{copy.note}</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label={copy.title}>
+      <table>
+        <thead><tr><th scope="col">{copy.engine}</th><th scope="col">{copy.core}</th><th scope="col">{copy.tested}</th></tr></thead>
+        <tbody>{rows.map(([engine,core,platforms]) => <tr><th scope="row">{engine}</th><td>{core}</td><td>{platforms}</td></tr>)}</tbody>
+      </table>
+    </div>
+    {web.size > 0 && <p>{copy.webLabel} {site.matrix.filter(c => web.has(c.plugin_id)).map(c => c.core).join(' · ')}</p>}
+  </section>
+)}
+<style>
+  .evidence { margin-block: 2rem; scroll-margin-top: 6rem; }
+  .evidence p { margin-block: .8rem; }
+  .evidence table { width: 100%; text-align: start; border-collapse: collapse; }
+  .evidence th, .evidence td { text-align: start; padding: .7rem; border-bottom: 1px solid var(--border, currentColor); }
+  .evidence th { font-weight: 600; }
+  .evidence tbody tr:nth-child(even) { background: color-mix(in srgb, currentColor 4%, transparent); }
+</style>

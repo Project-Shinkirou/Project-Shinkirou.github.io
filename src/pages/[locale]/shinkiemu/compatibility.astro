@@ -1,4 +1,5 @@
 ---
+import DevelopmentCores from '../../../components/DevelopmentCores.astro';
 import { displayTitle } from '../../../lib/work-titles.ts';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
 import VndbTitle from '../../../components/VndbTitle.astro';
@@ -136,6 +137,7 @@ const submitUrl = COMPAT_ISSUE_URL;
     {!entries.some((entry) => entry.platform === 'web') &&
       <p>Web &middot; {locale === 'ja' ? '\u672a\u691c\u8a3c' : locale === 'en' ? 'Unverified' : '\u672a\u9a8c\u8bc1'}</p>}
     <p class="lead">{t.lead}</p>
+    <DevelopmentCores locale={locale} compact />
     <div class="actions">
       <a class="button button-primary" href={submitUrl}>{t.submit}</a>
     </div>
