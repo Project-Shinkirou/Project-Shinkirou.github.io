@@ -143,6 +143,11 @@
         "name": "shinki-emu-core-ppsspp-branch-master-bd22cb3c0108ac6d2dc6f5d47c507a0f1d452f793b145aeb1eda41c2423cbe77-macos-x86_64.zip",
         "digest": "sha256:7f4364f2eca24bb93e05b8df660a722559d9abafea3632082c3722022d2bd593",
         "tag": "2.0.1-shinki-5"
+      },
+      {
+        "name": "shinki-emu-core-ppsspp-branch-master-02158cd43f2ff8bf388461ae32d76cea5255ec08ebce40b440436ac3ef4f43d0-ios-aarch64.zip",
+        "digest": "sha256:df052021660d3eb6e0b64524a00ce8cad67255ea8fd264135327bacdd8208993",
+        "tag": "2.0.1-shinki-6"
       }
     ]
   }
