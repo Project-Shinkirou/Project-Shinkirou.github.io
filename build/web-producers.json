@@ -84,5 +84,21 @@
       "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ]
+  },
+  "sgre-rs": {
+    "variant": "browser",
+    "repo": "https://github.com/Project-Shinkirou/sgre-rs",
+    "commit": "10f9ea702123927db5dd81a1aa8d4fb8941efef5",
+    "tag": "0.1.1",
+    "sha256": "d9f5fc2288940f7c383ada7440e6244880cdac0c4c21a47f7fc3995c900ab5ff",
+    "family": "Kaleido ADV Workshop",
+    "family_id": "kaleido",
+    "targets": [
+      "aarch64-linux-android",
+      "wasm32-unknown-unknown",
+      "x86_64-linux-android",
+      "x86_64-pc-windows-msvc",
+      "x86_64-unknown-linux-gnu"
+    ]
   }
 }

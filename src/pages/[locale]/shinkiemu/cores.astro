@@ -13,7 +13,12 @@ export function getStaticPaths() {
 }
 
 const locale = Astro.params.locale as Locale;
-const cmvsNotes: Record<string, string> = {
+const coreNotes: Record<string, string> = {
+  'sgre-rs': {
+    'zh-cn': '适用于 Steam 版 STEINS;GATE RE:BOOT（SGRe）。Manager 0.7.0 尚未包含 Kaleido 识别规则，请使用包含该规则的新版构建。桌面端需要 FFmpeg，Web 版为实验性支持。',
+    en: 'For STEINS;GATE RE:BOOT (SGRe) on Steam. Manager 0.7.0 predates Kaleido detection. Use a newer build with Kaleido recognition. Desktop playback requires FFmpeg. Web support is experimental.',
+    ja: 'Steam 版 STEINS;GATE RE:BOOT（SGRe）向けです。Manager 0.7.0 は Kaleido を認識できません。識別機能を含む新しいビルドを使用してください。デスクトップ版には FFmpeg が必要です。Web 版は実験段階です。',
+  }[locale],
   'shinki.emu.cmvs': {
     'zh-cn': 'ShinkiEMU 自研 CMVS。配置和存档与 cmvs-rs 分开管理。',
     en: 'CMVS is developed by ShinkiEMU. Its settings and saves are separate from cmvs-rs.',
@@ -54,6 +59,7 @@ const cores = coreMatrix.map((core) => {
       core.core,
       core.family,
       core.plugin_id,
+      coreNotes[core.plugin_id],
       core.license,
       core.engineKey, core.candidatePlatforms,
       ...core.logical_cores.flatMap((logical) => [logical.id, logical.family_name]),
@@ -122,7 +128,7 @@ const families = [...new Set(cores.map((core) => core.family))];
                 )}
               </div>
 
-              {cmvsNotes[core.plugin_id] && <p>{cmvsNotes[core.plugin_id]}</p>}
+              {coreNotes[core.plugin_id] && <p>{coreNotes[core.plugin_id]}</p>}
               {core.candidatePlatforms ? <p class="core-notes">{packageNote(locale, core.candidatePlatforms)}</p> : <>
               <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
 

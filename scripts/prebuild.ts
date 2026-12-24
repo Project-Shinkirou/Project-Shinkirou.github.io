@@ -350,7 +350,7 @@ function writePublishedSnapshot(
 
 // Bind the matrix to reviewed releases. Platform availability conveys no game test result.
 function applyWebReleases(site: SiteData, rows: RuntimeCoreRelease[]) {
-  const pins: Record<string, {repo: string; tag: string; commit: string; sha256: string; targets: string[]}> =
+  const pins: Record<string, {repo: string; tag: string; commit: string; sha256: string; targets: string[]; family?: string; family_id?: string}> =
     JSON.parse(readInside(root, 'build/web-producers.json').toString('utf8'));
   site.web_builds = [];
   for (const [plugin, pin] of Object.entries(pins)) {
@@ -358,8 +358,8 @@ function applyWebReleases(site: SiteData, rows: RuntimeCoreRelease[]) {
     const web = batch.find(r => r.platform === 'web-wasm32');
     const win = batch.find(r => r.platform === 'windows-x86_64');
     const existing = site.matrix.find(core => core.plugin_id === plugin);
-    const family = plugin === 'NP2kai' ? 'NEC PC-98' : plugin === 'ppsspp' ? 'Sony PSP' : existing?.family;
-    const familyId = plugin === 'NP2kai' ? 'pc98' : plugin === 'ppsspp' ? 'psp' : web?.runtime.implementations[0]?.family_id;
+    const family = plugin === 'NP2kai' ? 'NEC PC-98' : plugin === 'ppsspp' ? 'Sony PSP' : existing?.family ?? pin.family;
+    const familyId = plugin === 'NP2kai' ? 'pc98' : plugin === 'ppsspp' ? 'psp' : pin.family_id ?? web?.runtime.implementations[0]?.family_id;
     if (!web || !win || !family || !familyId || (existing && existing.repo !== pin.repo) ||
         !/^[a-f0-9]{40}$/.test(pin.commit) || web.sha256 !== pin.sha256 ||
         JSON.stringify(batch.map(r => r.runtime.target).sort()) !== JSON.stringify(pin.targets) ||
@@ -386,7 +386,8 @@ function applyWebReleases(site: SiteData, rows: RuntimeCoreRelease[]) {
     else site.matrix.push({
       ...current, plugin_id: plugin, core: win.runtime.display_name, family,
       logical_cores: [], publish_blocked: null, static_manager_targets: [],
-      targets: [{target: win.runtime.target, status: 'supported', reason: null}],
+      targets: batch.filter(row => row.platform !== 'web-wasm32')
+        .map(row => ({target: row.runtime.target, status: 'supported' as const, reason: null})),
     });
     site.cores = mergeRuntimeCoreReleases(site.cores, batch, site.matrix);
     site.web_builds.push({plugin_id: plugin, target: web.runtime.target, commit: pin.commit});
