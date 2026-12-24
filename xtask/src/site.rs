@@ -201,6 +201,42 @@ fn prepare_runtime_snapshot(
     Ok(true)
 }
 
+// These titles are absent from the legacy snapshot. Read only the keyed IDs;
+// the catalog verifier checks the report contents against the release.
+fn add_v3_titles(
+    metadata: &Path,
+    vn: &mut BTreeSet<String>,
+    releases: &mut BTreeSet<String>,
+) -> Result<()> {
+    let root = metadata.join("compatibility/catalog-v3");
+    if !root.try_exists()? {
+        return Ok(());
+    }
+    for work in fs::read_dir(root)? {
+        let work = work?;
+        ensure!(work.file_type()?.is_dir(), "expected a VN directory");
+        vn.insert(
+            work.file_name()
+                .into_string()
+                .map_err(|_| anyhow::anyhow!("invalid VN ID"))?,
+        );
+        for release in fs::read_dir(work.path())? {
+            let release = release?;
+            ensure!(
+                release.file_type()?.is_dir(),
+                "expected a release directory"
+            );
+            releases.insert(
+                release
+                    .file_name()
+                    .into_string()
+                    .map_err(|_| anyhow::anyhow!("invalid release ID"))?,
+            );
+        }
+    }
+    Ok(())
+}
+
 pub fn prepare(roukaku: &Path, shinkiemu: &Path, metadata: &Path, out: &Path) -> Result<()> {
     // Claim the destination before starting any subprocess; never touch existing output.
     let out = new_directory(out)?;
@@ -333,11 +369,12 @@ pub fn prepare(roukaku: &Path, shinkiemu: &Path, metadata: &Path, out: &Path) ->
             .is_file()
             .then(|| read("patches-v2.json"))
             .transpose()?;
-        let (vn_ids, release_ids) = crate::external::referenced_ids(
+        let (mut vn_ids, mut release_ids) = crate::external::referenced_ids(
             &read(compatibility_file)?,
             &read("patches.json")?,
             patches_v2.as_ref(),
         )?;
+        add_v3_titles(&metadata, &mut vn_ids, &mut release_ids)?;
         write_json(
             &data.join("vndb.json"),
             &crate::external::vndb_titles(&client, &vn_ids, &release_ids)?,
@@ -473,6 +510,18 @@ pub fn npm(root: &Path, prepared: Option<&Path>, dev: Option<(&str, u16)>) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn v3_only_titles_extend_legacy_references() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut vn = BTreeSet::from(["v1".to_owned()]);
+        let mut releases = BTreeSet::new();
+        add_v3_titles(temp.path(), &mut vn, &mut releases).unwrap();
+        fs::create_dir_all(temp.path().join("compatibility/catalog-v3/v2/r3")).unwrap();
+        add_v3_titles(temp.path(), &mut vn, &mut releases).unwrap();
+        assert_eq!(vn, BTreeSet::from(["v1".to_owned(), "v2".to_owned()]));
+        assert_eq!(releases, BTreeSet::from(["r3".to_owned()]));
+    }
 
     #[test]
     fn prepare_preserves_existing_output_before_running_tools() {

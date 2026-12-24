@@ -178,9 +178,14 @@ function loadData(dataDir: string): LoadedSnapshot {
   );
   if (process.env.SHINKI_DATA_V3_DIR) {
     const dir = path.resolve(process.env.SHINKI_DATA_V3_DIR);
-    const web = parseCompatibility(parseJson(readInside(dir, 'compatibility-v5.json'), 'compatibility-v5.json'), knownPlugins);
-    if (web.some((row) => row.platform !== 'web')) fail('unexpected non-Web report in Web supplement');
-    compatibility.push(...web);
+    const catalog = parseCoreRepositoryV3(parseJson(readInside(dir, 'cores.json'), 'cores.json'));
+    const plugins = new Set(catalog.map((row) => row.plugin_id));
+    const reports = parseCompatibility(parseJson(readInside(dir, 'compatibility-v5.json'), 'compatibility-v5.json'), plugins);
+    for (const report of reports) {
+      if (!catalog.some((row) => row.plugin_id === report.emulator && row.version === report.emulator_version &&
+          row.platform === `${report.platform}-${report.architecture}`)) fail('v3 report has no matching release');
+    }
+    compatibility.push(...reports);
   }
   // Legacy patches.json stays published and validated for older Managers; the
   // page lists the additive v2 catalog, or the v1 entries until a snapshot has one.
@@ -325,6 +330,10 @@ function writePublishedSnapshot(
     const reports = JSON.parse(readInside(dir, 'compatibility-v5.json').toString('utf8'));
     const native = JSON.parse((files.get('compatibility-v5.json') ?? files.get('compatibility.json')!).toString('utf8'));
     const combined = { ...native, schema: reports.schema, entries: [...native.entries, ...reports.entries] };
+    // Check duplicate keys across both feeds before publishing the merged database.
+    const plugins = new Set(catalog.map((row) => row.plugin_id));
+    for (const entry of native.entries) plugins.add(entry.emulator);
+    parseCompatibility(combined, plugins);
     files.set('compatibility-v5.json', Buffer.from(JSON.stringify(combined)));
     const snapshot = { ...meta, generated_at_unix_ms: native.generated_at_unix_ms,
       files: [...files].map(([path, bytes]) => ({ path, size: bytes.length, sha256: sha(bytes) })) };
