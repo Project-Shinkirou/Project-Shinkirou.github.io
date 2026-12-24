@@ -23,7 +23,11 @@ export const integrations: MatrixCore[] = rows.map(([plugin_id, core, engineKey,
   release: null, upstream: null, adapter_branch: null, identity: null, publish_blocked: null,
 }));
 
-export const packageNote = (locale: Locale, platforms: string, id: string) => id === 'yuka-rs' ? ({
+export const packageNote = (locale: Locale, platforms: string, id: string) => id === 'shinki-emu-xsystem35' ? ({
+  'zh-cn': '0.1.0 已发布（Windows x64、Linux x64、Web）。需要已注册 system35 的 Manager，0.7.0 不支持。尚未列入安装目录，未验证原版游戏。',
+  en: '0.1.0 is available for Windows x64, Linux x64 and Web. Requires a Manager with system35 registered. Manager 0.7.0 lacks this support. Not listed in the install catalog. Original games remain unverified.',
+  ja: '0.1.0 公開済み（Windows x64、Linux x64、Web）。system35 登録済みの Manager が必要です。0.7.0 は非対応です。インストール一覧には未掲載です。原作ゲームは未検証です。',
+})[locale] : id === 'yuka-rs' ? ({
   'zh-cn': '0.1.0 已发布（Windows x64、Linux x64、Android arm64、Web）。尚未列入安装目录，未验证原版游戏。',
   en: '0.1.0 is available for Windows x64, Linux x64, Android arm64 and Web. Not yet in the install catalog. Original games remain unverified.',
   ja: '0.1.0 公開済み（Windows x64、Linux x64、Android arm64、Web）。インストール一覧には未掲載です。原作ゲームは未検証です。',
