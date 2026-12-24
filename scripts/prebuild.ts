@@ -40,6 +40,7 @@ import {
   checkCoreCatalogVersions,
   isSafeRelativePath,
   mergeRuntimeCoreReleases,
+  latestCoreRelease,
   coreIdentityLabel,
   parseCompatibility,
   parseCoreRepositoryV2,
@@ -395,6 +396,24 @@ function applyWebReleases(site: SiteData, rows: RuntimeCoreRelease[]) {
   checkCoreCatalogVersions(site.matrix, site.cores);
 }
 
+/** Merges native v3 releases for cores without a Web producer pin. */
+function applyCatalogReleases(site: SiteData, rows: RuntimeCoreRelease[]) {
+  const webPinned = new Set(Object.keys(
+    JSON.parse(readInside(root, 'build/web-producers.json').toString('utf8')),
+  ));
+  const nativeRows = rows.filter((row) => !webPinned.has(row.plugin_id));
+  if (!nativeRows.length) return;
+  site.cores = mergeRuntimeCoreReleases(site.cores, nativeRows, site.matrix);
+  for (const core of site.matrix) {
+    if (core.identity !== null || webPinned.has(core.plugin_id)) continue;
+    const latest = latestCoreRelease(site.cores.filter((release) => release.plugin_id === core.plugin_id));
+    if (!latest) continue;
+    core.version = latest.version;
+    core.release = { repo: latest.repo, tag: latest.release_tag };
+  }
+  checkCoreCatalogVersions(site.matrix, site.cores);
+}
+
 interface DocsSource {
   env: string;
   fixture: string;
@@ -642,6 +661,7 @@ async function main(): Promise<void> {
   loaded.data.synthetic = synthetic;
   const releases = writePublishedSnapshot(loaded.files, loadedV2?.files ?? null, sources);
   if (!synthetic && releases.length) {
+    applyCatalogReleases(loaded.data, releases);
     applyWebReleases(loaded.data, releases);
     applyNativeAssets(loaded.data.matrix, JSON.parse(readInside(root, 'build/assembly-producers.json').toString('utf8')));
   }
