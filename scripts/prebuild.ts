@@ -25,6 +25,7 @@
 // Unset inputs fall back to fixtures/synthetic/ outside production.
 
 import { createHash } from 'node:crypto';
+import { applyNativeAssets } from '../src/lib/native-assets.ts';
 import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -637,7 +638,10 @@ async function main(): Promise<void> {
   // `synthetic` may have been set by a docs or v2 input after the v1 data was loaded.
   loaded.data.synthetic = synthetic;
   const releases = writePublishedSnapshot(loaded.files, loadedV2?.files ?? null, sources);
-  if (!synthetic && releases.length) applyWebReleases(loaded.data, releases);
+  if (!synthetic && releases.length) {
+    applyWebReleases(loaded.data, releases);
+    applyNativeAssets(loaded.data.matrix, JSON.parse(readInside(root, 'build/assembly-producers.json').toString('utf8')));
+  }
   const generated = path.join(root, 'src', 'generated');
   mkdirSync(generated, { recursive: true });
   writeFileSync(path.join(generated, 'site-data.json'), JSON.stringify(loaded.data, null, 2) + '\n');

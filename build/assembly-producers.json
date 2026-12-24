@@ -1,0 +1,124 @@
+{
+  "CrySirror": {
+    "repo": "https://github.com/Project-Shinkirou/CrySirror",
+    "tag": "0.2.0-shinki-13",
+    "assets": [
+      {
+        "name": "shinki-emu-core-crysirror-branch-main-97e2a706144cbd1bc7d39e5ff2f916a0bd1ff222cd48941e8615b3bb1e6407ba-ios-aarch64.zip",
+        "digest": "sha256:41e1e0048a173843fd1acb817c205fb9b001291a55c5320d084e2eda09d6a892"
+      },
+      {
+        "name": "shinki-emu-core-crysirror-branch-main-97e2a706144cbd1bc7d39e5ff2f916a0bd1ff222cd48941e8615b3bb1e6407ba-ohos-aarch64.zip",
+        "digest": "sha256:8de07a27145c4b41a49e3913c44c392b4a7f866a5cc472216319fa2cdc52a8e2"
+      }
+    ]
+  },
+  "shinki.emu.adv32": {
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-adv32",
+    "tag": "0.1.9",
+    "assets": [
+      {
+        "name": "shinki-emu-core-shinki-emu-adv32-0.1.9-ios-aarch64.zip",
+        "digest": "sha256:cacff84582fc8cb89191134fc35b28f27752efce53cd843d612464601dad0f0c"
+      },
+      {
+        "name": "shinki-emu-core-shinki-emu-adv32-0.1.9-ohos-aarch64.zip",
+        "digest": "sha256:a9c17d461e6988b50b736c9379590a2046906c003febac42fb0835873a4afb26"
+      }
+    ]
+  },
+  "shinki.emu.cmvs": {
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-cmvs",
+    "tag": "0.1.1",
+    "assets": [
+      {
+        "name": "shinki-emu-core-shinki-emu-cmvs-0.1.1-ios-aarch64.zip",
+        "digest": "sha256:404b5c063dae442f07bd2a5f6aba378e2fe2b1067d1652963800a09e67d5f064"
+      },
+      {
+        "name": "shinki-emu-core-shinki-emu-cmvs-0.1.1-ohos-aarch64.zip",
+        "digest": "sha256:14552c5e3446dae268f35168298971885445eabe30c6bd7f3436e82ff1de0a3b"
+      }
+    ]
+  },
+  "shinki.emu.lucifen": {
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-lucifen",
+    "tag": "0.1.11",
+    "assets": [
+      {
+        "name": "shinki-emu-core-shinki-emu-lucifen-0.1.11-ios-aarch64.zip",
+        "digest": "sha256:6229a1c41ff5797a1702716f2f940cc7f340d611fb27c2822400e886a592324b"
+      },
+      {
+        "name": "shinki-emu-core-shinki-emu-lucifen-0.1.11-ohos-aarch64.zip",
+        "digest": "sha256:c83a8ac6086eca57a59537c99f212dffae190df49d57604e057d1f229ead1974"
+      }
+    ]
+  },
+  "shinki.emu.musica": {
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-musica",
+    "tag": "0.1.0",
+    "assets": [
+      {
+        "name": "shinki-emu-core-shinki-emu-musica-0.1.0-ios-aarch64.zip",
+        "digest": "sha256:212acb92bfde9e4123c78a8572218a4aa72483c42674503064d740e05ce6b32a"
+      },
+      {
+        "name": "shinki-emu-core-shinki-emu-musica-0.1.0-ohos-aarch64.zip",
+        "digest": "sha256:c3dacf612cf2c67390f0bab152162059c6cf337bef2b0d054d719b5360c0c297"
+      }
+    ]
+  },
+  "NP2kai": {
+    "repo": "https://github.com/Project-Shinkirou/NP2kai",
+    "tag": "0.86.0-shinki-4",
+    "assets": [
+      {
+        "name": "shinki-emu-core-np2kai-branch-wx-alpha-e7a4b72f9024addcca79a5fd662f720f758987fba4bcf237ee037dfa10e0365b-android-aarch64.zip",
+        "digest": "sha256:bce43362da4efc7a8909f449c15ad0c3ebfc7df57fbe7ee5fb45e66ba0908bdf"
+      },
+      {
+        "name": "shinki-emu-core-np2kai-branch-wx-alpha-e7a4b72f9024addcca79a5fd662f720f758987fba4bcf237ee037dfa10e0365b-android-x86_64.zip",
+        "digest": "sha256:be1de1714ebe721c872b997c787361218a9106bf4a3f25ba3404792a462e657f"
+      },
+      {
+        "name": "shinki-emu-core-np2kai-branch-wx-alpha-e7a4b72f9024addcca79a5fd662f720f758987fba4bcf237ee037dfa10e0365b-linux-x86_64.zip",
+        "digest": "sha256:7022594e2720d61a8d43a70dd0fba8bd515045bcfb984c38edcf85361862b5c2"
+      },
+      {
+        "name": "shinki-emu-core-np2kai-branch-wx-alpha-e7a4b72f9024addcca79a5fd662f720f758987fba4bcf237ee037dfa10e0365b-ohos-aarch64.zip",
+        "digest": "sha256:f901097370ac2f25ad4812e5714b42174f2ed8b2041b10ec33b2941953e9f44b"
+      },
+      {
+        "name": "shinki-emu-core-np2kai-branch-wx-alpha-e7a4b72f9024addcca79a5fd662f720f758987fba4bcf237ee037dfa10e0365b-ohos-x86_64.zip",
+        "digest": "sha256:63303eec2ec4ec3200fcdd68a9e3ac7d32ab5bd236846c0b37c07d251263bacd"
+      }
+    ]
+  },
+  "ppsspp": {
+    "repo": "https://github.com/Project-Shinkirou/ppsspp",
+    "tag": "2.0.1-shinki-4",
+    "assets": [
+      {
+        "name": "shinki-emu-core-ppsspp-branch-master-bdc172dcc647c053d1a0793aa4e3811fe96da1197962a057a643db49a1be634e-android-aarch64.zip",
+        "digest": "sha256:e3b5bef2f2ee7590895e3fc6851db1e3d56c11c415cebc916034440fa91193f5"
+      },
+      {
+        "name": "shinki-emu-core-ppsspp-branch-master-bdc172dcc647c053d1a0793aa4e3811fe96da1197962a057a643db49a1be634e-android-x86_64.zip",
+        "digest": "sha256:862edc7473ae32427edff7e808fa5258e85d422e6a665358048a993338a5d5cb"
+      },
+      {
+        "name": "shinki-emu-core-ppsspp-branch-master-bdc172dcc647c053d1a0793aa4e3811fe96da1197962a057a643db49a1be634e-linux-x86_64.zip",
+        "digest": "sha256:1a86f2cb5cdaedc626a146923a2aa0cbb381c3d6eca36432abb03299776f0922"
+      },
+      {
+        "name": "shinki-emu-core-ppsspp-branch-master-bdc172dcc647c053d1a0793aa4e3811fe96da1197962a057a643db49a1be634e-ohos-aarch64.zip",
+        "digest": "sha256:f2ed8567da9f39a4761fff4111b306b65bd4441c88c4eb918358ea9f66ab1823"
+      },
+      {
+        "name": "shinki-emu-core-ppsspp-branch-master-bdc172dcc647c053d1a0793aa4e3811fe96da1197962a057a643db49a1be634e-ohos-x86_64.zip",
+        "digest": "sha256:39d49f637a9c33226059f58d4463e37be7077e02ab3518051fefbb833c530e1f"
+      }
+    ]
+  }
+}

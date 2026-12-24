@@ -124,6 +124,10 @@ const families = [...new Set(cores.map((core) => core.family))];
               {cmvsNotes[core.plugin_id] && <p>{cmvsNotes[core.plugin_id]}</p>}
               <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
 
+              {core.native_assets?.length && <div class="core-notes">
+                <p>{{'zh-cn': '独立核心包 · iOS 和 OpenHarmony 需组装并签名。平台标记仅表示已提供构建。', en: 'Core ZIPs · iOS and OpenHarmony require assembly and signing. Platform labels indicate build availability only.', ja: 'コア ZIP · iOS と OpenHarmony は組み込みと署名が必要です。表示はビルドの提供状況です。'}[locale]}</p>
+                <ul>{core.native_assets.map(asset => <li><a href={asset.url} title={asset.digest}>{asset.platform} · {asset.tag}</a></li>)}</ul>
+              </div>}
               {(core.publish_blocked || core.siblings.length > 0) && (
                 <ul class="core-notes">
                   {core.publish_blocked && (

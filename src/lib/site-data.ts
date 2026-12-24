@@ -305,6 +305,7 @@ export interface LogicalCore {
 
 /** One core of ShinkiEMU `build/cores.toml`, with targets in `build/targets.toml` order. */
 export interface MatrixCore {
+  native_assets?: {platform: string; digest: string; tag: string; url: string}[];
   core: string;
   plugin_id: string;
   family: string;
