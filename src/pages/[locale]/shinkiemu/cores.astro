@@ -128,6 +128,9 @@ const families = [...new Set(cores.map((core) => core.family))];
                 )}
               </div>
 
+              {core.plugin_id === 'shinki.emu.kid-engine' && (
+                <a href="https://github.com/Project-Shinkirou/shinki-emu-kid-engine/releases/tag/0.1.0">KID Engine 0.1.0 · Windows x64</a>
+              )}
               {coreNotes[core.plugin_id] && <p>{coreNotes[core.plugin_id]}</p>}
               {core.candidatePlatforms ? <p class="core-notes">{packageNote(locale, core.candidatePlatforms, core.plugin_id)} {core.plugin_id === 'shinki-emu-xsystem35' && <a href="https://github.com/Project-Shinkirou/xsystem35-sdl2/releases/tag/0.1.0">xsystem35-sdl2 0.1.0 · GitHub</a>} {core.plugin_id === 'yuka-rs' && <a href="https://github.com/Project-Shinkirou/yuka-rs/releases/tag/0.1.0">Yuka RS 0.1.0 · GitHub</a>}</p> : <>
               <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
