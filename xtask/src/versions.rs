@@ -35,7 +35,7 @@ const LEGACY_RELEASE_REPO: &str = "ShinkiEMU";
 const FIRST_PARTY: [(&str, &str); 5] = [
     ("shinki.emu.adv32", "shinki-emu-adv32"),
     ("shinki.emu.cmvs", "shinki-emu-cmvs"),
-    ("shinki.emu.flyingshine-dsf", "shinki-emu-flyingshine"),
+    ("shinki.emu.flyingshine-dsf", "shinki-emu-flyingshine-dsf"),
     ("shinki.emu.lucifen", "shinki-emu-lucifen"),
     ("shinki.emu.musica", "shinki-emu-musica"),
 ];

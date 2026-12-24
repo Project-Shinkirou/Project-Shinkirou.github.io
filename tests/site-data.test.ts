@@ -1498,7 +1498,7 @@ test('one v3 version has independent native and browser slots', () => {
 test('FlyingShine DSF releases bind to its designated owner repository', () => {
   assert.equal(
     designatedCoreRepo('shinki.emu.flyingshine-dsf'),
-    `${ORG}shinki-emu-flyingshine`,
+    `${ORG}shinki-emu-flyingshine-dsf`,
   );
   assert.equal(designatedCoreRepo('shinki.emu.flyingshine-dsf-unknown'), null);
 });
