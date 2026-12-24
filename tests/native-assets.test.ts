@@ -20,3 +20,19 @@ test('release assets update only published architectures', () => {
   assert.throws(() => applyNativeAssets(matrix, {CrySirror:{...pins.CrySirror, repo:'other'}}));
   assert.throws(() => applyNativeAssets(matrix, {CrySirror:{...pins.CrySirror, assets:[...pins.CrySirror.assets,...pins.CrySirror.assets]}}));
 });
+
+test('Apple assets may be published after other native platforms', () => {
+  const matrix: Parameters<typeof applyNativeAssets>[0] = [{
+    plugin_id: 'ppsspp', repo: pins.ppsspp.repo, targets: [], static_manager_targets: [],
+  }];
+  const old = pins.ppsspp.assets.find((a: {name: string}) => a.name.endsWith('-linux-x86_64.zip'));
+  const apple = {...old, tag: '2.0.1-shinki-5', name: old.name.replace('linux-x86_64', 'macos-aarch64')};
+  const apply = (tag: string) => applyNativeAssets(matrix, {
+    ppsspp: {...pins.ppsspp, assets: [old, {...apple, tag}]},
+  });
+  apply(apple.tag);
+  assert.equal(matrix[0].targets[1].target, 'aarch64-apple-darwin');
+  assert.ok(matrix[0].native_assets?.[0].url.includes('/' + pins.ppsspp.tag + '/'));
+  assert.ok(matrix[0].native_assets?.[1].url.includes('/' + apple.tag + '/'));
+  assert.throws(() => apply('../other'));
+});

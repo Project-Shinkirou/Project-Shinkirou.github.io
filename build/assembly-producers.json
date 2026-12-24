@@ -92,6 +92,16 @@
       {
         "name": "shinki-emu-core-np2kai-branch-wx-alpha-e7a4b72f9024addcca79a5fd662f720f758987fba4bcf237ee037dfa10e0365b-ohos-x86_64.zip",
         "digest": "sha256:63303eec2ec4ec3200fcdd68a9e3ac7d32ab5bd236846c0b37c07d251263bacd"
+      },
+      {
+        "name": "shinki-emu-core-np2kai-branch-wx-alpha-371ddb7bd9a6b8460bfd78f491154a808d4772121d56e570d72ef2046c7a88ef-ios-aarch64.zip",
+        "digest": "sha256:8d85a2790e40eac1ecce5c4d2dcc73d429837a8c7d44c7861d4630ebdbac8796",
+        "tag": "0.86.0-shinki-5"
+      },
+      {
+        "name": "shinki-emu-core-np2kai-branch-wx-alpha-371ddb7bd9a6b8460bfd78f491154a808d4772121d56e570d72ef2046c7a88ef-macos-x86_64.zip",
+        "digest": "sha256:3bfacfc95d453bc00f6e106c3ff6d5bc6b8302ccbb6f2993b84465aee8ca9fb4",
+        "tag": "0.86.0-shinki-5"
       }
     ]
   },
@@ -118,6 +128,16 @@
       {
         "name": "shinki-emu-core-ppsspp-branch-master-bdc172dcc647c053d1a0793aa4e3811fe96da1197962a057a643db49a1be634e-ohos-x86_64.zip",
         "digest": "sha256:39d49f637a9c33226059f58d4463e37be7077e02ab3518051fefbb833c530e1f"
+      },
+      {
+        "name": "shinki-emu-core-ppsspp-branch-master-bd22cb3c0108ac6d2dc6f5d47c507a0f1d452f793b145aeb1eda41c2423cbe77-macos-aarch64.zip",
+        "digest": "sha256:c4b37d3a808b5c839815def00a25d2627f80b70574e2debba08d49ab2286e387",
+        "tag": "2.0.1-shinki-5"
+      },
+      {
+        "name": "shinki-emu-core-ppsspp-branch-master-bd22cb3c0108ac6d2dc6f5d47c507a0f1d452f793b145aeb1eda41c2423cbe77-macos-x86_64.zip",
+        "digest": "sha256:7f4364f2eca24bb93e05b8df660a722559d9abafea3632082c3722022d2bd593",
+        "tag": "2.0.1-shinki-5"
       }
     ]
   }
