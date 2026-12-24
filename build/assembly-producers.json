@@ -102,6 +102,11 @@
         "name": "shinki-emu-core-np2kai-branch-wx-alpha-371ddb7bd9a6b8460bfd78f491154a808d4772121d56e570d72ef2046c7a88ef-macos-x86_64.zip",
         "digest": "sha256:3bfacfc95d453bc00f6e106c3ff6d5bc6b8302ccbb6f2993b84465aee8ca9fb4",
         "tag": "0.86.0-shinki-5"
+      },
+      {
+        "name": "shinki-emu-core-np2kai-branch-wx-alpha-bff32b5cdaa06cec00c6399a47224ae9c78853e01176af5b406207956cfb1569-macos-aarch64.zip",
+        "digest": "sha256:14031ea4290bc9d50623d957071f6192291d6d4224f834d974a9afb65ba1c85f",
+        "tag": "0.86.0-shinki-6"
       }
     ]
   },
