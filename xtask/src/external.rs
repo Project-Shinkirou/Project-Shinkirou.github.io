@@ -47,11 +47,8 @@ const VNDB_ENGINES: &[(&str, &[&str])] = &[
             "QLIE",
             "AVG32",
             "RealLive",
-            "NScripter",
-            "ONScripter",
             "CatSystem2",
             "Majiro",
-            "AliceSoft System4.X",
             "System-NNN",
             "codeX RScript",
             "N2System",
@@ -562,7 +559,18 @@ fn vndb_count(client: &Client, endpoint: &str, filters: &Value) -> Result<u64> {
 /// alongside VNDB catalog totals.
 pub fn vndb_coverage(client: &Client, inventory: &str) -> Result<VndbCoverage> {
     let total_vns = vndb_total_vns(client)?;
-    let family_list = family_engines(inventory)?;
+    let mut family_list = family_engines(inventory)?;
+    // Count the shared System3.X label once. VNDB does not distinguish the
+    // individual VM generations. Never extrapolate AI5WIN to all of AI5.
+    for (family, engines) in [
+        ("AliceSoft System 3.5–3.9", &["AliceSoft System3.X"][..]),
+        ("AI5WIN", &["AI5WIN"][..]),
+        ("Yuka System", &["Yuka System"][..]),
+        ("AliceSoft System4.X", &["AliceSoft System4.X"][..]),
+        ("NScripter / ONScripter", &["NScripter", "ONScripter"][..]),
+    ] {
+        family_list.push((family.to_owned(), engines));
+    }
     let engine_vns = vndb_count(client, "vn", &json!(["release", "=", ["engine", "!=", ""]]))?;
     let supported_engine_vns = vndb_count(client, "vn", &supported_engine_vn_filter(&family_list))?;
     ensure!(

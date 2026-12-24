@@ -1,5 +1,5 @@
 ---
-import DevelopmentCores from '../../../components/DevelopmentCores.astro';
+import CoverageSummary from '../../../components/CoverageSummary.astro';
 import Enhancements from '../../../components/Enhancements.astro';
 import { player } from '../../../lib/player.ts';
 import CompareSolutions from '../../../components/CompareSolutions.astro';
@@ -99,7 +99,7 @@ const jsonLd = {
       <p>{strings.engines.lead}</p>
     </div>
     <EngineGrid locale={locale} />
-    <DevelopmentCores locale={locale} />
+    <CoverageSummary locale={locale} />
     <p class="section-foot">
       <a class="button button-secondary" href={`${base}/shinkiemu/cores/`}>{strings.engines.allCores}</a>
     </p>

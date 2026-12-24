@@ -198,7 +198,9 @@ function loadData(dataDir: string): LoadedSnapshot {
   );
   const coverage = parseVndbCoverage(
     json('vndb-coverage.json'),
-    [...new Set(inventory.cores.map((core) => core.family))],
+    [...new Set(inventory.cores.map((core) => core.family)), ...(synthetic ? [] : [
+      'AliceSoft System 3.5–3.9', 'AI5WIN', 'Yuka System', 'AliceSoft System4.X', 'NScripter / ONScripter',
+    ])],
   );
   const data: SiteData = {
     synthetic,

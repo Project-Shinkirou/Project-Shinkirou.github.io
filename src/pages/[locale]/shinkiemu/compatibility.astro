@@ -1,5 +1,5 @@
 ---
-import DevelopmentCores from '../../../components/DevelopmentCores.astro';
+import CoverageSummary from '../../../components/CoverageSummary.astro';
 import { displayTitle } from '../../../lib/work-titles.ts';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
 import VndbTitle from '../../../components/VndbTitle.astro';
@@ -137,7 +137,7 @@ const submitUrl = COMPAT_ISSUE_URL;
     {!entries.some((entry) => entry.platform === 'web') &&
       <p>Web &middot; {locale === 'ja' ? '\u672a\u691c\u8a3c' : locale === 'en' ? 'Unverified' : '\u672a\u9a8c\u8bc1'}</p>}
     <p class="lead">{t.lead}</p>
-    <DevelopmentCores locale={locale} compact />
+    <CoverageSummary locale={locale} />
     <div class="actions">
       <a class="button button-primary" href={submitUrl}>{t.submit}</a>
     </div>
@@ -158,7 +158,7 @@ const submitUrl = COMPAT_ISSUE_URL;
           <tbody>
             {results.map(({ core, cells }) => (
               <tr>
-                <th scope="row">{core.core}</th>
+                <th scope="row">{core.core}{core.candidatePlatforms && <small class="matrix-sub">{core.family}</small>}</th>
                 {cells.map(cell => (
                   <td>
                     {cell.length === 0 ? <span class="muted">{t.unverified}</span> :

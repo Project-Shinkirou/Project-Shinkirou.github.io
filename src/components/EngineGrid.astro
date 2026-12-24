@@ -5,6 +5,7 @@ import PlatformStates from './PlatformStates.astro';
 import StateLegend from './StateLegend.astro';
 import { STRINGS, type Locale } from '../lib/i18n.ts';
 import { coreAnchor } from '../lib/platforms.ts';
+import { packageNote } from '../lib/integrations.ts';
 import { buildFamilies } from '../lib/site.ts';
 
 interface Props {
@@ -31,7 +32,9 @@ const families = buildFamilies;
             </li>
           ))}
         </ul>
-        <PlatformStates states={family.states} locale={locale} label={t.platforms(family.family)} />
+        {family.cores[0].candidatePlatforms
+          ? <p>{packageNote(locale, family.cores[0].candidatePlatforms)}</p>
+          : <PlatformStates states={family.states} locale={locale} label={t.platforms(family.family)} />}
       </li>
     ))
   }

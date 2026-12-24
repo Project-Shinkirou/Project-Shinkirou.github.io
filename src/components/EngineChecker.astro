@@ -4,6 +4,7 @@ import { displayTitle } from '../lib/work-titles.ts';
 // Server-rendered with every engine family from build/cores.toml and VNDB release
 // counts; client-side filtering matches family names, core names, common player
 // aliases (e.g. 吉里吉里, Kirikiroid, Key, RenPy) and tested compatibility titles.
+import { packageNote } from '../lib/integrations.ts';
 import PlatformStates from './PlatformStates.astro';
 import { LANG, STRINGS, type Locale } from '../lib/i18n.ts';
 import { coreAnchor } from '../lib/platforms.ts';
@@ -48,7 +49,7 @@ const families = buildFamilies
     const primaryCore = family.cores[0];
     const searchTokens = [
       family.family,
-      ...family.cores.flatMap((c) => [c.core, c.plugin_id, ...c.logical_cores.map((lc) => lc.family_name)]),
+      ...family.cores.flatMap((c) => [c.core, c.plugin_id, c.engineKey, ...c.logical_cores.map((lc) => lc.family_name)]),
       alias,
     ]
       .join(' ')
@@ -97,6 +98,7 @@ const testedWorks = [...workMap.values()].sort(
 const quickChips = families.slice(0, 8);
 const runnableEngineKeys = new Set<string>();
 for (const core of site.matrix) {
+  if (core.engineKey) runnableEngineKeys.add(core.engineKey);
   runnableEngineKeys.add(core.family.toLowerCase());
   for (const logical of core.logical_cores) {
     runnableEngineKeys.add(logical.family_id.toLowerCase());
@@ -195,7 +197,9 @@ const extraRecognized = site.recognized_engines
               </li>
             ))}
           </ul>
-          <PlatformStates states={family.states} locale={locale} label={strings.engines.platforms(family.family)} />
+          {family.primaryCore.candidatePlatforms
+            ? <p>{packageNote(locale, family.primaryCore.candidatePlatforms)}</p>
+            : <PlatformStates states={family.states} locale={locale} label={strings.engines.platforms(family.family)} />}
           <div class="checker-card-links">
             <a href={`${base}/shinkiemu/cores/#${coreAnchor(family.primaryCore.plugin_id)}`}>{t.viewCores}</a>
             <a href={`${base}/shinkiemu/compatibility/?core=${encodeURIComponent(family.primaryCore.plugin_id)}`}>{t.viewCompat}</a>

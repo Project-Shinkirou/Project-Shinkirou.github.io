@@ -1,5 +1,5 @@
 ---
-import DevelopmentCores from '../../../components/DevelopmentCores.astro';
+import { packageNote } from '../../../lib/integrations.ts';
 import PlatformStates from '../../../components/PlatformStates.astro';
 import StateLegend from '../../../components/StateLegend.astro';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
@@ -55,6 +55,7 @@ const cores = coreMatrix.map((core) => {
       core.family,
       core.plugin_id,
       core.license,
+      core.engineKey, core.candidatePlatforms,
       ...core.logical_cores.flatMap((logical) => [logical.id, logical.family_name]),
     ]
       .join(' ')
@@ -109,7 +110,7 @@ const families = [...new Set(cores.map((core) => core.family))];
                 <div class="core-title-group">
                   <h2 id={`${core.anchor}-title`}>{core.core}</h2>
                   <span class="chip">{core.family}</span>
-                  <span class="chip">{core.license}</span>
+                  {core.license && <span class="chip">{core.license}</span>}
                   {core.version && <code class="core-version-pill">{core.version}</code>}
                 </div>
                 {core.reports === 0 ? (
@@ -122,6 +123,7 @@ const families = [...new Set(cores.map((core) => core.family))];
               </div>
 
               {cmvsNotes[core.plugin_id] && <p>{cmvsNotes[core.plugin_id]}</p>}
+              {core.candidatePlatforms ? <p class="core-notes">{packageNote(locale, core.candidatePlatforms)}</p> : <>
               <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
 
               {core.native_assets?.length && <div class="core-notes">
@@ -355,6 +357,7 @@ const families = [...new Set(cores.map((core) => core.family))];
                   </div>
                 </details>
               </div>
+              </>}
             </section>
           ))
         }
@@ -364,7 +367,7 @@ const families = [...new Set(cores.map((core) => core.family))];
         {t.filterNoMatch}
       </p>
     </core-filter>
-    <DevelopmentCores locale={locale} />
+
   </div>
 </ProductLayout>
 

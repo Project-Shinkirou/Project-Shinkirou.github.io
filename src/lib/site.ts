@@ -4,7 +4,14 @@ import { engineFamilies } from './platforms.ts';
 import generated from '../generated/site-data.json';
 import type { SiteData } from './site-data.ts';
 
-export const site = generated as SiteData;
+import { integrations } from './integrations.ts';
+
+const snapshot = generated as SiteData;
+export const site = {
+  ...snapshot,
+  matrix: [...snapshot.matrix, ...integrations.filter(row =>
+    !snapshot.matrix.some(core => core.plugin_id === row.plugin_id))],
+};
 
 // Keep producer-only targets out of Manager downloads and v2 runtime metadata.
 export const webBuilds = site.web_builds ?? [];

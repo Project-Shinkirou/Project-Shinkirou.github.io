@@ -153,7 +153,7 @@ const zh = {
       listLabel: '各引擎家族在 VNDB 的发行版数',
       note: '按 VNDB 已登记引擎的发行条目统计；具体作品的实际运行表现请查看兼容性报告。',
       source: (date: string) => `数据来源：VNDB，${date}`,
-      uncounted: (names: string) => `${names} 在 VNDB 上尚未登记引擎字段，未计入上述比例。`,
+      uncounted: (names: string) => `未单独计入估算的引擎有 ${names}。System3.X 合并统计，不能区分各代。`,
       link: '查看核心列表',
     },
     platforms: {
@@ -932,7 +932,7 @@ const en: Strings = {
       listLabel: 'VNDB releases per engine family',
       note: 'Counted from VNDB releases with a recorded engine; check compatibility reports for per-title gameplay status.',
       source: (date: string) => `Source: VNDB, ${date}`,
-      uncounted: (names: string) => `${names} releases have no engine tag on VNDB and are excluded from the ratio above.`,
+      uncounted: (names: string) => `No separate estimate for ${names}. The System3.X label groups multiple versions.`,
       link: 'Browse cores',
     },
     platforms: {
@@ -1720,7 +1720,7 @@ const ja: Strings = {
       listLabel: 'エンジン系統ごとの VNDB リリース数',
       note: 'VNDB でエンジンが記録されたリリース項目に基づく集計です。各作品の実際の動作状況は互換性レポートをご覧ください。',
       source: (date: string) => `出典：VNDB、${date}`,
-      uncounted: (names: string) => `${names} は VNDB でエンジン欄が未登録のため、上の割合には含めていません。`,
+      uncounted: (names: string) => `${names} の個別集計はありません。System3.X は複数世代をまとめて集計しています。`,
       link: 'コア一覧を見る',
     },
     platforms: {
