@@ -57,15 +57,15 @@
   },
   "shinki.emu.musica": {
     "repo": "https://github.com/Project-Shinkirou/shinki-emu-musica",
-    "tag": "0.1.0",
+    "tag": "0.1.1",
     "assets": [
       {
-        "name": "shinki-emu-core-shinki-emu-musica-0.1.0-ios-aarch64.zip",
-        "digest": "sha256:212acb92bfde9e4123c78a8572218a4aa72483c42674503064d740e05ce6b32a"
+        "name": "shinki-emu-core-shinki-emu-musica-0.1.1-ios-aarch64.zip",
+        "digest": "sha256:5424d04ca1ea205f22a87de241fdeffb8c98bc90513dfa249d78a85787844c01"
       },
       {
-        "name": "shinki-emu-core-shinki-emu-musica-0.1.0-ohos-aarch64.zip",
-        "digest": "sha256:c3dacf612cf2c67390f0bab152162059c6cf337bef2b0d054d719b5360c0c297"
+        "name": "shinki-emu-core-shinki-emu-musica-0.1.1-ohos-aarch64.zip",
+        "digest": "sha256:62bbeb3004de5edba1d9a1463dc9304fc3cd19fb7ed3a469c3ed0f07437e9165"
       }
     ]
   },
@@ -148,6 +148,62 @@
         "name": "shinki-emu-core-ppsspp-branch-master-02158cd43f2ff8bf388461ae32d76cea5255ec08ebce40b440436ac3ef4f43d0-ios-aarch64.zip",
         "digest": "sha256:df052021660d3eb6e0b64524a00ce8cad67255ea8fd264135327bacdd8208993",
         "tag": "2.0.1-shinki-6"
+      }
+    ]
+  },
+  "shinki.emu.hunex-ps": {
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-hunex-ps",
+    "tag": "0.1.1",
+    "assets": [
+      {
+        "name": "shinki-emu-core-shinki-emu-hunex-ps-0.1.1-ios-aarch64.zip",
+        "digest": "sha256:d18dfaf9117ac13c9550a502c92f20eaab181e11f705b0ba55d653de57754286"
+      },
+      {
+        "name": "shinki-emu-core-shinki-emu-hunex-ps-0.1.1-ohos-aarch64.zip",
+        "digest": "sha256:eda53b77414c84c757b1a8770d3e1fb7f3f605ae813fe06aa4f089f1c568b339"
+      }
+    ]
+  },
+  "shinki.emu.kid-engine": {
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-kid-engine",
+    "tag": "0.1.1",
+    "assets": [
+      {
+        "name": "shinki-emu-core-shinki-emu-kid-engine-0.1.1-ios-aarch64.zip",
+        "digest": "sha256:149b18285a49f8c142b431a53326f6e0beb0cac0b8765a4c369b9a4a62c362b1"
+      },
+      {
+        "name": "shinki-emu-core-shinki-emu-kid-engine-0.1.1-ohos-aarch64.zip",
+        "digest": "sha256:cac9ce49ca1411a835ca99131ccf5c28cdb1bfa031711e86be609948da625224"
+      }
+    ]
+  },
+  "shinki.emu.ig-engine": {
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-ig-engine",
+    "tag": "0.1.2",
+    "assets": [
+      {
+        "name": "shinki-emu-core-shinki-emu-ig-engine-0.1.2-ios-aarch64.zip",
+        "digest": "sha256:dacbdc9616335f6cef788ee990cf4342fd7ba945a8786d411a5431b4689ff32f"
+      },
+      {
+        "name": "shinki-emu-core-shinki-emu-ig-engine-0.1.2-ohos-aarch64.zip",
+        "digest": "sha256:890d21e2c6cd69b86ad5f543cc9f66940b3f1ec3ee1d2eec6775c91333afa81d"
+      }
+    ]
+  },
+  "shinki.emu.flyingshine-dsf": {
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-flyingshine-dsf",
+    "tag": "0.1.1",
+    "assets": [
+      {
+        "name": "shinki-emu-core-shinki-emu-flyingshine-dsf-0.1.1-ios-aarch64.zip",
+        "digest": "sha256:be4d3af4a843b4fb5e0760d0baf87fe07b9dd209bdd3cc992807b07ca69e85e1"
+      },
+      {
+        "name": "shinki-emu-core-shinki-emu-flyingshine-dsf-0.1.1-ohos-aarch64.zip",
+        "digest": "sha256:6b5ca4b5e2529af15e018aa4eae777dc57c8e1a63908b9d8940c039011451b22"
       }
     ]
   }
