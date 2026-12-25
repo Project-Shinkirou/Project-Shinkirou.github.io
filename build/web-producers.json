@@ -40,9 +40,9 @@
   "shinki.emu.cmvs": {
     "variant": "browser-portable-v1",
     "repo": "https://github.com/Project-Shinkirou/shinki-emu-cmvs",
-    "commit": "15329c45db15767d3e9576edec45a98762418ec1",
-    "tag": "0.1.1",
-    "sha256": "3d7ea9a7072f0730fb717f8c66edf7fe9bfff8cfdb6aab5cdbd68cbf10c0790e",
+    "commit": "1045d971c4317a7e817c27d708189627cce17de7",
+    "tag": "0.1.2",
+    "sha256": "da7b46a8fb5bd93fd4e2547c3d491c9f90985b32696abbcf019962e077f25620",
     "targets": [
       "aarch64-apple-darwin",
       "aarch64-linux-android",
@@ -56,9 +56,9 @@
   "shinki.emu.adv32": {
     "variant": "browser-portable-v1",
     "repo": "https://github.com/Project-Shinkirou/shinki-emu-adv32",
-    "commit": "1a82c2f7bb46146f22cad13de905aa5b283f1583",
-    "tag": "0.1.9",
-    "sha256": "20f61170826fcb7a0be3a3ee22839f8ab1e689f899316703de304951a64dffab",
+    "commit": "7cae78e4677bce06a2b7d51b6120b7c035a4db7d",
+    "tag": "0.1.10",
+    "sha256": "d26044779fa013dcbcdddca375336044e7e20f7ab02c0050afa2ef262bcbab14",
     "targets": [
       "aarch64-apple-darwin",
       "aarch64-linux-android",
@@ -72,9 +72,9 @@
   "shinki.emu.lucifen": {
     "variant": "browser",
     "repo": "https://github.com/Project-Shinkirou/shinki-emu-lucifen",
-    "commit": "dfeb142c00e9020abe1f06f22ece6ad7773d300b",
-    "tag": "0.1.11",
-    "sha256": "d2de6053beeaefe305a020c0ebdff5f877436d6243a8da59979eaf6fe9470eb6",
+    "commit": "07b5ba91d60a0826692250f565a305421b4617a6",
+    "tag": "0.1.12",
+    "sha256": "45c88a40e6aeaaa7d034558d2949299953edabe324b75a25162bf2df6b85bc51",
     "targets": [
       "aarch64-apple-darwin",
       "aarch64-linux-android",

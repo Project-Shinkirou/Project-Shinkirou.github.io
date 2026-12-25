@@ -15,43 +15,43 @@
   },
   "shinki.emu.adv32": {
     "repo": "https://github.com/Project-Shinkirou/shinki-emu-adv32",
-    "tag": "0.1.9",
+    "tag": "0.1.10",
     "assets": [
       {
-        "name": "shinki-emu-core-shinki-emu-adv32-0.1.9-ios-aarch64.zip",
-        "digest": "sha256:cacff84582fc8cb89191134fc35b28f27752efce53cd843d612464601dad0f0c"
+        "name": "shinki-emu-core-shinki-emu-adv32-0.1.10-ios-aarch64.zip",
+        "digest": "sha256:b8f7e44b0df9cfbebf29886893200214c4945a3181712273ce1e9da18ba57e4f"
       },
       {
-        "name": "shinki-emu-core-shinki-emu-adv32-0.1.9-ohos-aarch64.zip",
-        "digest": "sha256:a9c17d461e6988b50b736c9379590a2046906c003febac42fb0835873a4afb26"
+        "name": "shinki-emu-core-shinki-emu-adv32-0.1.10-ohos-aarch64.zip",
+        "digest": "sha256:6a9a713661871ba47d7561ea497c52d2b0a8156d138e71d3f2add1581c42e0a6"
       }
     ]
   },
   "shinki.emu.cmvs": {
     "repo": "https://github.com/Project-Shinkirou/shinki-emu-cmvs",
-    "tag": "0.1.1",
+    "tag": "0.1.2",
     "assets": [
       {
-        "name": "shinki-emu-core-shinki-emu-cmvs-0.1.1-ios-aarch64.zip",
-        "digest": "sha256:404b5c063dae442f07bd2a5f6aba378e2fe2b1067d1652963800a09e67d5f064"
+        "name": "shinki-emu-core-shinki-emu-cmvs-0.1.2-ios-aarch64.zip",
+        "digest": "sha256:d45dcdebd8e444282053cb03096bbce24d45ec573ab58ef3bb19fe6cf256e5f0"
       },
       {
-        "name": "shinki-emu-core-shinki-emu-cmvs-0.1.1-ohos-aarch64.zip",
-        "digest": "sha256:14552c5e3446dae268f35168298971885445eabe30c6bd7f3436e82ff1de0a3b"
+        "name": "shinki-emu-core-shinki-emu-cmvs-0.1.2-ohos-aarch64.zip",
+        "digest": "sha256:ca28545eb3357562b95c499005cd082cab40b416cc82089928e41210262ee1e4"
       }
     ]
   },
   "shinki.emu.lucifen": {
     "repo": "https://github.com/Project-Shinkirou/shinki-emu-lucifen",
-    "tag": "0.1.11",
+    "tag": "0.1.12",
     "assets": [
       {
-        "name": "shinki-emu-core-shinki-emu-lucifen-0.1.11-ios-aarch64.zip",
-        "digest": "sha256:6229a1c41ff5797a1702716f2f940cc7f340d611fb27c2822400e886a592324b"
+        "name": "shinki-emu-core-shinki-emu-lucifen-0.1.12-ios-aarch64.zip",
+        "digest": "sha256:de50677e29795dfe0d684dd930463e40cff7e7d9e3ec643213da90957fddc79e"
       },
       {
-        "name": "shinki-emu-core-shinki-emu-lucifen-0.1.11-ohos-aarch64.zip",
-        "digest": "sha256:c83a8ac6086eca57a59537c99f212dffae190df49d57604e057d1f229ead1974"
+        "name": "shinki-emu-core-shinki-emu-lucifen-0.1.12-ohos-aarch64.zip",
+        "digest": "sha256:5a37ec3146016c07b91d58e8bd1a7580314eb8d6027ce2a371b1c9f9ddb597b1"
       }
     ]
   },
