@@ -130,7 +130,10 @@ const families = [...new Set(cores.map((core) => core.family))];
               </div>
 
               {core.candidatePlatforms && core.upstream && (
-                <p>{t.upstream} · <a href={core.upstream}>{core.upstreamName}</a></p>
+                <p>
+                  {t.upstream} · <a href={core.upstream}>{core.upstreamName}</a>
+                  {core.repo && <><br />{t.sourceRepo} · <a href={core.repo}>{core.repoName}</a></>}
+                </p>
               )}
               {core.logical_cores.length > 0 && (
                 <details class="core-disclosure">

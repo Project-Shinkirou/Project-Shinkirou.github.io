@@ -9,10 +9,10 @@ const rows = [
   ['ai5-sdl2', 'AI5-SDL2', 'ai5win', 'AI5WIN', 'Windows · Linux'],
   ['onscripter-yuri', 'ONScripter Yuri', 'onscripter', 'NScripter / ONScripter', 'Windows · Linux · Web'],
   ['yuka-rs', 'Yuka RS', 'yuka-system', 'Yuka System', 'Windows · Linux · Android · Web'],
-  ['shinki.emu.vnrevival', 'VNRevival', 'vnrevival', 'Overflow / TOPCAT', 'Windows · Web'],
+  ['VNRevival', 'VNRevival', 'vnrevival', 'Overflow / TOPCAT', 'Windows · Web'],
 ];
 
-// Group them for discovery without adding an installable package to the catalog.
+// Group five logical cores for discovery without adding an installable package to the catalog.
 const vnRevival = [
   ['overflow-adv2', 'Overflow ADV2'], ['overflow-adv3', 'Overflow ADV3'],
   ['overflow-mainsys', 'Overflow MAINSYS'], ['overflow-mainsystem', 'Overflow MainSystem'],
@@ -21,10 +21,11 @@ const vnRevival = [
 
 export const integrations: MatrixCore[] = rows.map(([plugin_id, core, engineKey, family, candidatePlatforms]) => ({
   plugin_id, core, engineKey, family, candidatePlatforms,
-  targets: [], static_manager_targets: [], logical_cores: plugin_id === 'shinki.emu.vnrevival' ? vnRevival : [],
-  license: '', repo: '', version: null, revision: null, revision_repo: null,
+  targets: [], static_manager_targets: [], logical_cores: plugin_id === 'VNRevival' ? vnRevival : [],
+  license: '', version: null, revision: null, revision_repo: null,
+  repo: plugin_id === 'VNRevival' ? 'https://github.com/Project-Shinkirou/VNRevival' : '',
   release: null, adapter_branch: null, identity: null, publish_blocked: null,
-  upstream: plugin_id === 'shinki.emu.vnrevival' ? 'https://github.com/Yamato6/VNRevival' : null,
+  upstream: plugin_id === 'VNRevival' ? 'https://github.com/Yamato6/VNRevival' : null,
 }));
 
 export const kidNote = {
@@ -33,7 +34,7 @@ export const kidNote = {
   ja: 'Never7 PC 版、Never7 PSP 英語パッチ版、Ever17 PSP 版で動作確認済み。PSP 版は Manager 0.8.1 以降で展開済みフォルダーを開いてください。PC 版の一部画像と英語パッチ版の一部台詞に問題があります。PC での動画再生には KID_ENGINE_FFMPEG を設定してください。',
 };
 
-export const packageNote = (locale: Locale, platforms: string, id: string) => id === 'shinki.emu.vnrevival' ? ({
+export const packageNote = (locale: Locale, platforms: string, id: string) => id === 'VNRevival' ? ({
   'zh-cn': 'ShinkiEMU 适配包含五个逻辑核心，尚未正式发布。',
   en: 'The ShinkiEMU adapter groups five logical cores and has not yet been released.',
   ja: '5 つの論理コアをまとめた ShinkiEMU 向けアダプターは未公開です。',

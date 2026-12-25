@@ -8,7 +8,7 @@ test('integrated engines are searchable without creating releases or download ta
   assert.equal(new Set(integrations.map(row => coreAnchor(row.plugin_id))).size, 7);
   const variants = integrations.filter(row => row.core.startsWith('VNRevival'));
   assert.equal(variants.length, 1);
-  assert.equal(variants[0].plugin_id, 'shinki.emu.vnrevival');
+  assert.equal(variants[0].plugin_id, 'VNRevival');
   assert.equal(variants[0].upstream, 'https://github.com/Yamato6/VNRevival');
   assert.deepEqual(variants[0].logical_cores.map(row => row.id), [
     'shinki.overflow-adv2.vnr', 'shinki.overflow-adv3.vnr', 'shinki.overflow-mainsys.vnr',
@@ -17,7 +17,7 @@ test('integrated engines are searchable without creating releases or download ta
   for (const row of integrations) {
     assert.ok(row.engineKey && row.candidatePlatforms);
     assert.equal(row.release, null);
-    assert.equal(row.repo, '');
+    assert.equal(row.repo, row.plugin_id === 'VNRevival' ? 'https://github.com/Project-Shinkirou/VNRevival' : '');
     assert.deepEqual(row.targets, []);
     assert.deepEqual(row.static_manager_targets, []);
   }
