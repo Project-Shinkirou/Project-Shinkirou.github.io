@@ -360,7 +360,7 @@ function writePublishedSnapshot(
 
 // Bind the matrix to reviewed releases. Platform availability conveys no game test result.
 function applyWebReleases(site: SiteData, rows: RuntimeCoreRelease[]) {
-  const pins: Record<string, {repo: string; tag: string; commit: string; sha256: string; targets: string[]; family?: string; family_id?: string}> =
+  const pins: Record<string, {repo: string; tag: string; commit: string; sha256: string; targets: string[]; core?: string; family?: string; family_id?: string}> =
     JSON.parse(readInside(root, 'build/web-producers.json').toString('utf8'));
   site.web_builds = [];
   for (const [plugin, pin] of Object.entries(pins)) {
@@ -386,6 +386,7 @@ function applyWebReleases(site: SiteData, rows: RuntimeCoreRelease[]) {
     };
     if (existing) {
       Object.assign(existing, current);
+      if (pin.core) existing.core = pin.core;
       for (const target of existing.targets) {
         if (pin.targets.includes(target.target)) {
           target.status = 'supported';
@@ -394,7 +395,7 @@ function applyWebReleases(site: SiteData, rows: RuntimeCoreRelease[]) {
       }
     }
     else site.matrix.push({
-      ...current, plugin_id: plugin, core: win.runtime.display_name, family,
+      ...current, plugin_id: plugin, core: pin.core ?? win.runtime.display_name, family,
       logical_cores: [], publish_blocked: null, static_manager_targets: [],
       targets: batch.filter(row => row.platform !== 'web-wasm32')
         .map(row => ({target: row.runtime.target, status: 'supported' as const, reason: null})),

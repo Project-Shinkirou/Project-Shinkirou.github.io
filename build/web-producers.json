@@ -91,6 +91,7 @@
     "commit": "10f9ea702123927db5dd81a1aa8d4fb8941efef5",
     "tag": "0.1.1",
     "sha256": "d9f5fc2288940f7c383ada7440e6244880cdac0c4c21a47f7fc3995c900ab5ff",
+    "core": "sgre-rs",
     "family": "Kaleido ADV Workshop",
     "family_id": "kaleido",
     "targets": [
