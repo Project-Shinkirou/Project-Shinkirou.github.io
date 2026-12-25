@@ -147,10 +147,6 @@ const families = [...new Set(cores.map((core) => core.family))];
               {core.candidatePlatforms ? <p class="core-notes">{packageNote(locale, core.candidatePlatforms, core.plugin_id)} {core.plugin_id === 'shinki-emu-xsystem35' && <a href="https://github.com/Project-Shinkirou/xsystem35-sdl2/releases/tag/0.1.0">xsystem35-sdl2 0.1.0 · GitHub</a>} {core.plugin_id === 'yuka-rs' && <a href="https://github.com/Project-Shinkirou/yuka-rs/releases/tag/0.1.0">Yuka RS 0.1.0 · GitHub</a>}</p> : <>
               <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
 
-              {core.native_assets?.length && <div class="core-notes">
-                <p>{{'zh-cn': '独立核心包 · iOS 和 OpenHarmony 需组装并签名。平台标记仅表示已提供构建。', en: 'Core ZIPs · iOS and OpenHarmony require assembly and signing. Platform labels indicate build availability only.', ja: 'コア ZIP · iOS と OpenHarmony は組み込みと署名が必要です。表示はビルドの提供状況です。'}[locale]}</p>
-                <ul>{core.native_assets.map(asset => <li><a href={asset.url} title={asset.digest}>{asset.platform} · {asset.tag}</a></li>)}</ul>
-              </div>}
               {(core.publish_blocked || core.siblings.length > 0) && (
                 <ul class="core-notes">
                   {core.publish_blocked && (
@@ -367,9 +363,8 @@ const families = [...new Set(cores.map((core) => core.family))];
                                 <span class={`chip chip-${target.status === 'blocked' ? 'blocked' : 'supported'}`}>
                                   {target.status === 'blocked' ? t.blocked : t.supported}
                                 </span>
-                                {target.status === 'static' && <span class="chip chip-static">{t.staticBadge}</span>}
                               </td>
-                              <td>{target.status === 'static' ? null : target.reason}</td>
+                              <td>{target.reason}</td>
                             </tr>
                           ))}
                         </tbody>

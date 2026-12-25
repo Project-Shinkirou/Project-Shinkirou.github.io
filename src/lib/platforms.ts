@@ -9,8 +9,7 @@ import type { BuildTarget, ManagerAsset, ManagerRelease, MatrixCore, Platform } 
 /** Order of platform cards and icons on product pages. */
 export const PLATFORM_ORDER: readonly Platform[] = ['windows', 'macos', 'linux', 'android', 'ios', 'ohos'];
 
-/** `static`: no standalone package, but the core ships inside the Manager package (iOS Framework or OHOS HAP library). */
-export type PlatformState = 'supported' | 'static' | 'blocked' | 'none';
+export type PlatformState = 'supported' | 'blocked' | 'none';
 
 /** Fragment id of a core's card on the cores page (linked from the product pages). */
 export function coreAnchor(pluginId: string): string {
@@ -40,8 +39,7 @@ export function corePluginOwners(matrix: readonly MatrixCore[]): Map<string, Mat
 }
 
 /**
- * One core per platform: buildable when any of its targets there is buildable,
- * otherwise static when any target bundles it in the Manager. Both are green.
+ * A supported target makes its platform available.
  */
 export function corePlatformStates(
   core: MatrixCore,
@@ -52,13 +50,12 @@ export function corePlatformStates(
     const own = core.targets.filter((target) => platformOf.get(target.target) === platform);
     let state: PlatformState = 'none';
     if (own.some((target) => target.status === 'supported')) state = 'supported';
-    else if (own.some((target) => target.status === 'static')) state = 'static';
     else if (own.length > 0) state = 'blocked';
     return { platform, state };
   });
 }
 
-const STATE_RANK: Record<PlatformState, number> = { supported: 3, static: 2, blocked: 1, none: 0 };
+const STATE_RANK: Record<PlatformState, number> = { supported: 3, blocked: 1, none: 0 };
 
 export interface EngineFamily {
   family: string;
@@ -94,34 +91,11 @@ export function managerPlatforms(targets: readonly BuildTarget[]): { available: 
   return { available, blocked: listed.filter((platform) => !available.includes(platform)) };
 }
 
-/** Per platform, the cores bundled in the Manager package there (platforms without any are left out). */
-export function embeddedCores(
-  matrix: readonly MatrixCore[],
-  targets: readonly BuildTarget[],
-): { platform: Platform; cores: MatrixCore[] }[] {
-  return PLATFORM_ORDER.map((platform) => ({
+export function assemblyCores<T extends Pick<MatrixCore, 'plugin_id' | 'native_assets'>>(matrix: readonly T[]) {
+  return (['ios', 'ohos'] as const).map(platform => ({
     platform,
-    cores: matrix.filter((core) =>
-      corePlatformStates(core, targets).some((entry) => entry.platform === platform && entry.state === 'static'),
-    ),
-  })).filter((entry) => entry.cores.length > 0);
-}
-
-/**
- * Per platform where the Manager embeds cores: the embedded cores, and the
- * cores that list targets there but none of them is buildable or embedded.
- */
-export function embeddedCoreStatus(
-  matrix: readonly MatrixCore[],
-  targets: readonly BuildTarget[],
-): { platform: Platform; embedded: MatrixCore[]; blocked: MatrixCore[] }[] {
-  return embeddedCores(matrix, targets).map(({ platform, cores }) => ({
-    platform,
-    embedded: cores,
-    blocked: matrix.filter((core) =>
-      corePlatformStates(core, targets).some((entry) => entry.platform === platform && entry.state === 'blocked'),
-    ),
-  }));
+    cores: matrix.filter(core => core.native_assets?.some(asset => asset.platform.startsWith(platform + '-'))),
+  })).filter(entry => entry.cores.length > 0);
 }
 
 export interface ManagerDownload {

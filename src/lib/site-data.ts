@@ -280,14 +280,7 @@ export interface PatchEntry {
 
 export interface MatrixTarget {
   target: string;
-  /**
-   * `static`: the core ships inside the Manager package on this target (a
-   * signed iOS Framework from `ios_framework`, or an OpenHarmony HAP library
-   * from `ohos_hap`). It is available to players there even though no
-   * standalone core package exists, so it counts as supported.
-   */
-  status: 'supported' | 'static' | 'blocked';
-  /** Why the target is blocked, or why a bundled target has no standalone package. */
+  status: 'supported' | 'blocked';
   reason: string | null;
 }
 
@@ -337,8 +330,6 @@ export interface MatrixCore {
   identity: CoreIdentity | null;
   /** Non-empty when binaries are withheld until distribution review closes. */
   publish_blocked: string | null;
-  /** Targets where the core ships inside the Manager package rather than as a standalone package. */
-  static_manager_targets: string[];
   targets: MatrixTarget[];
 }
 
@@ -1615,7 +1606,6 @@ export function parseBuildInventory(targetsValue: Json, coresValue: Json, versio
     });
   });
   const triples = targets.map((target) => target.triple);
-  const managerShips = new Set(targets.filter((target) => target.manager.status === 'supported').map((target) => target.triple));
 
   const coresFile = record(coresValue, 'build-cores.toml');
   if (coresFile.schema !== BUILD_CORES_SCHEMA) {
@@ -1661,9 +1651,7 @@ export function parseBuildInventory(targetsValue: Json, coresValue: Json, versio
     });
     const missing = triples.filter((triple) => !status[triple]);
     if (missing.length > 0) throw new DataError(where, `no supported/blocked status for ${missing.join(', ')}`);
-    // A signed iOS Framework or an OpenHarmony HAP library ships inside the
-    // Manager package, so players have the core wherever that Manager ships;
-    // the inventory's `blocked` reason explains why no standalone package exists.
+    // Validate legacy recipes. Only reviewed release assets establish mobile availability.
     if (core.ios_framework !== undefined && typeof core.ios_framework !== 'boolean') {
       throw new DataError(`${where}.ios_framework`, 'expected a boolean');
     }
@@ -1673,7 +1661,6 @@ export function parseBuildInventory(targetsValue: Json, coresValue: Json, versio
     ].filter((triple) => triples.includes(triple));
     for (const triple of bundled) {
       if (supported.includes(triple)) throw new DataError(where, `${triple} is both a standalone and a bundled target`);
-      if (managerShips.has(triple)) status[triple] = { ...status[triple], status: 'static' };
     }
     for (const [triple, reason] of targetBlocked) status[triple] = { target: triple, status: 'blocked', reason };
     const publishBlocked = text(core.publish_blocked ?? '', `${where}.publish_blocked`, 0, 1024);
@@ -1684,7 +1671,6 @@ export function parseBuildInventory(targetsValue: Json, coresValue: Json, versio
       license: text(core.license, `${where}.license`, 1, 256),
       logical_cores,
       publish_blocked: publishBlocked === '' ? null : publishBlocked,
-      static_manager_targets: triples.filter((triple) => status[triple].status === 'static'),
       targets: triples.map((triple) => status[triple]),
     };
 

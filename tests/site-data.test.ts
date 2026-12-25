@@ -128,7 +128,7 @@ function versions(): { schema: string; cores: Record<string, VersionEntry> } {
   };
 }
 
-test('signed iOS Frameworks and OHOS HAP libraries are bundled targets; the private OHOS simulator is left out', () => {
+test('legacy mobile recipes alone do not enable iOS or OpenHarmony targets', () => {
   const inventory = parseBuildInventory(targets, cores(), versions());
   assert.deepEqual(inventory.targets.map((target) => target.triple), [
     'x86_64-pc-windows-msvc',
@@ -138,12 +138,10 @@ test('signed iOS Frameworks and OHOS HAP libraries are bundled targets; the priv
   const [rfvp, musica] = inventory.cores;
   assert.deepEqual(rfvp.targets, [
     { target: 'x86_64-pc-windows-msvc', status: 'supported', reason: null },
-    { target: 'aarch64-apple-ios', status: 'static', reason: IOS_BUNDLED },
+    { target: 'aarch64-apple-ios', status: 'blocked', reason: IOS_BUNDLED },
     { target: 'aarch64-unknown-linux-ohos', status: 'blocked', reason: 'No OHOS adapter.' },
   ]);
-  assert.deepEqual(rfvp.static_manager_targets, ['aarch64-apple-ios']);
-  assert.deepEqual(musica.targets.map((target) => target.status), ['supported', 'blocked', 'static']);
-  assert.deepEqual(musica.static_manager_targets, ['aarch64-unknown-linux-ohos']);
+  assert.deepEqual(musica.targets.map((target) => target.status), ['supported', 'blocked', 'blocked']);
 });
 
 test('a bundled core is not available where the Manager itself is blocked, and cannot also be standalone there', () => {
@@ -257,7 +255,7 @@ test('a blocked target overrides supported_targets, bundled targets and manager_
 test('an empty blocked string leaves the target unaffected', () => {
   const emptyBlocked = { ...targets, targets: targets.targets.map((target) => ({ ...target, blocked: '' })) };
   const [rfvp] = parseBuildInventory(emptyBlocked, cores(), versions()).cores;
-  assert.equal(rfvp.targets[1].status, 'static');
+  assert.equal(rfvp.targets[1].status, 'blocked');
 });
 
 test('multi-engine cores expose logical core IDs and reject duplicates', () => {

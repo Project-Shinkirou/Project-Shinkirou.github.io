@@ -397,7 +397,7 @@ function applyWebReleases(site: SiteData, rows: RuntimeCoreRelease[]) {
     }
     else site.matrix.push({
       ...current, plugin_id: plugin, core: pin.core ?? win.runtime.display_name, family,
-      logical_cores: [], publish_blocked: null, static_manager_targets: [],
+      logical_cores: [], publish_blocked: null,
       targets: batch.filter(row => row.platform !== 'web-wasm32')
         .map(row => ({target: row.runtime.target, status: 'supported' as const, reason: null})),
     });

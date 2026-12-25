@@ -19,7 +19,6 @@ test('integrated engines are searchable without creating releases or download ta
     assert.equal(row.release, null);
     assert.equal(row.repo, row.plugin_id === 'VNRevival' ? 'https://github.com/Project-Shinkirou/VNRevival' : '');
     assert.deepEqual(row.targets, []);
-    assert.deepEqual(row.static_manager_targets, []);
   }
 });
 

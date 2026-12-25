@@ -160,7 +160,6 @@ const zh = {
       title: (n: number) => `${n} 大平台覆盖`,
       body: (names: string) => `支持 ${names} 构建目标，兼顾桌面端与移动端体验。`,
       blocked: (names: string) => `${names} 暂未开放。`,
-      embedded: (platform: string, n: number) => `${platform} 有 ${n} 个核心定义了静态集成配置。`,
       link: '平台与构建矩阵',
     },
     enhancements: {
@@ -241,8 +240,6 @@ const zh = {
     legend: '图例',
     legendSupported: '至少一个目标可构建',
     legendBlocked: '全部目标阻塞',
-    legendStatic: '静态集成配置（圆点），不代表基础包预装或已有组件发布',
-    static: '静态集成配置',
     label: (platform: string, state: string) => `${platform}：${state}`,
   },
   download: {
@@ -375,7 +372,6 @@ const zh = {
     reason: '原因',
     supported: '可构建',
     blocked: '阻塞',
-    staticBadge: '静态集成配置',
     supportedNote: '标注「可构建」表示该平台已有构建配置；实际安装包下载与运行情况请参考下方发布列表和兼容性报告。',
     publishBlocked: '暂不发布二进制',
     coreVersion: '核心版本',
@@ -528,7 +524,6 @@ const zh = {
     appliesTo: '适用目标',
     supported: '可构建',
     blocked: '阻塞',
-    staticNote: '静态集成配置',
     product: '核心发布与兼容性见 ShinkiEMU 产品页面。',
   },
   notFound: {
@@ -796,10 +791,9 @@ const zh = {
     reports: (n: number) =>
       n === 0 ? '兼容性数据库正在收集首批社区实测报告。' : `兼容性数据库已收录 ${n} 条社区实测报告。`,
     mobileTitle: '移动平台进展',
-    mobileEmbedded: (platform: string, names: string) => `${platform} 静态集成配置（非预装）：${names}。`,
-    mobileBlocked: (platform: string, names: string) => `${platform} 构建受阻：${names}。`,
+    mobileAvailable: (platform: string, names: string) => `${platform} 可用核心：${names}。`,
     ohosNote: 'HarmonyOS / OpenHarmony 版提供 ARM64 测试签名 HAP。零售设备可能需要重新签名。',
-    mobileSource: (version: string) => `Manager ${version} 发布说明 · 构建配置`,
+    mobileSource: (version: string) => `Manager ${version} 发布说明`,
     roukakuBody:
       'RoukakuEngine 目前暂停功能开发，暂不提供预编译安装包；源码与文档持续公开，可按快速开始指南自行构建体验。',
     roukakuTitle: '暂停开发',
@@ -939,7 +933,6 @@ const en: Strings = {
       title: (n: number) => `${n} ${n === 1 ? 'platform' : 'platforms'}`,
       body: (names: string) => `Build targets span ${names} across desktop and mobile.`,
       blocked: (names: string) => `${names}: coming later.`,
-      embedded: (platform: string, n: number) => `${platform} has ${n} static core build configurations.`,
       link: 'Platform and build matrix',
     },
     enhancements: {
@@ -1020,8 +1013,6 @@ const en: Strings = {
     legend: 'Legend',
     legendSupported: 'At least one target buildable',
     legendBlocked: 'All targets blocked',
-    legendStatic: 'Static build configuration (dot). No guarantee of a preinstalled core or published component.',
-    static: 'Static build configuration',
     label: (platform: string, state: string) => `${platform}: ${state}`,
   },
   download: {
@@ -1155,7 +1146,6 @@ const en: Strings = {
     reason: 'Reason',
     supported: 'Buildable',
     blocked: 'Blocked',
-    staticBadge: 'Static build configuration',
     supportedNote:
       '“Buildable” marks targets configured in the build manifest; see published packages below for downloads and compatibility reports for gameplay results.',
     publishBlocked: 'Binaries withheld',
@@ -1312,7 +1302,6 @@ const en: Strings = {
     appliesTo: 'Targets',
     supported: 'Buildable',
     blocked: 'Blocked',
-    staticNote: 'Static build configuration',
     product: 'Core releases and compatibility are on the ShinkiEMU product pages.',
   },
   notFound: {
@@ -1585,11 +1574,10 @@ const en: Strings = {
         ? 'The compatibility database is collecting its first community playtest reports.'
         : `The compatibility database has ${n} community ${n === 1 ? 'report' : 'reports'}.`,
     mobileTitle: 'Mobile platforms',
-    mobileEmbedded: (platform: string, names: string) => `${platform} static build configurations (not preinstalled): ${names}.`,
-    mobileBlocked: (platform: string, names: string) => `Blocked builds for ${platform}: ${names}.`,
+    mobileAvailable: (platform: string, names: string) => `${platform} available cores: ${names}.`,
     ohosNote:
       'The HarmonyOS / OpenHarmony Manager ships as a test-signed ARM64 HAP. Retail devices may require re-signing.',
-    mobileSource: (version: string) => `Manager ${version} release notes · Build configuration`,
+    mobileSource: (version: string) => `Manager ${version} release notes`,
     roukakuBody:
       'RoukakuEngine feature development is currently paused with no prebuilt binaries. The source code and documentation remain public and buildable from source.',
     roukakuTitle: 'Development paused',
@@ -1727,7 +1715,6 @@ const ja: Strings = {
       title: (n: number) => `${n} のプラットフォーム`,
       body: (names: string) => `${names} 向けのビルドターゲットを用意し、デスクトップからモバイルまで対応しています。`,
       blocked: (names: string) => `${names} は今後対応予定です。`,
-      embedded: (platform: string, n: number) => `${platform} には ${n} 件の静的組み込み設定があります。`,
       link: 'プラットフォームとビルドマトリクス',
     },
     enhancements: {
@@ -1807,8 +1794,6 @@ const ja: Strings = {
     legend: '凡例',
     legendSupported: '1 つ以上のターゲットでビルド可能',
     legendBlocked: 'すべてのターゲットでビルド不可',
-    legendStatic: '点付きは静的組み込み設定です。標準パッケージへの同梱や部品の公開を示しません。',
-    static: '静的組み込み設定',
     label: (platform: string, state: string) => `${platform}：${state}`,
   },
   download: {
@@ -1941,7 +1926,6 @@ const ja: Strings = {
     reason: '理由',
     supported: 'ビルド可能',
     blocked: 'ビルド不可',
-    staticBadge: '静的組み込み設定',
     supportedNote:
       '「ビルド可能」はビルド設定が用意されていることを示します。配布パッケージの有無や実機での動作は下のリリース一覧と互換性レポートをご確認ください。',
     publishBlocked: 'バイナリ非公開',
@@ -2095,7 +2079,6 @@ const ja: Strings = {
     appliesTo: '対象',
     supported: 'ビルド可能',
     blocked: 'ビルド不可',
-    staticNote: '静的組み込み設定',
     product: 'コアのリリースと互換性は ShinkiEMU の製品ページにあります。',
   },
   notFound: {
@@ -2368,11 +2351,10 @@ const ja: Strings = {
         ? '互換性データベースでは最初のコミュニティ動作確認レポートを募集しています。'
         : `互換性データベースに ${n} 件のコミュニティレポートが登録されています。`,
     mobileTitle: 'モバイルの進捗',
-    mobileEmbedded: (platform: string, names: string) => `${platform} の静的組み込み設定（標準では未収録）：${names}。`,
-    mobileBlocked: (platform: string, names: string) => `${platform} のビルドがブロックされているコア：${names}。`,
+    mobileAvailable: (platform: string, names: string) => `${platform} の利用可能なコア：${names}。`,
     ohosNote:
       'HarmonyOS / OpenHarmony 版 Manager はテスト署名済みの ARM64 HAP です。市販端末では再署名が必要な場合があります。',
-    mobileSource: (version: string) => `Manager ${version} リリースノート · ビルド設定`,
+    mobileSource: (version: string) => `Manager ${version} リリースノート`,
     roukakuBody:
       'RoukakuEngine は現在機能開発を休止しており、ビルド済みバイナリは公開していません。ソースとドキュメントは引き続き公開しており、ソースからビルドできます。',
     roukakuTitle: '開発休止中',

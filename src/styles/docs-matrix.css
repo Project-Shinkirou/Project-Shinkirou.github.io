@@ -51,8 +51,7 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.matrix-state.is-supported,
-.matrix-state.is-static {
+.matrix-state.is-supported {
   background: var(--st-perfect-bg);
   color: var(--st-perfect-fg);
 }

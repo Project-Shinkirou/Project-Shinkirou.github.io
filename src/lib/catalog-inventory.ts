@@ -24,7 +24,7 @@ export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[
     }
     const core: MatrixCore = {
       plugin_id: id, core: title, repo, family: '', license: '', targets: [],
-      logical_cores: [], static_manager_targets: [], identity: null, upstream: null,
+      logical_cores: [], identity: null, upstream: null,
       adapter_branch: null, revision: null, revision_repo: null, version: null,
       release: null, publish_blocked: null,
     };

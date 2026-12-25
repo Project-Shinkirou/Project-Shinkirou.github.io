@@ -1298,22 +1298,10 @@ body.product [tabindex='-1']:focus {
   border: 1px solid var(--mn-border);
   border-radius: 0.5rem;
 }
-.platform-state.is-supported,
-.platform-state.is-static {
+.platform-state.is-supported {
   background: var(--st-perfect-bg);
   border-color: color-mix(in oklab, var(--st-perfect-solid) 55%, transparent);
   color: var(--st-perfect-fg);
-}
-/* Static integration: still green, plus a dot so it reads without color. */
-.platform-state.is-static::after {
-  content: '';
-  position: absolute;
-  inset-block-start: 0.2rem;
-  inset-inline-end: 0.2rem;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 50%;
-  background: currentColor;
 }
 .platform-state.is-blocked,
 .platform-state.is-none {

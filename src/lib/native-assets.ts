@@ -14,7 +14,7 @@ const triples = {
 };
 
 // Assembly ZIPs are separate from the runtime catalog and the zero-core Manager.
-export function applyNativeAssets(matrix: Pick<MatrixCore, 'plugin_id' | 'repo' | 'targets' | 'static_manager_targets' | 'native_assets'>[], pins: Record<string, Pin>) {
+export function applyNativeAssets(matrix: Pick<MatrixCore, 'plugin_id' | 'repo' | 'targets' | 'native_assets'>[], pins: Record<string, Pin>) {
   for (const [id, pin] of Object.entries(pins)) {
     const core = matrix.find(row => row.plugin_id === id);
     if (!core || core.repo !== pin.repo || !validTag.test(pin.tag))
@@ -28,9 +28,6 @@ export function applyNativeAssets(matrix: Pick<MatrixCore, 'plugin_id' | 'repo' 
       const [platform, target] = pair;
       seen.add(platform);
       const previous = core.targets.find(row => row.target === target);
-      // Older inventories marked assembly recipes as built into Manager.
-      // A reviewed ZIP overrides that legacy marker for this architecture only.
-      core.static_manager_targets = core.static_manager_targets.filter(t => t !== target);
       if (previous) { previous.status = 'supported'; previous.reason = null; }
       else core.targets.push({target, status: 'supported', reason: null});
       return { platform, digest, tag, url: pin.repo + '/releases/download/' + tag + '/' + name };

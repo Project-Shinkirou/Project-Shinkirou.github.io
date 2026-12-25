@@ -5,8 +5,8 @@
 import { getCollection } from 'astro:content';
 import ProductLayout from '../../layouts/ProductLayout.astro';
 import { formatList, formatUtc, LOCALES, STRINGS, type Locale } from '../../lib/i18n.ts';
-import { embeddedCoreStatus } from '../../lib/platforms.ts';
-import { ROUKAKU_REPO, SHINKIEMU_REPO } from '../../lib/site-data.ts';
+import { assemblyCores } from '../../lib/platforms.ts';
+import { ROUKAKU_REPO } from '../../lib/site-data.ts';
 import { RELEASES_URL, site } from '../../lib/site.ts';
 
 export function getStaticPaths() {
@@ -25,7 +25,7 @@ const notes =
   (await getCollection('docs', (entry) => entry.id === `${locale}/shinkiemu/docs/${notesSlug}`)).length > 0
     ? `${base}/shinkiemu/docs/${notesSlug}/`
     : null;
-const mobile = embeddedCoreStatus(site.matrix, site.targets);
+const mobile = assemblyCores(site.matrix);
 const names = (cores: readonly { core: string }[]) => formatList(cores.map((core) => core.core), locale);
 const ohosShipped = release?.assets.some((asset) => asset.platform === 'ohos') ?? false;
 const source = notes ?? release?.html_url ?? null;
@@ -69,17 +69,13 @@ const source = notes ?? release?.html_url ?? null;
           <ul class="note-list">
             {mobile.map((entry) => (
               <li>
-                {t.mobileEmbedded(strings.platform[entry.platform], names(entry.embedded))}
-                {entry.blocked.length > 0 && <> {t.mobileBlocked(strings.platform[entry.platform], names(entry.blocked))}</>}
+                {t.mobileAvailable(strings.platform[entry.platform], names(entry.cores))}
               </li>
             ))}
             {ohosShipped && <li>{t.ohosNote}</li>}
           </ul>
           {release && (
-            <p class="muted">{source ? <a href={source}>{t.mobileSource(release.version)}</a> : t.mobileSource(release.version)}{' '}
-              <a href={`${SHINKIEMU_REPO}/blob/${site.sources.shinkiemu_commit}/build/cores.toml`}>
-                build/cores.toml · {site.sources.shinkiemu_commit.slice(0, 8)}
-              </a>
+            <p class="muted">{source ? <a href={source}>{t.mobileSource(release.version)}</a> : t.mobileSource(release.version)}
             </p>
           )}
         </section>

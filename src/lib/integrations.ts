@@ -21,7 +21,7 @@ const vnRevival = [
 
 export const integrations: MatrixCore[] = rows.map(([plugin_id, core, engineKey, family, candidatePlatforms]) => ({
   plugin_id, core, engineKey, family, candidatePlatforms,
-  targets: [], static_manager_targets: [], logical_cores: plugin_id === 'VNRevival' ? vnRevival : [],
+  targets: [], logical_cores: plugin_id === 'VNRevival' ? vnRevival : [],
   license: '', version: null, revision: null, revision_repo: null,
   repo: plugin_id === 'VNRevival' ? 'https://github.com/Project-Shinkirou/VNRevival' : '',
   release: null, adapter_branch: null, identity: null, publish_blocked: null,

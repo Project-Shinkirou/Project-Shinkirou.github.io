@@ -39,11 +39,10 @@ const cores = coreMatrix.map((core) => ({
   ...core,
   cells: core.targets.map((target) => ({
     ...target,
-    note: target.status === 'static' ? null : reasonNumber(target.reason, `${core.core} · ${target.target}`),
+    note: reasonNumber(target.reason, `${core.core} · ${target.target}`),
   })),
 }));
 const combos = cores.length * (site.targets.length + webTargets.length);
-// Static targets count: the core is available there inside the Manager.
 const supported = cores.reduce((sum, core) => sum + core.cells.filter((cell) => cell.status !== 'blocked').length, 0);
 ---
 
@@ -140,7 +139,6 @@ const supported = cores.reduce((sum, core) => sum + core.cells.filter((cell) => 
                       </a>
                     </sup>
                   )}
-                  {cell.status === 'static' && <span class="matrix-sub">{t.staticNote}</span>}
                 </td>
                 );
               })}

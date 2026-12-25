@@ -27,7 +27,7 @@ const packagePlatforms = new Map(
     core.plugin_id,
     new Set(
       corePlatformStates(core, site.targets)
-        .filter((item) => item.state === 'supported' || item.state === 'static')
+        .filter((item) => item.state === 'supported')
         .map((item) => item.platform),
     ),
   ]),

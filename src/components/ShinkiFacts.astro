@@ -4,7 +4,7 @@
 // build inventory (build/targets.toml, build/cores.toml), enhancements that
 // ship with Manager beta4 (this page goes live with it), and store downloads.
 import { formatList, formatPercent, formatUtc, LANG, STRINGS, type Locale } from '../lib/i18n.ts';
-import { embeddedCores, engineFamilies, managerPlatforms } from '../lib/platforms.ts';
+import { engineFamilies, managerPlatforms } from '../lib/platforms.ts';
 import { site } from '../lib/site.ts';
 
 interface Props {
@@ -25,7 +25,6 @@ const coverage = site.coverage;
 const families = engineFamilies(site.matrix, site.targets).map((entry) => entry.family);
 const uncounted = families.filter((family) => !coverage.families.some((entry) => entry.family === family));
 const platforms = managerPlatforms(site.targets);
-const embedded = embeddedCores(site.matrix, site.targets);
 ---
 
 <ul class="grid grid-4 fact-grid">
@@ -60,7 +59,6 @@ const embedded = embeddedCores(site.matrix, site.targets);
   <li class="card fact-card">
     <h3>{t.platforms.title(platforms.available.length)}</h3>
     <p>{t.platforms.body(names(platforms.available))}</p>
-    {embedded.map((entry) => <p>{t.platforms.embedded(strings.platform[entry.platform], entry.cores.length)}</p>)}
     {platforms.blocked.length > 0 && <p>{t.platforms.blocked(names(platforms.blocked))}</p>}
     <p class="fact-link">
       <a href={`${base}/shinkiemu/docs/platforms/`}>{t.platforms.link}</a>
