@@ -12,6 +12,18 @@ const titles = new Map([
 type Inventory = Pick<SiteData, 'matrix' | 'cores' | 'recognized_engines' | 'web_builds'>;
 
 export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[]) {
+  // Archived Leaf URLs no longer resolve. Keep the pinned source visible, and
+  // advertise platforms only when the new fork has actual catalog packages.
+  const leaf = site.matrix.find(core => core.plugin_id === 'whitealbum2-Android');
+  if (leaf) {
+    site.cores = site.cores.filter(row => row.plugin_id !== leaf.plugin_id);
+    const packages = rows.filter(row => row.plugin_id === leaf.plugin_id);
+    if (packages.some(row => row.repo !== leaf.repo || row.identity?.adapter.repo !== leaf.repo))
+      throw new Error('Unexpected whitealbum2-Android producer');
+    const latest = latestCoreRelease(mergeRuntimeCoreReleases([], packages, [leaf]));
+    leaf.targets = packages.filter(row => row.version === latest?.version && row.platform !== 'web-wasm32')
+      .map(row => ({target: row.runtime.target, status: 'supported', reason: null}));
+  }
   const families = new Map(site.recognized_engines.map(engine => [engine.id, engine.label]));
   for (const [id, title] of titles) {
     const own = rows.filter(row => row.plugin_id === id);

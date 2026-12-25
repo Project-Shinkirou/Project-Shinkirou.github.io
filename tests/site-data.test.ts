@@ -789,7 +789,7 @@ test('the synthetic snapshot keeps every legacy entry, lists owner releases in v
   assert.equal(coreReleaseLabel(siglus!), 'feature/save-load@222222222222 (adapter 2436c25fc966)');
   const byId = Object.fromEntries(inventory.cores.map((core) => [core.plugin_id, core]));
   assert.equal(byId['shinki.emu.adv32'].version, null);
-  assert.equal(byId['whitealbum2-Android'].repo, `${ORG}shinki-leaf`);
+  assert.equal(byId['whitealbum2-Android'].repo, `${ORG}whitealbum2-Android`);
   assert.ok(!inventory.targets.some((target) => target.variant === 'simulator' && target.platform === 'ohos'));
 });
 

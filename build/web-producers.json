@@ -101,5 +101,83 @@
       "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ]
+  },
+  "shinki-emu-xsystem35": {
+    "variant": "browser",
+    "repo": "https://github.com/Project-Shinkirou/xsystem35-sdl2",
+    "commit": "57ddd74967167e06874018ebeeb12bf2402bcd49",
+    "tag": "0.1.0",
+    "sha256": "4b6879305936c8002b04cb129fb009471dd209ca5b80e4e7ee557b394420a5d3",
+    "core": "xsystem35-sdl2",
+    "family": "AliceSoft System 3.5–3.9",
+    "family_id": "system35",
+    "targets": [
+      "wasm32-unknown-emscripten",
+      "x86_64-pc-windows-msvc",
+      "x86_64-unknown-linux-gnu"
+    ],
+    "legacy_fork": {
+      "upstream": "https://github.com/kichikuou/xsystem35-sdl2",
+      "license": "GPL-2.0-or-later",
+      "assets": {
+        "wasm32-unknown-emscripten": {
+          "name": "shinki-emu-xsystem35-web.zip",
+          "size": 10713198,
+          "sha256": "4b6879305936c8002b04cb129fb009471dd209ca5b80e4e7ee557b394420a5d3"
+        },
+        "x86_64-pc-windows-msvc": {
+          "name": "xsystem35-win64.zip",
+          "size": 16316227,
+          "sha256": "36ef55428f7b7036b12101bbb3a9dfec6e7e778427227ea0c6b0f04ec63112b1"
+        },
+        "x86_64-unknown-linux-gnu": {
+          "name": "xsystem35-linux-x64.zip",
+          "size": 5180309,
+          "sha256": "eb81382171b13269a24579ee63ab02ea0f45481cd4e8a4c39ef5909af4bec4bd"
+        }
+      }
+    }
+  },
+  "yuka-rs": {
+    "variant": "browser",
+    "repo": "https://github.com/Project-Shinkirou/yuka-rs",
+    "commit": "37b5408e59b3716995643a517486c5b9ad631385",
+    "tag": "0.1.0",
+    "sha256": "e12ae25580b60ed74a7149ef73fdde6d37203666c32a1daab2dfb4a80753fb43",
+    "core": "Yuka RS",
+    "family": "Yuka System",
+    "family_id": "yuka-system",
+    "targets": [
+      "aarch64-linux-android",
+      "wasm32-unknown-emscripten",
+      "x86_64-pc-windows-msvc",
+      "x86_64-unknown-linux-gnu"
+    ],
+    "legacy_fork": {
+      "upstream": "https://github.com/kesmeey/YUka-Rs",
+      "license": "GPL-3.0-only",
+      "assets": {
+        "aarch64-linux-android": {
+          "name": "yuka-rs-aarch64-linux-android.zip",
+          "size": 3911164,
+          "sha256": "181cc5f7568af550b4c678436120bfd7850438439aa01d23f4b8a4bf6f6a1f51"
+        },
+        "wasm32-unknown-emscripten": {
+          "name": "yuka-rs-wasm32-unknown-emscripten.zip",
+          "size": 10407596,
+          "sha256": "e12ae25580b60ed74a7149ef73fdde6d37203666c32a1daab2dfb4a80753fb43"
+        },
+        "x86_64-pc-windows-msvc": {
+          "name": "yuka-rs-x86_64-pc-windows-msvc.zip",
+          "size": 3845742,
+          "sha256": "3f43c59106906778fc90ffd7d1318fe027a70b53d44164cc9a177387c708e222"
+        },
+        "x86_64-unknown-linux-gnu": {
+          "name": "yuka-rs-x86_64-unknown-linux-gnu.zip",
+          "size": 4058736,
+          "sha256": "85dcd912e7735a7f92701ed500cc5b46729682509a95f2583f898c7c668a75ce"
+        }
+      }
+    }
   }
 }

@@ -545,7 +545,7 @@ supported_targets = ["x86_64-pc-windows-msvc"]
     fn producers() -> String {
         format!(
             "[rfvp]\nrepo = \"https://github.com/Project-Shinkirou/rfvp\"\ncommit = \"{RFVP_ADAPTER}\"\n\
-             [whitealbum2-Android]\nrepo = \"https://github.com/Project-Shinkirou/shinki-leaf\"\ncommit = \"{LEAF_ADAPTER}\"\n\
+             [whitealbum2-Android]\nrepo = \"https://github.com/Project-Shinkirou/whitealbum2-Android\"\ncommit = \"{LEAF_ADAPTER}\"\n\
              [krkr2]\nrepo = \"https://github.com/Project-Shinkirou/krkr2\"\ncommit = \"{}\"\nhost_commit = \"{}\"\n",
             "3".repeat(40),
             "4".repeat(40)
@@ -624,7 +624,7 @@ supported_targets = ["x86_64-pc-windows-msvc"]
                     "release": null,
                 },
                 "whitealbum2-Android": {
-                    "repo": "https://github.com/Project-Shinkirou/shinki-leaf",
+                    "repo": "https://github.com/Project-Shinkirou/whitealbum2-Android",
                     "rev": LEAF_ADAPTER,
                     "version": "main@e5b9dcd22123 (adapter 6328dcd20830)",
                     "release": null,
@@ -698,8 +698,8 @@ supported_targets = ["x86_64-pc-windows-msvc"]
     fn inventory_and_producers_must_describe_every_core() {
         let missing = producers().replace("[whitealbum2-Android]", "[shinki-leaf]");
         assert!(produce(INVENTORY, &missing, &catalog()).0.is_err());
-        for repo in ["https://github.com/dorakyuraduang/whitealbum2-Android", "https://github.com/Project-Shinkirou/shinki-leaf.git"] {
-            let foreign = producers().replace("https://github.com/Project-Shinkirou/shinki-leaf", repo);
+        for repo in ["https://github.com/dorakyuraduang/whitealbum2-Android", "https://github.com/Project-Shinkirou/whitealbum2-Android.git"] {
+            let foreign = producers().replace("https://github.com/Project-Shinkirou/whitealbum2-Android", repo);
             assert!(produce(INVENTORY, &foreign, &catalog()).0.is_err(), "{repo}");
         }
         let short = producers().replace(LEAF_ADAPTER, &LEAF_ADAPTER[..12]);

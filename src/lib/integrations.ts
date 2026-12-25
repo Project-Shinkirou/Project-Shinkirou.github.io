@@ -4,11 +4,9 @@ import type { Locale } from './i18n.ts';
 // Portal-only inventory. A verified build does not create an install target.
 const rows = [
   ['system3-sdl2', 'System3-sdl2', 'alice-system123', 'AliceSoft System 1–3', 'Windows · Web'],
-  ['shinki-emu-xsystem35', 'xsystem35-sdl2', 'system35', 'AliceSoft System 3.5–3.9', 'Windows · Linux · Web'],
   ['xsystem4', 'xsystem4', 'system4', 'AliceSoft System4.X', 'Windows'],
   ['ai5-sdl2', 'AI5-SDL2', 'ai5win', 'AI5WIN', 'Windows · Linux'],
   ['onscripter-yuri', 'ONScripter Yuri', 'onscripter', 'NScripter / ONScripter', 'Windows · Linux · Web'],
-  ['yuka-rs', 'Yuka RS', 'yuka-system', 'Yuka System', 'Windows · Linux · Android · Web'],
   ['VNRevival', 'VNRevival', 'vnrevival', 'Overflow / TOPCAT', 'Windows · Web'],
 ];
 
@@ -38,14 +36,6 @@ export const packageNote = (locale: Locale, platforms: string, id: string) => id
   'zh-cn': 'ShinkiEMU 适配包含五个逻辑核心，尚未正式发布。',
   en: 'The ShinkiEMU adapter groups five logical cores and has not yet been released.',
   ja: '5 つの論理コアをまとめた ShinkiEMU 向けアダプターは未公開です。',
-})[locale] : id === 'shinki-emu-xsystem35' ? ({
-  'zh-cn': '0.1.0 已发布（Windows x64、Linux x64、Web）。请使用支持 system35 的 Manager 0.8.1 或更高版本。尚未列入安装目录，未验证原版游戏。',
-  en: '0.1.0 is available for Windows x64, Linux x64 and Web. Use Manager 0.8.1 or later for system35 support. Not listed in the install catalog. Original games remain unverified.',
-  ja: '0.1.0 公開済み（Windows x64、Linux x64、Web）。system35 に対応した Manager 0.8.1 以降を使用してください。インストール一覧には未掲載です。原作ゲームは未検証です。',
-})[locale] : id === 'yuka-rs' ? ({
-  'zh-cn': '0.1.0 已发布（Windows x64、Linux x64、Android arm64、Web）。尚未列入安装目录，未验证原版游戏。',
-  en: '0.1.0 is available for Windows x64, Linux x64, Android arm64 and Web. Not yet in the install catalog. Original games remain unverified.',
-  ja: '0.1.0 公開済み（Windows x64、Linux x64、Android arm64、Web）。インストール一覧には未掲載です。原作ゲームは未検証です。',
 })[locale] : ({
   'zh-cn': `已接入，暂无正式安装包。候选包检查覆盖 ${platforms}。检查包括包结构、加载或合成测试，原版游戏尚未验证。`,
   en: `Integrated. No official package yet. Candidate checks on ${platforms} cover packaging, loading or synthetic tests. Original games remain unverified.`,

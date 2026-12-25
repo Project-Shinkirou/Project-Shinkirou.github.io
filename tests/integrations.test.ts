@@ -4,8 +4,8 @@ import { integrations, kidNote } from '../src/lib/integrations.ts';
 import { coreAnchor, engineFamilies } from '../src/lib/platforms.ts';
 
 test('integrated engines are searchable without creating releases or download targets', () => {
-  assert.equal(engineFamilies(integrations, []).length, 7);
-  assert.equal(new Set(integrations.map(row => coreAnchor(row.plugin_id))).size, 7);
+  assert.equal(engineFamilies(integrations, []).length, 5);
+  assert.equal(new Set(integrations.map(row => coreAnchor(row.plugin_id))).size, 5);
   const variants = integrations.filter(row => row.core.startsWith('VNRevival'));
   assert.equal(variants.length, 1);
   assert.equal(variants[0].plugin_id, 'VNRevival');

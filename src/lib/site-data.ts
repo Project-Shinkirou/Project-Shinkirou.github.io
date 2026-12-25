@@ -46,7 +46,7 @@ const DESIGNATED_CORE_REPOS: Readonly<Record<string, string>> = {
   'shinki.emu.flyingshine-dsf': 'shinki-emu-flyingshine-dsf',
   'shinki.emu.lucifen': 'shinki-emu-lucifen',
   'shinki.emu.musica': 'shinki-emu-musica',
-  'whitealbum2-Android': 'shinki-leaf',
+  'whitealbum2-Android': 'whitealbum2-Android',
   'art3m1s-core': 'art3m1s-core',
   'cmvs-rs': 'cmvs-rs',
   CrySirror: 'CrySirror',

@@ -54,3 +54,20 @@ test('reject mismatched producers, tags and conflicting multi-target descriptors
   assert.throws(() => mergeCatalogInventory(inventory(), [{...kid, release_tag: '0.0.1'}]), /Invalid first-party/);
   assert.throws(() => mergeCatalogInventory(inventory(), [kid, {...kid, license: 'other'}]), /Inconsistent/);
 });
+
+test('retired Leaf downloads are removed without removing the new fork or its source revision', () => {
+  const site = inventory();
+  const id = 'whitealbum2-Android';
+  const repo = 'https://github.com/Project-Shinkirou/' + id;
+  site.matrix.push({core: id, plugin_id: id, family: 'Leaf', repo, license: 'LicenseRef-WA2',
+    targets: [{target: 'x86_64-pc-windows-msvc', status: 'supported', reason: null}],
+    version: 'source label', revision: 'a'.repeat(40), revision_repo: repo, upstream: null, release: null,
+    adapter_branch: 'shinki', logical_cores: [], identity: null, publish_blocked: null});
+  site.cores.push({...row('leaf'), plugin_id: id, repo: 'https://github.com/Project-Shinkirou/shinki-leaf',
+    display_name: 'Leaf', family_name: 'Leaf'});
+  mergeCatalogInventory(site, []);
+  assert.deepEqual(site.cores, []);
+  assert.deepEqual(site.matrix[0].targets, []);
+  assert.equal(site.matrix[0].repo, repo);
+  assert.equal(site.matrix[0].revision, 'a'.repeat(40));
+});
