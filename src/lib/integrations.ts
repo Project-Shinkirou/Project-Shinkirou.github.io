@@ -25,13 +25,13 @@ export const integrations: MatrixCore[] = rows.map(([plugin_id, core, engineKey,
 }));
 
 export const packageNote = (locale: Locale, platforms: string, id: string) => id === 'shinki.emu.kid-engine' ? ({
-  'zh-cn': '0.1.0 支持 Windows x64。已测试 Never7 PC、Never7 PSP 英文补丁版和 Ever17 PSP。PSP 请打开解包目录，需包含 54655344 识别改动的 Manager。PC 部分图片缺失，英补版部分对白引用越界。影片需配置 KID_ENGINE_FFMPEG。',
-  en: '0.1.0 for Windows x64. Tested Never7 PC, English-patched Never7 PSP and Ever17 PSP. Open extracted PSP folders with a Manager containing 54655344. Some PC images are missing and the English patch has invalid dialogue references. Set KID_ENGINE_FFMPEG for movies.',
-  ja: '0.1.0 は Windows x64 用です。Never7 PC 版、Never7 PSP 英語パッチ版、Ever17 PSP 版で動作確認済み。PSP は変更 54655344 を含む Manager で展開済みフォルダーを開きます。PC 版の一部画像と英語パッチ版の一部台詞に問題があります。動画には KID_ENGINE_FFMPEG の設定が必要です。',
+  'zh-cn': '0.1.0 支持 Windows x64。已测试 Never7 PC、Never7 PSP 英文补丁版和 Ever17 PSP。PSP 请打开解包目录，请使用 Manager 0.8.1 或更高版本。PC 部分图片缺失，英补版部分对白引用越界。影片需配置 KID_ENGINE_FFMPEG。',
+  en: '0.1.0 for Windows x64. Tested Never7 PC, English-patched Never7 PSP and Ever17 PSP. Open extracted PSP folders in Manager 0.8.1 or later. Some PC images are missing and the English patch has invalid dialogue references. Set KID_ENGINE_FFMPEG for movies.',
+  ja: '0.1.0 は Windows x64 用です。Never7 PC 版、Never7 PSP 英語パッチ版、Ever17 PSP 版で動作確認済み。PSP はManager 0.8.1 以降 で展開済みフォルダーを開きます。PC 版の一部画像と英語パッチ版の一部台詞に問題があります。動画には KID_ENGINE_FFMPEG の設定が必要です。',
 })[locale] : id === 'shinki-emu-xsystem35' ? ({
-  'zh-cn': '0.1.0 已发布（Windows x64、Linux x64、Web）。需要已注册 system35 的 Manager，0.7.0 不支持。尚未列入安装目录，未验证原版游戏。',
-  en: '0.1.0 is available for Windows x64, Linux x64 and Web. Requires a Manager with system35 registered. Manager 0.7.0 lacks this support. Not listed in the install catalog. Original games remain unverified.',
-  ja: '0.1.0 公開済み（Windows x64、Linux x64、Web）。system35 登録済みの Manager が必要です。0.7.0 は非対応です。インストール一覧には未掲載です。原作ゲームは未検証です。',
+  'zh-cn': '0.1.0 已发布（Windows x64、Linux x64、Web）。请使用支持 system35 的 Manager 0.8.1 或更高版本。尚未列入安装目录，未验证原版游戏。',
+  en: '0.1.0 is available for Windows x64, Linux x64 and Web. Use Manager 0.8.1 or later for system35 support. Not listed in the install catalog. Original games remain unverified.',
+  ja: '0.1.0 公開済み（Windows x64、Linux x64、Web）。system35 に対応した Manager 0.8.1 以降を使用してください。インストール一覧には未掲載です。原作ゲームは未検証です。',
 })[locale] : id === 'yuka-rs' ? ({
   'zh-cn': '0.1.0 已发布（Windows x64、Linux x64、Android arm64、Web）。尚未列入安装目录，未验证原版游戏。',
   en: '0.1.0 is available for Windows x64, Linux x64, Android arm64 and Web. Not yet in the install catalog. Original games remain unverified.',

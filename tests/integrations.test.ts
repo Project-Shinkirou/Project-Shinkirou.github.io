@@ -21,7 +21,7 @@ test('KID identifies the PSP detection requirement in each locale', () => {
   assert.ok(kid?.candidatePlatforms);
   for (const locale of ['zh-cn', 'en', 'ja'] as const) {
     const note = packageNote(locale, kid.candidatePlatforms, kid.plugin_id);
-    assert.match(note, /54655344/);
+    assert.match(note, /Manager 0\.8\.1/);
     assert.match(note, /Never7/);
     assert.match(note, /Ever17/);
   }

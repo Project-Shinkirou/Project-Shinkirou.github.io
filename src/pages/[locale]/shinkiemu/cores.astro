@@ -15,9 +15,9 @@ export function getStaticPaths() {
 const locale = Astro.params.locale as Locale;
 const coreNotes: Record<string, string> = {
   'sgre-rs': {
-    'zh-cn': '适用于 Steam 版 STEINS;GATE RE:BOOT（SGRe）。Manager 0.7.0 尚未包含 Kaleido 识别规则，请使用包含该规则的新版构建。桌面端需要 FFmpeg，Web 版为实验性支持。',
-    en: 'For STEINS;GATE RE:BOOT (SGRe) on Steam. Manager 0.7.0 predates Kaleido detection. Use a newer build with Kaleido recognition. Desktop playback requires FFmpeg. Web support is experimental.',
-    ja: 'Steam 版 STEINS;GATE RE:BOOT（SGRe）向けです。Manager 0.7.0 は Kaleido を認識できません。識別機能を含む新しいビルドを使用してください。デスクトップ版には FFmpeg が必要です。Web 版は実験段階です。',
+    'zh-cn': '适用于 Steam 版 STEINS;GATE RE:BOOT（SGRe）。请使用 Manager 0.8.1 或更高版本识别 Kaleido 游戏。桌面端需要 FFmpeg，Web 版为实验性支持。',
+    en: 'For STEINS;GATE RE:BOOT (SGRe) on Steam. Use Manager 0.8.1 or later for Kaleido detection. Desktop playback requires FFmpeg. Web support is experimental.',
+    ja: 'Steam 版 STEINS;GATE RE:BOOT（SGRe）向けです。Kaleido の識別には Manager 0.8.1 以降を使用してください。デスクトップ版には FFmpeg が必要です。Web 版は実験段階です。',
   }[locale],
   'shinki.emu.cmvs': {
     'zh-cn': 'ShinkiEMU 自研 CMVS。配置和存档与 cmvs-rs 分开管理。',
