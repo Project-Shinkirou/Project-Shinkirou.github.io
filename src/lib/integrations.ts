@@ -23,7 +23,8 @@ export const integrations: MatrixCore[] = rows.map(([plugin_id, core, engineKey,
   plugin_id, core, engineKey, family, candidatePlatforms,
   targets: [], static_manager_targets: [], logical_cores: plugin_id === 'shinki.emu.vnrevival' ? vnRevival : [],
   license: '', repo: '', version: null, revision: null, revision_repo: null,
-  release: null, upstream: null, adapter_branch: null, identity: null, publish_blocked: null,
+  release: null, adapter_branch: null, identity: null, publish_blocked: null,
+  upstream: plugin_id === 'shinki.emu.vnrevival' ? 'https://github.com/Yamato6/VNRevival' : null,
 }));
 
 export const kidNote = {
@@ -33,9 +34,9 @@ export const kidNote = {
 };
 
 export const packageNote = (locale: Locale, platforms: string, id: string) => id === 'shinki.emu.vnrevival' ? ({
-  'zh-cn': '包含五个逻辑核心，尚未发布正式核心包。',
-  en: 'Five logical cores. No official package has been released.',
-  ja: '5 つの論理コアを含みます。正式なパッケージは未公開です。',
+  'zh-cn': 'ShinkiEMU 适配包含五个逻辑核心，尚未正式发布。',
+  en: 'The ShinkiEMU adapter groups five logical cores and has not yet been released.',
+  ja: '5 つの論理コアをまとめた ShinkiEMU 向けアダプターは未公開です。',
 })[locale] : id === 'shinki-emu-xsystem35' ? ({
   'zh-cn': '0.1.0 已发布（Windows x64、Linux x64、Web）。请使用支持 system35 的 Manager 0.8.1 或更高版本。尚未列入安装目录，未验证原版游戏。',
   en: '0.1.0 is available for Windows x64, Linux x64 and Web. Use Manager 0.8.1 or later for system35 support. Not listed in the install catalog. Original games remain unverified.',
