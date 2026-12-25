@@ -3,31 +3,39 @@ import type { Locale } from './i18n.ts';
 
 // Portal-only inventory. A verified build does not create an install target.
 const rows = [
-  ['shinki.emu.kid-engine', 'KID Engine', 'kid-engine', 'KID', 'Windows x64'],
   ['system3-sdl2', 'System3-sdl2', 'alice-system123', 'AliceSoft System 1–3', 'Windows · Web'],
   ['shinki-emu-xsystem35', 'xsystem35-sdl2', 'system35', 'AliceSoft System 3.5–3.9', 'Windows · Linux · Web'],
   ['xsystem4', 'xsystem4', 'system4', 'AliceSoft System4.X', 'Windows'],
   ['ai5-sdl2', 'AI5-SDL2', 'ai5win', 'AI5WIN', 'Windows · Linux'],
   ['onscripter-yuri', 'ONScripter Yuri', 'onscripter', 'NScripter / ONScripter', 'Windows · Linux · Web'],
   ['yuka-rs', 'Yuka RS', 'yuka-system', 'Yuka System', 'Windows · Linux · Android · Web'],
-  ...[
-    ['overflow-adv2', 'Overflow ADV2'], ['overflow-adv3', 'Overflow ADV3'],
-    ['overflow-mainsys', 'Overflow MAINSYS'], ['overflow-mainsystem', 'Overflow MainSystem'],
-    ['topcat-tcd3', 'TOPCAT TCD3'],
-  ].map(([key, name]) => [`shinki.${key}.vnr`, `VNRevival · ${name}`, key, name, 'Windows · Web']),
+  ['shinki.emu.vnrevival', 'VNRevival', 'vnrevival', 'Overflow / TOPCAT', 'Windows · Web'],
 ];
+
+// Group them for discovery without adding an installable package to the catalog.
+const vnRevival = [
+  ['overflow-adv2', 'Overflow ADV2'], ['overflow-adv3', 'Overflow ADV3'],
+  ['overflow-mainsys', 'Overflow MAINSYS'], ['overflow-mainsystem', 'Overflow MainSystem'],
+  ['topcat-tcd3', 'TOPCAT TCD3'],
+].map(([family_id, family_name]) => ({id: `shinki.${family_id}.vnr`, family_id, family_name}));
 
 export const integrations: MatrixCore[] = rows.map(([plugin_id, core, engineKey, family, candidatePlatforms]) => ({
   plugin_id, core, engineKey, family, candidatePlatforms,
-  targets: [], static_manager_targets: [], logical_cores: [],
+  targets: [], static_manager_targets: [], logical_cores: plugin_id === 'shinki.emu.vnrevival' ? vnRevival : [],
   license: '', repo: '', version: null, revision: null, revision_repo: null,
   release: null, upstream: null, adapter_branch: null, identity: null, publish_blocked: null,
 }));
 
-export const packageNote = (locale: Locale, platforms: string, id: string) => id === 'shinki.emu.kid-engine' ? ({
-  'zh-cn': '0.1.0 支持 Windows x64。已测试 Never7 PC、Never7 PSP 英文补丁版和 Ever17 PSP。PSP 请打开解包目录，请使用 Manager 0.8.1 或更高版本。PC 部分图片缺失，英补版部分对白引用越界。影片需配置 KID_ENGINE_FFMPEG。',
-  en: '0.1.0 for Windows x64. Tested Never7 PC, English-patched Never7 PSP and Ever17 PSP. Open extracted PSP folders in Manager 0.8.1 or later. Some PC images are missing and the English patch has invalid dialogue references. Set KID_ENGINE_FFMPEG for movies.',
-  ja: '0.1.0 は Windows x64 用です。Never7 PC 版、Never7 PSP 英語パッチ版、Ever17 PSP 版で動作確認済み。PSP はManager 0.8.1 以降 で展開済みフォルダーを開きます。PC 版の一部画像と英語パッチ版の一部台詞に問題があります。動画には KID_ENGINE_FFMPEG の設定が必要です。',
+export const kidNote = {
+  'zh-cn': '已测试 Never7 PC、Never7 PSP 英文补丁版和 Ever17 PSP。请用 Manager 0.8.1 或更高版本打开解包后的 PSP 文件夹。PC 版部分图片缺失，英补版部分对白引用越界。桌面端播放影片需设置 KID_ENGINE_FFMPEG。',
+  en: 'Tested Never7 PC, English-patched Never7 PSP and Ever17 PSP. Open extracted PSP folders in Manager 0.8.1 or later. Some PC images are missing and the English patch has invalid dialogue references. Set KID_ENGINE_FFMPEG for desktop movie playback.',
+  ja: 'Never7 PC 版、Never7 PSP 英語パッチ版、Ever17 PSP 版で動作確認済み。PSP 版は Manager 0.8.1 以降で展開済みフォルダーを開いてください。PC 版の一部画像と英語パッチ版の一部台詞に問題があります。PC での動画再生には KID_ENGINE_FFMPEG を設定してください。',
+};
+
+export const packageNote = (locale: Locale, platforms: string, id: string) => id === 'shinki.emu.vnrevival' ? ({
+  'zh-cn': '包含五个逻辑核心，尚未发布正式核心包。',
+  en: 'Five logical cores. No official package has been released.',
+  ja: '5 つの論理コアを含みます。正式なパッケージは未公開です。',
 })[locale] : id === 'shinki-emu-xsystem35' ? ({
   'zh-cn': '0.1.0 已发布（Windows x64、Linux x64、Web）。请使用支持 system35 的 Manager 0.8.1 或更高版本。尚未列入安装目录，未验证原版游戏。',
   en: '0.1.0 is available for Windows x64, Linux x64 and Web. Use Manager 0.8.1 or later for system35 support. Not listed in the install catalog. Original games remain unverified.',

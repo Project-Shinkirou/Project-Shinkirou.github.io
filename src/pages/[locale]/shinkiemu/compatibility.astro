@@ -22,8 +22,7 @@ const workName = (id: string) => displayTitle(id, site.titles.vn[id], locale);
 const coreName = coreDisplayNames(site.matrix);
 const coreOwners = corePluginOwners(site.matrix);
 
-// Place Web next to the core name so both fit on small screens.
-const columns = ['web', ...REPORT_PLATFORMS.filter(platform => platform !== 'web')] as const;
+const columns = REPORT_PLATFORMS;
 const results = site.matrix.map(core => {
   const reports = site.compatibility.filter(report => coreOwners.get(report.emulator) === core);
   return {
@@ -134,8 +133,6 @@ const submitUrl = COMPAT_ISSUE_URL;
   <div class="container page-head">
     <p class="breadcrumb"><a href={`${base}/shinkiemu/`}>ShinkiEMU</a></p>
     <h1>{t.title}</h1>
-    {!entries.some((entry) => entry.platform === 'web') &&
-      <p>Web &middot; {locale === 'ja' ? '\u672a\u691c\u8a3c' : locale === 'en' ? 'Unverified' : '\u672a\u9a8c\u8bc1'}</p>}
     <p class="lead">{t.lead}</p>
     <CoverageSummary locale={locale} />
     <div class="actions">

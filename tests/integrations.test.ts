@@ -1,12 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { integrations, packageNote } from '../src/lib/integrations.ts';
+import { integrations, kidNote } from '../src/lib/integrations.ts';
 import { coreAnchor, engineFamilies } from '../src/lib/platforms.ts';
 
 test('integrated engines are searchable without creating releases or download targets', () => {
-  assert.equal(engineFamilies(integrations, []).length, 12);
-  assert.equal(new Set(integrations.map(row => coreAnchor(row.plugin_id))).size, 12);
-  assert.equal(integrations.filter(row => row.core.startsWith('VNRevival')).length, 5);
+  assert.equal(engineFamilies(integrations, []).length, 7);
+  assert.equal(new Set(integrations.map(row => coreAnchor(row.plugin_id))).size, 7);
+  const variants = integrations.filter(row => row.core.startsWith('VNRevival'));
+  assert.equal(variants.length, 1);
+  assert.equal(variants[0].plugin_id, 'shinki.emu.vnrevival');
+  assert.deepEqual(variants[0].logical_cores.map(row => row.id), [
+    'shinki.overflow-adv2.vnr', 'shinki.overflow-adv3.vnr', 'shinki.overflow-mainsys.vnr',
+    'shinki.overflow-mainsystem.vnr', 'shinki.topcat-tcd3.vnr',
+  ]);
   for (const row of integrations) {
     assert.ok(row.engineKey && row.candidatePlatforms);
     assert.equal(row.release, null);
@@ -18,9 +24,9 @@ test('integrated engines are searchable without creating releases or download ta
 
 test('KID identifies the PSP detection requirement in each locale', () => {
   const kid = integrations.find(row => row.plugin_id === 'shinki.emu.kid-engine');
-  assert.ok(kid?.candidatePlatforms);
+  assert.equal(kid, undefined);
   for (const locale of ['zh-cn', 'en', 'ja'] as const) {
-    const note = packageNote(locale, kid.candidatePlatforms, kid.plugin_id);
+    const note = kidNote[locale];
     assert.match(note, /Manager 0\.8\.1/);
     assert.match(note, /Never7/);
     assert.match(note, /Ever17/);

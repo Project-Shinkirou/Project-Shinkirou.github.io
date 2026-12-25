@@ -458,7 +458,7 @@ export interface SiteData {
   patches: PatchEntry[];
   targets: BuildTarget[];
   matrix: MatrixCore[];
-  web_builds?: { plugin_id: string; target: string; commit: string }[];
+  web_builds?: { plugin_id: string; target: string; commit: string | null }[];
   /** Classic visual novel engine families recognized by Manager's library scanner (`build/engine-families.toml`). */
   recognized_engines: RecognizedEngine[];
 }

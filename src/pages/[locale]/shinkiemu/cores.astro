@@ -1,5 +1,5 @@
 ---
-import { packageNote } from '../../../lib/integrations.ts';
+import { kidNote, packageNote } from '../../../lib/integrations.ts';
 import PlatformStates from '../../../components/PlatformStates.astro';
 import StateLegend from '../../../components/StateLegend.astro';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
@@ -14,6 +14,7 @@ export function getStaticPaths() {
 
 const locale = Astro.params.locale as Locale;
 const coreNotes: Record<string, string> = {
+  'shinki.emu.kid-engine': kidNote[locale],
   'sgre-rs': {
     'zh-cn': '适用于 Steam 版 STEINS;GATE RE:BOOT（SGRe）。请使用 Manager 0.8.1 或更高版本识别 Kaleido 游戏。桌面端需要 FFmpeg，Web 版为实验性支持。',
     en: 'For STEINS;GATE RE:BOOT (SGRe) on Steam. Use Manager 0.8.1 or later for Kaleido detection. Desktop playback requires FFmpeg. Web support is experimental.',
@@ -128,8 +129,13 @@ const families = [...new Set(cores.map((core) => core.family))];
                 )}
               </div>
 
-              {core.plugin_id === 'shinki.emu.kid-engine' && (
-                <a href="https://github.com/Project-Shinkirou/shinki-emu-kid-engine/releases/tag/0.1.0">KID Engine 0.1.0 · Windows x64</a>
+              {core.logical_cores.length > 0 && (
+                <details class="core-disclosure">
+                  <summary>{{'zh-cn': '逻辑核心', en: 'Logical cores', ja: '論理コア'}[locale]} · {core.logical_cores.length}</summary>
+                  <ul>{core.logical_cores.map(logical => (
+                    <li>{logical.family_name} · <code>{logical.id}</code></li>
+                  ))}</ul>
+                </details>
               )}
               {coreNotes[core.plugin_id] && <p>{coreNotes[core.plugin_id]}</p>}
               {core.candidatePlatforms ? <p class="core-notes">{packageNote(locale, core.candidatePlatforms, core.plugin_id)} {core.plugin_id === 'shinki-emu-xsystem35' && <a href="https://github.com/Project-Shinkirou/xsystem35-sdl2/releases/tag/0.1.0">xsystem35-sdl2 0.1.0 · GitHub</a>} {core.plugin_id === 'yuka-rs' && <a href="https://github.com/Project-Shinkirou/yuka-rs/releases/tag/0.1.0">Yuka RS 0.1.0 · GitHub</a>}</p> : <>
@@ -221,7 +227,7 @@ const families = [...new Set(cores.map((core) => core.family))];
                                     class="button button-primary"
                                     href={release.url}
                                     aria-label={t.downloadLabel(
-                                      release.display_name,
+                                      core.core,
                                       release.platform,
                                       coreReleaseLabel(release),
                                     )}

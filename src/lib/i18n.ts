@@ -106,7 +106,7 @@ const zh = {
     stepsTitle: '三步上手',
     steps: [
       { title: '添加游戏目录', body: '在设置中选择存放游戏的文件夹，扫描后自动识别引擎并匹配作品资料。' },
-      { title: '安装引擎核心', body: '在「核心」页确认所需核心。桌面和 Android 可按需安装，iOS 与 OpenHarmony 请选用包含对应核心的安装包。' },
+      { title: '安装引擎核心', body: '在「核心」页确认所需核心。桌面和 Android 可按需安装，iOS 与 OpenHarmony 请将核心组装进基础包，再签名安装。' },
       { title: '开始游玩', body: '回到游戏库，点击封面即可直接启动游戏。' },
     ],
     downloadTitle: '下载',
@@ -267,7 +267,7 @@ const zh = {
       `下载 ShinkiEMU Manager ${version}（${platform} ${detail}）`,
     testPackage: '测试包',
     iosSideloadPackage: '需自行重签名的 IPA',
-    ohosTestPackage: '实验性 · 测试签名 HAP',
+    ohosTestPackage: '测试签名 HAP',
     buildStatus: '构建状态',
     targetState: (supported: number, total: number) =>
       total === 0 ? '构建清单中没有这个平台' : `${total} 个构建目标中 ${supported} 个可构建`,
@@ -596,7 +596,7 @@ const zh = {
       },
       {
         q: 'iOS 与 HarmonyOS 安装包需要额外配置吗？',
-        a: 'iOS 版为旁加载 IPA，安装前请使用自己的签名证书与描述文件为 App 及其内嵌 Framework 重签名。HarmonyOS / OpenHarmony 版目前为测试签名的实验包，零售设备安装可能需自行重签名。',
+        a: 'iOS 版为旁加载 IPA，安装前请使用自己的签名证书与描述文件为 App 及其内嵌 Framework 重签名。HarmonyOS / OpenHarmony 版目前为测试签名的基础包，零售设备安装可能需自行重签名。',
         link: { to: 'status/', label: '项目状态' },
       },
       {
@@ -798,7 +798,7 @@ const zh = {
     mobileTitle: '移动平台进展',
     mobileEmbedded: (platform: string, names: string) => `${platform} 静态集成配置（非预装）：${names}。`,
     mobileBlocked: (platform: string, names: string) => `${platform} 构建受阻：${names}。`,
-    ohosNote: 'HarmonyOS / OpenHarmony 版目前为测试签名实验包，真机与模拟器启动仍在验证中。',
+    ohosNote: 'HarmonyOS / OpenHarmony 版提供 ARM64 测试签名 HAP。零售设备可能需要重新签名。',
     mobileSource: (version: string) => `Manager ${version} 发布说明 · 构建配置`,
     roukakuBody:
       'RoukakuEngine 目前暂停功能开发，暂不提供预编译安装包；源码与文档持续公开，可按快速开始指南自行构建体验。',
@@ -885,7 +885,7 @@ const en: Strings = {
     stepsTitle: 'Get started in three steps',
     steps: [
       { title: 'Add a game folder', body: 'Pick your games folder in Settings and scan to automatically detect engines and match metadata.' },
-      { title: 'Install a core', body: 'Check the Cores page. Install a core on desktop or Android, or choose an iOS or OpenHarmony package that includes it.' },
+      { title: 'Install a core', body: 'Check the Cores page. Install a core on desktop or Android, or assemble the core into an iOS or OpenHarmony base package and sign it before installing.' },
       { title: 'Start playing', body: 'Return to your library and click any cover to launch.' },
     ],
     downloadTitle: 'Download',
@@ -1047,7 +1047,7 @@ const en: Strings = {
       `Download ShinkiEMU Manager ${version} (${platform} ${detail})`,
     testPackage: 'test package',
     iosSideloadPackage: 'IPA to re-sign yourself',
-    ohosTestPackage: 'experimental · test-signed HAP',
+    ohosTestPackage: 'test-signed HAP',
     buildStatus: 'Build status',
     targetState: (supported: number, total: number) =>
       total === 0 ? 'Not in the build manifest' : `${supported} of ${total} build ${total === 1 ? 'target' : 'targets'} buildable`,
@@ -1381,7 +1381,7 @@ const en: Strings = {
       },
       {
         q: 'Do the iOS and HarmonyOS packages need extra setup?',
-        a: 'The iOS build is a sideload IPA—re-sign the app and its embedded Frameworks with your own signing identity and profile before installing. The HarmonyOS / OpenHarmony HAP is an experimental test-signed build and may need re-signing on retail devices.',
+        a: 'The iOS build is a sideload IPA—re-sign the app and its embedded Frameworks with your own signing identity and profile before installing. The HarmonyOS / OpenHarmony HAP is a test-signed base package and may need re-signing on retail devices.',
         link: { to: 'status/', label: 'Project status' },
       },
       {
@@ -1588,7 +1588,7 @@ const en: Strings = {
     mobileEmbedded: (platform: string, names: string) => `${platform} static build configurations (not preinstalled): ${names}.`,
     mobileBlocked: (platform: string, names: string) => `Blocked builds for ${platform}: ${names}.`,
     ohosNote:
-      'The HarmonyOS / OpenHarmony Manager is currently an experimental test-signed package; device and emulator launch validation is still underway.',
+      'The HarmonyOS / OpenHarmony Manager ships as a test-signed ARM64 HAP. Retail devices may require re-signing.',
     mobileSource: (version: string) => `Manager ${version} release notes · Build configuration`,
     roukakuBody:
       'RoukakuEngine feature development is currently paused with no prebuilt binaries. The source code and documentation remain public and buildable from source.',
@@ -1673,7 +1673,7 @@ const ja: Strings = {
     stepsTitle: '3 ステップではじめる',
     steps: [
       { title: 'ゲームフォルダーを追加', body: '設定でゲームの保存先フォルダーを選び、スキャンしてエンジンと作品情報を自動認識します。' },
-      { title: 'エンジンコアを導入', body: '「コア」で確認し、PC と Android では必要なコアを追加します。iOS と OpenHarmony では対応コアを含むパッケージを選びます。' },
+      { title: 'エンジンコアを導入', body: '「コア」で確認し、PC と Android では必要なコアを追加します。iOS と OpenHarmony では基本パッケージにコアを組み込み、署名してからインストールします。' },
       { title: 'すぐにプレイ', body: 'ライブラリに戻り、カバーをクリックするだけでゲームを起動できます。' },
     ],
     downloadTitle: 'ダウンロード',
@@ -1834,7 +1834,7 @@ const ja: Strings = {
       `ShinkiEMU Manager ${version}（${platform} ${detail}）をダウンロード`,
     testPackage: 'テストパッケージ',
     iosSideloadPackage: '要再署名の IPA',
-    ohosTestPackage: '実験的・テスト署名 HAP',
+    ohosTestPackage: 'テスト署名 HAP',
     buildStatus: 'ビルド状況',
     targetState: (supported: number, total: number) =>
       total === 0 ? 'ビルドマニフェストにこのプラットフォームはありません' : `${total} 個のビルドターゲットのうち ${supported} 個がビルド可能`,
@@ -2164,7 +2164,7 @@ const ja: Strings = {
       },
       {
         q: 'iOS や HarmonyOS 版の導入には追加手順が必要ですか？',
-        a: 'iOS 版はサイドロード用 IPA のため、導入前にご自身の署名 ID とプロファイルで App と内蔵 Framework を再署名してください。HarmonyOS / OpenHarmony 版はテスト署名の実験パッケージで、市販端末では再署名が必要な場合があります。',
+        a: 'iOS 版はサイドロード用 IPA のため、導入前にご自身の署名 ID とプロファイルで App と内蔵 Framework を再署名してください。HarmonyOS / OpenHarmony 版はテスト署名の基本パッケージで、市販端末では再署名が必要な場合があります。',
         link: { to: 'status/', label: 'プロジェクトの状況' },
       },
       {
@@ -2371,7 +2371,7 @@ const ja: Strings = {
     mobileEmbedded: (platform: string, names: string) => `${platform} の静的組み込み設定（標準では未収録）：${names}。`,
     mobileBlocked: (platform: string, names: string) => `${platform} のビルドがブロックされているコア：${names}。`,
     ohosNote:
-      'HarmonyOS / OpenHarmony 版 Manager は現在テスト署名の実験パッケージで、実機・エミュレーターでの起動確認を進めています。',
+      'HarmonyOS / OpenHarmony 版 Manager はテスト署名済みの ARM64 HAP です。市販端末では再署名が必要な場合があります。',
     mobileSource: (version: string) => `Manager ${version} リリースノート · ビルド設定`,
     roukakuBody:
       'RoukakuEngine は現在機能開発を休止しており、ビルド済みバイナリは公開していません。ソースとドキュメントは引き続き公開しており、ソースからビルドできます。',

@@ -1,0 +1,60 @@
+import { latestCoreRelease, mergeRuntimeCoreReleases, type MatrixCore, type RuntimeCoreRelease, type SiteData } from './site-data.ts';
+
+// Older release descriptors used the engine family as the package title.
+// Ownership is checked against the producer name before accepting a row.
+const titles = new Map([
+  ['shinki.emu.flyingshine-dsf', 'Shinki FlyingShine DSF'],
+  ['shinki.emu.kid-engine', 'Shinki KID Engine'],
+  ['shinki.emu.hunex-ps', 'Shinki HuneX PS'],
+  ['shinki.emu.ig-engine', 'Shinki IG Engine'],
+]);
+
+type Inventory = Pick<SiteData, 'matrix' | 'cores' | 'recognized_engines' | 'web_builds'>;
+
+export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[]) {
+  const families = new Map(site.recognized_engines.map(engine => [engine.id, engine.label]));
+  for (const [id, title] of titles) {
+    const own = rows.filter(row => row.plugin_id === id);
+    if (!own.length) continue;
+    const repo = 'https://github.com/Project-Shinkirou/' + id.replaceAll('.', '-');
+    const existing = site.matrix.find(core => core.plugin_id === id);
+    if ((existing && existing.repo !== repo) || own.some(row =>
+      row.repo !== repo || row.identity !== null || row.release_tag !== row.version)) {
+      throw new Error('Invalid first-party release for ' + id);
+    }
+    const core: MatrixCore = {
+      plugin_id: id, core: title, repo, family: '', license: '', targets: [],
+      logical_cores: [], static_manager_targets: [], identity: null, upstream: null,
+      adapter_branch: null, revision: null, revision_repo: null, version: null,
+      release: null, publish_blocked: null,
+    };
+    if (existing?.publish_blocked) throw new Error('Publication blocked for ' + id);
+    const latest = latestCoreRelease(mergeRuntimeCoreReleases([], own, [core]))!;
+    const batch = own.filter(row => row.version === latest.version);
+    const implementations = batch[0].runtime.implementations;
+    if (batch.some(row => row.license !== latest.license ||
+        JSON.stringify(row.runtime.implementations) !== JSON.stringify(implementations))) {
+      throw new Error('Inconsistent release descriptors for ' + id);
+    }
+    const engines = implementations.map(({plugin_id, family_id}) => ({
+      id: plugin_id, family_id, family_name: families.get(family_id) ?? family_id,
+    }));
+    core.family = engines.map(engine => engine.family_name).join(' / ');
+    core.logical_cores = engines.filter(engine => engine.id !== id);
+    if (engines.length === 1) core.engineKey = engines[0].family_id;
+    core.license = latest.license;
+    core.version = latest.version;
+    core.release = { repo, tag: latest.release_tag };
+    for (const row of batch) {
+      const target = row.runtime.target;
+      if (row.platform === 'web-wasm32') {
+        (site.web_builds ??= []).push({ plugin_id: id, target, commit: null });
+      } else {
+        core.targets.push({target, status: 'supported', reason: null});
+      }
+    }
+    if (existing) Object.assign(existing, core);
+    else site.matrix.push(core);
+  }
+  site.cores = mergeRuntimeCoreReleases(site.cores, rows, site.matrix);
+}

@@ -25,6 +25,7 @@
 // Unset inputs fall back to fixtures/synthetic/ outside production.
 
 import { createHash } from 'node:crypto';
+import { mergeCatalogInventory } from '../src/lib/catalog-inventory.ts';
 import { applyNativeAssets } from '../src/lib/native-assets.ts';
 import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -362,7 +363,7 @@ function writePublishedSnapshot(
 function applyWebReleases(site: SiteData, rows: RuntimeCoreRelease[]) {
   const pins: Record<string, {repo: string; tag: string; commit: string; sha256: string; targets: string[]; core?: string; family?: string; family_id?: string}> =
     JSON.parse(readInside(root, 'build/web-producers.json').toString('utf8'));
-  site.web_builds = [];
+  site.web_builds ??= [];
   for (const [plugin, pin] of Object.entries(pins)) {
     const batch = rows.filter(r => r.plugin_id === plugin && r.release_tag === pin.tag);
     const web = batch.find(r => r.platform === 'web-wasm32');
@@ -413,7 +414,7 @@ function applyCatalogReleases(site: SiteData, rows: RuntimeCoreRelease[]) {
   ));
   const nativeRows = rows.filter((row) => !webPinned.has(row.plugin_id));
   if (!nativeRows.length) return;
-  site.cores = mergeRuntimeCoreReleases(site.cores, nativeRows, site.matrix);
+  mergeCatalogInventory(site, nativeRows);
   for (const core of site.matrix) {
     if (core.identity !== null || webPinned.has(core.plugin_id)) continue;
     const latest = latestCoreRelease(site.cores.filter((release) => release.plugin_id === core.plugin_id));

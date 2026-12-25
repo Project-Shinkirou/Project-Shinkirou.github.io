@@ -9,7 +9,8 @@ import { integrations } from './integrations.ts';
 const snapshot = generated as SiteData;
 export const site = {
   ...snapshot,
-  matrix: [...snapshot.matrix, ...integrations.filter(row =>
+  matrix: [...snapshot.matrix.map(core => core.plugin_id === 'kirikiroid2-web'
+    ? { ...core, core: 'KiriKiri2 Web' } : core), ...integrations.filter(row =>
     !snapshot.matrix.some(core => core.plugin_id === row.plugin_id))],
 };
 

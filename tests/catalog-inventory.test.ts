@@ -1,0 +1,56 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mergeCatalogInventory } from '../src/lib/catalog-inventory.ts';
+import type { RuntimeCoreRelease } from '../src/lib/site-data.ts';
+
+function inventory(): Parameters<typeof mergeCatalogInventory>[0] {
+  return { matrix: [], cores: [], recognized_engines: [
+    {id: 'kid-engine', label: 'KID Engine'},
+    {id: 'system-epsilon', label: 'System Epsilon'},
+    {id: 'system-omega', label: 'System Omega'},
+  ] };
+}
+
+function row(name: string, version = '0.1.0', target = 'x86_64-pc-windows-msvc', platform = 'windows-x86_64'): RuntimeCoreRelease {
+  const plugin_id = 'shinki.emu.' + name;
+  const repo = 'https://github.com/Project-Shinkirou/shinki-emu-' + name;
+  return {plugin_id, version, release_tag: version, repo, identity: null, platform, license: 'GPL-3.0-only',
+    abi: 'shinki.emu.native.c.v4', sha256: 'a'.repeat(64), size: 123, url: repo + '/releases/download/' + version + '/core.zip',
+    runtime: {target, display_name: name, android_context: 'optional', implementations: [{plugin_id, family_id: name}]}};
+}
+
+test('catalog-only cores use the newest release platforms and retain older downloads', () => {
+  const site = inventory();
+  mergeCatalogInventory(site, [row('kid-engine', '0.1.9'),
+    row('kid-engine', '0.1.10', 'x86_64-unknown-linux-gnu', 'linux-x86_64'),
+    row('kid-engine', '0.1.10', 'wasm32-unknown-unknown', 'web-wasm32')]);
+  assert.equal(site.cores.length, 3);
+  const [kid] = site.matrix;
+  assert.equal(kid.core, 'Shinki KID Engine');
+  assert.equal(kid.family, 'KID Engine');
+  assert.equal(kid.release?.tag, '0.1.10');
+  assert.deepEqual(kid.targets.map(t => t.target), ['x86_64-unknown-linux-gnu']);
+  assert.equal(site.web_builds?.[0].plugin_id, kid.plugin_id);
+});
+
+test('refresh existing inventory and expose both logical IG engines under one producer', () => {
+  const site = inventory();
+  mergeCatalogInventory(site, [row('flyingshine-dsf')]);
+  const ig = row('ig-engine');
+  ig.runtime.implementations = ['system-epsilon', 'system-omega'].map(family_id =>
+    ({plugin_id: 'shinki.emu.' + family_id, family_id}));
+  mergeCatalogInventory(site, [row('flyingshine-dsf', '0.1.1'), ig, row('hunex-ps')]);
+  assert.equal(site.matrix.length, 3);
+  assert.equal(site.matrix[0].core, 'Shinki FlyingShine DSF');
+  assert.equal(site.matrix[0].version, '0.1.1');
+  assert.deepEqual(site.matrix.find(c => c.core === 'Shinki IG Engine')?.logical_cores.map(c => c.family_name),
+    ['System Epsilon', 'System Omega']);
+  assert.ok(site.matrix.some(c => c.core === 'Shinki HuneX PS'));
+});
+
+test('reject mismatched producers, tags and conflicting multi-target descriptors', () => {
+  const kid = row('kid-engine');
+  assert.throws(() => mergeCatalogInventory(inventory(), [{...kid, repo: row('hunex-ps').repo}]), /Invalid first-party/);
+  assert.throws(() => mergeCatalogInventory(inventory(), [{...kid, release_tag: '0.0.1'}]), /Invalid first-party/);
+  assert.throws(() => mergeCatalogInventory(inventory(), [kid, {...kid, license: 'other'}]), /Inconsistent/);
+});

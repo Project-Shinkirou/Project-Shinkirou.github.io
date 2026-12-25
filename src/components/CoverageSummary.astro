@@ -1,34 +1,33 @@
 ---
 import type { Locale } from '../lib/i18n.ts';
-import { site, webBuilds } from '../lib/site.ts';
+import { site } from '../lib/site.ts';
 interface Props { locale: Locale; }
 const { locale } = Astro.props;
 const copy = {
   'zh-cn': {
-    coverage: '作品报告与平台覆盖', works: '部作品', reports: '条报告', web: '个正式 Web 核心',
+    coverage: '作品报告与平台覆盖', works: '部作品', reports: '条报告',
     detail: '统计按作品 ID 去重，报告按原始条目计数。状态来自报告者，部分“可通关”记录的备注仅涉及开场或序章，仍待复核。引擎覆盖估算不计入作品实测。',
     link: '查看全部核心',
   },
   en: {
-    coverage: 'Title reports and platform coverage', works: 'distinct titles', reports: 'reports', web: 'released Web cores',
+    coverage: 'Title reports and platform coverage', works: 'distinct titles', reports: 'reports',
     detail: 'Titles are counted once per VN ID. Each report counts separately. Status labels come from contributors. Some reports marked completable describe only the opening or prologue and need review. Engine estimates do not count as tested titles.',
     link: 'Browse all cores',
   },
   ja: {
-    coverage: '作品レポートと対応環境', works: '作品', reports: '件の報告', web: '件の正式 Web コア',
+    coverage: '作品レポートと対応環境', works: '作品', reports: '件の報告',
     detail: '作品は VN ID ごとに集計し、報告は個別に数えます。状態は投稿者の申告です。クリア可能とされた報告の一部は冒頭や序章までの記録にとどまり、再確認が必要です。エンジン別の推計は実測作品数に含めません。',
     link: 'すべてのコアを見る',
   }
 }[locale];
 const reports = site.compatibility;
 const works = new Set(reports.map(row => row.vn_id)).size;
-const web = new Set(webBuilds.map(row => row.plugin_id));
 const href = `/${locale}/shinkiemu/cores/`;
 ---
 
   <aside class="card evidence">
     <h2>{copy.coverage}</h2>
-    <p><strong>{works} {copy.works} · {reports.length} {copy.reports} · {web.size} {copy.web}</strong></p>
+    <p><strong>{works} {copy.works} · {reports.length} {copy.reports}</strong></p>
     <p>{copy.detail}</p>
     <a href={href}>{copy.link}</a>
   </aside>
