@@ -22,6 +22,15 @@ export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[
     if (packages.some(row => row.repo !== leaf.repo || row.identity?.adapter.repo !== leaf.repo))
       throw new Error('Unexpected whitealbum2-Android producer');
     const latest = latestCoreRelease(mergeRuntimeCoreReleases([], packages, [leaf]));
+    if (latest?.identity) {
+      leaf.identity = latest.identity;
+      leaf.adapter_branch = latest.identity.adapter.branch;
+      leaf.revision = latest.identity.adapter.commit;
+      leaf.revision_repo = latest.identity.adapter.repo;
+      leaf.upstream = latest.identity.upstream.repo;
+      leaf.version = coreIdentityLabel(latest.identity);
+      leaf.license = latest.license;
+    }
     leaf.targets = packages.filter(row => row.version === latest?.version && row.platform !== 'web-wasm32')
       .map(row => ({target: row.runtime.target, status: 'supported', reason: null}));
   }

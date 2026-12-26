@@ -70,6 +70,16 @@ test('retired Leaf downloads are removed without removing the new fork or its so
   assert.deepEqual(site.matrix[0].targets, []);
   assert.equal(site.matrix[0].repo, repo);
   assert.equal(site.matrix[0].revision, 'a'.repeat(40));
+  const pkg = row('leaf');
+  const identity = {
+    adapter: {repo, branch: 'shinki', commit: 'b'.repeat(40)}, release_sequence: 8,
+    upstream: {repo: 'https://github.com/dorakyuraduang/whitealbum2-Android',
+      ref_name: 'main', ref_kind: 'branch' as const, commit: 'c'.repeat(40)},
+  };
+  mergeCatalogInventory(site, [{...pkg, plugin_id: id, repo, identity}]);
+  assert.equal(site.matrix[0].revision, identity.adapter.commit);
+  assert.deepEqual(site.matrix[0].targets.map(t => t.target), ['x86_64-pc-windows-msvc']);
+  assert.equal(site.cores.length, 1);
 });
 
 test('a verified fork release replaces its candidate and retains logical engines', () => {
