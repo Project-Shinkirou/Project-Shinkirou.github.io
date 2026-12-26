@@ -217,5 +217,19 @@
         "digest": "sha256:6aea47b7a83ddc6c2906fdd6843dd0eb4d5d6f1aed018982537c4e71695e66b8"
       }
     ]
+  },
+  "art3m1s-core": {
+    "repo": "https://github.com/Project-Shinkirou/art3m1s-core",
+    "tag": "snapshot-eead53799b3a-shinki-18",
+    "assets": [
+      {
+        "name": "shinki-emu-core-art3m1s-core-branch-master-e497f5c6ab79eba6df8a73cc1cefd0b5796d4c42de7860db3e2fbe2bbeac4470-ios-aarch64.zip",
+        "digest": "sha256:eb9ad37b2a7ca40085e86d2203a87ca88825288eec561550345e7499127ee91a"
+      },
+      {
+        "name": "shinki-emu-core-art3m1s-core-branch-master-e497f5c6ab79eba6df8a73cc1cefd0b5796d4c42de7860db3e2fbe2bbeac4470-ohos-aarch64.zip",
+        "digest": "sha256:66ad5946e476a117235eca476b9d4f47aa3688a96a80768f6129cf64c06304fe"
+      }
+    ]
   }
 }
