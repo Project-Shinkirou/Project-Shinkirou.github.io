@@ -184,5 +184,24 @@
         }
       }
     }
+  },
+  "shinki.emu.musica": {
+    "variant": "browser-portable-v1",
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-musica",
+    "commit": "e7405cbf1a8a73cfb8dec05f9c76504b5a8b9e3b",
+    "tag": "0.1.2",
+    "sha256": "5645ede2cb56420c8d25d07bb4430e86d8ef9a36e8c050b4fca6f5474d29490b",
+    "family_id": "musica",
+    "family": "Musica",
+    "native_tag": "0.1.1",
+    "targets": [
+      "aarch64-apple-darwin",
+      "aarch64-linux-android",
+      "wasm32-unknown-emscripten",
+      "x86_64-apple-darwin",
+      "x86_64-linux-android",
+      "x86_64-pc-windows-msvc",
+      "x86_64-unknown-linux-gnu"
+    ]
   }
 }

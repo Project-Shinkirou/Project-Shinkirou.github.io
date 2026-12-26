@@ -45,3 +45,28 @@ for (const id of ['shinki-emu-xsystem35', 'yuka-rs']) {
     }
   });
 }
+
+test('Musica Web 0.1.2 leaves all six native downloads on 0.1.1', () => {
+  const id = 'shinki.emu.musica';
+  const pin = pins[id];
+  const names: Record<string, string> = {...platforms, 'aarch64-apple-darwin': 'macos-aarch64',
+    'x86_64-apple-darwin': 'macos-x86_64', 'x86_64-linux-android': 'android-x86_64'};
+  const rows = pin.targets.map(target => {
+    const web = names[target] === 'web-wasm32';
+    const version = web ? '0.1.2' : '0.1.1';
+    return {plugin_id: id, version, release_tag: version, repo: pin.repo, platform: names[target],
+      sha256: web ? pin.sha256 : '1'.repeat(64), identity: null, license: 'MIT OR Apache-2.0',
+      runtime: {target, display_name: 'Shinki Musica', android_context: 'optional',
+        implementations: [{plugin_id: id, family_id: 'musica'}]}};
+  }) as RuntimeCoreRelease[];
+  const apply = (input: RuntimeCoreRelease[]) => {
+    const site: Parameters<typeof applyWebReleases>[0] = {matrix: [], cores: []};
+    applyWebReleases(site, input, {[id]: pin});
+    return site.cores;
+  };
+  const releases = apply(rows);
+  assert.equal(releases.filter(r => r.version === '0.1.1').length, 6);
+  assert.deepEqual(releases.filter(r => r.version === '0.1.2').map(r => r.platform), ['web-wasm32']);
+  assert.throws(() => apply(rows.filter(r => r.platform !== 'web-wasm32')));
+  assert.throws(() => apply(rows.map(r => ({...r, version: '0.1.2'}))));
+});

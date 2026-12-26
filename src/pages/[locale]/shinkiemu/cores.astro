@@ -16,9 +16,9 @@ const locale = Astro.params.locale as Locale;
 const coreNotes: Record<string, string> = {
   'shinki.emu.kid-engine': kidNote[locale],
   'shinki.emu.musica': {
-    'zh-cn': 'Web 候选版 0.1.2 仅验证了散装脚本，启动需要 scr/start.sc。实查的《夏空的英仙座》《永不落幕的前奏诗》《eden*》和《ef》前后篇安装目录均缺少此文件，当前 Web 版无法直接启动这五个安装。此限制仅针对 Web。',
-    en: 'The 0.1.2 Web candidate has only been tested with loose scripts and requires scr/start.sc. None of the five installations checked (Natsuzora no Perseus, Soreyori no Prologue, eden*, and both parts of ef) contained this file. They cannot start directly in this Web build. This limitation applies only to Web.',
-    ja: 'Web 候補版 0.1.2 は展開済みのスクリプトのみ検証済みで、起動には scr/start.sc が必要です。確認した『夏空のペルセウス』『ソレヨリノ前奏詩』『eden*』『ef』前後編の計5件にはこのファイルがなく、現状の Web 版ではそのまま起動できません。Web 版に限った制約です。',
+    'zh-cn': '原生版保持 0.1.1。请使用 Manager Web 0.8.2 或更高版本。Web 版 0.1.2 仅验证了散装脚本，启动需要 scr/start.sc。实查的《夏空的英仙座》《永不落幕的前奏诗》《eden*》和《ef》前后篇安装目录均缺少此文件，当前 Web 版无法直接启动这五个安装。此限制仅针对 Web。',
+    en: 'Native packages remain at 0.1.1. Use Manager Web 0.8.2 or later. Web 0.1.2 has only been tested with loose scripts and requires scr/start.sc. None of the five installations checked (Natsuzora no Perseus, Soreyori no Prologue, eden*, and both parts of ef) contained this file. They cannot start directly in this Web build. This limitation applies only to Web.',
+    ja: 'ネイティブ版は 0.1.1 です。Manager Web 0.8.2 以降をご利用ください。Web 版 0.1.2 は展開済みのスクリプトのみ検証済みで、起動には scr/start.sc が必要です。確認した『夏空のペルセウス』『ソレヨリノ前奏詩』『eden*』『ef』前後編の計5件にはこのファイルがなく、現状の Web 版ではそのまま起動できません。Web 版に限った制約です。',
   }[locale],
   'shinki-emu-xsystem35': {
     'zh-cn': '请使用 Manager 0.8.1 或更高版本。Linux 版需要系统安装 SDL2 和 SDL2_mixer。',

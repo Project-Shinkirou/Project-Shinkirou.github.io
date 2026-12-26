@@ -7,6 +7,7 @@ interface WebPin {
   commit: string;
   sha256: string;
   targets: string[];
+  native_tag?: string;
   core?: string;
   family?: string;
   family_id?: string;
@@ -36,7 +37,12 @@ export function applyWebReleases(
 ) {
   site.web_builds ??= [];
   for (const [plugin, pin] of Object.entries(pins)) {
-    const batch = rows.filter(r => r.plugin_id === plugin && r.release_tag === pin.tag);
+    // A Web-only release leaves installed native binaries at their original version.
+    if (pin.native_tag !== undefined && !(plugin === 'shinki.emu.musica' &&
+        pin.tag === '0.1.2' && pin.native_tag === '0.1.1' && pin.family_id === 'musica'))
+      throw new Error('Unreviewed native release for ' + plugin);
+    const batch = rows.filter(r => r.plugin_id === plugin &&
+      r.release_tag === (r.platform === 'web-wasm32' ? pin.tag : pin.native_tag ?? pin.tag));
     const web = batch.find(r => r.platform === 'web-wasm32');
     const win = batch.find(r => r.platform === 'windows-x86_64');
     const existing = site.matrix.find(core => core.plugin_id === plugin);
@@ -45,8 +51,9 @@ export function applyWebReleases(
     if (!web || !win || !family || !familyId || (existing && existing.repo !== pin.repo) ||
         !/^[a-f0-9]{40}$/.test(pin.commit) || web.sha256 !== pin.sha256 ||
         JSON.stringify(batch.map(r => r.runtime.target).sort()) !== JSON.stringify(pin.targets) ||
-        batch.some(r => r.repo !== pin.repo || r.version !== web.version || r.license !== web.license ||
-          !matchesProducer(r, pin) ||
+        batch.some(r => r.repo !== pin.repo || r.license !== web.license ||
+          (pin.native_tag && r !== web ? r.version !== pin.native_tag || !!r.identity :
+            r.version !== web.version || !matchesProducer(r, pin)) ||
           r.runtime.implementations.length !== 1 || r.runtime.implementations[0]?.plugin_id !== plugin ||
           r.runtime.implementations[0]?.family_id !== familyId)) throw new Error('Invalid reviewed release for ' + plugin);
     const identity = web.identity;
