@@ -6,6 +6,21 @@
 
 import type { BuildTarget, ManagerAsset, ManagerRelease, MatrixCore, Platform } from './site-data.ts';
 
+// Presentation only. Package descriptors and plugin IDs stay unchanged.
+const catalogTitles = new Map([
+  ['kirikiroid2-web', 'KiriKiri2 Web'],
+  ['sgre-rs', 'SGRE-rs'],
+  ['sena-rs', 'Sena-rs'],
+  ['cmvs-rs', 'CMVS-rs'],
+  ['ethornell-rs', 'Ethornell-rs'],
+  ['siglus_rs', 'Siglus-rs'],
+  ['yuka-rs', 'Yuka-rs'],
+]);
+
+export function catalogTitle(id: string, fallback: string): string {
+  return catalogTitles.get(id) ?? fallback;
+}
+
 /** Order of platform cards and icons on product pages. */
 export const PLATFORM_ORDER: readonly Platform[] = ['windows', 'macos', 'linux', 'android', 'ios', 'ohos'];
 

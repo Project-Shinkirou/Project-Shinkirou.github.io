@@ -1,6 +1,6 @@
 // The validated snapshot written by `scripts/prebuild.ts`. Pages import this
 // instead of reading input directories, so every page renders the same data.
-import { engineFamilies } from './platforms.ts';
+import { engineFamilies, catalogTitle } from './platforms.ts';
 import generated from '../generated/site-data.json';
 import type { SiteData } from './site-data.ts';
 
@@ -9,9 +9,12 @@ import { integrations } from './integrations.ts';
 const snapshot = generated as SiteData;
 export const site = {
   ...snapshot,
-  matrix: [...snapshot.matrix.map(core => core.plugin_id === 'kirikiroid2-web'
-    ? { ...core, core: 'KiriKiri2 Web' } : core), ...integrations.filter(row =>
-    !snapshot.matrix.some(core => core.plugin_id === row.plugin_id))],
+  matrix: [...snapshot.matrix, ...integrations.filter(row =>
+    !snapshot.matrix.some(core => core.plugin_id === row.plugin_id))]
+    .map(core => ({ ...core, core: catalogTitle(core.plugin_id, core.core) })),
+  cores: snapshot.cores.map(row => ({
+    ...row, display_name: catalogTitle(row.plugin_id, row.display_name),
+  })),
 };
 
 // Keep producer-only targets out of Manager downloads and v2 runtime metadata.
