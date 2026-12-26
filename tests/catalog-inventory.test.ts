@@ -71,3 +71,18 @@ test('retired Leaf downloads are removed without removing the new fork or its so
   assert.equal(site.matrix[0].repo, repo);
   assert.equal(site.matrix[0].revision, 'a'.repeat(40));
 });
+
+test('a verified fork release replaces its candidate and retains logical engines', () => {
+  const site = inventory();
+  const repo = 'https://github.com/Project-Shinkirou/VNRevival';
+  const pkg = row('demo');
+  const release = {...pkg, repo, plugin_id:'VNRevival', release_tag: '1.1.0-shinki-1',
+    runtime: {...pkg.runtime, implementations: [{plugin_id:'shinki.overflow-adv2.vnr', family_id:'overflow-adv2'}]},
+    identity: {adapter:{repo, branch:'shinki', commit:'b'.repeat(40)}, release_sequence:1,
+      upstream:{repo:'https://github.com/Yamato6/VNRevival', ref_name:'main', ref_kind:'branch' as const, commit:'a'.repeat(40)}}};
+  mergeCatalogInventory(site, [release]);
+  assert.equal(site.matrix[0].candidatePlatforms, undefined);
+  assert.equal(site.matrix[0].logical_cores[0].family_name, 'Overflow ADV2');
+  assert.equal(site.cores.length, 1);
+  assert.throws(() => mergeCatalogInventory(inventory(), [{...release, repo:repo+'-wrong'}]), /Invalid integrated/);
+});

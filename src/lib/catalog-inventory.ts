@@ -1,4 +1,5 @@
-import { latestCoreRelease, mergeRuntimeCoreReleases, type MatrixCore, type RuntimeCoreRelease, type SiteData } from './site-data.ts';
+import { integrations } from "./integrations.ts";
+import { coreIdentityLabel, latestCoreRelease, mergeRuntimeCoreReleases, type MatrixCore, type RuntimeCoreRelease, type SiteData } from './site-data.ts';
 
 // Older release descriptors used the engine family as the package title.
 // Ownership is checked against the producer name before accepting a row.
@@ -25,6 +26,44 @@ export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[
       .map(row => ({target: row.runtime.target, status: 'supported', reason: null}));
   }
   const families = new Map(site.recognized_engines.map(engine => [engine.id, engine.label]));
+  // Promote a candidate only when its assigned repository has a verified release.
+  for (const candidate of integrations) {
+    const id = candidate.plugin_id;
+    const own = rows.filter(row => row.plugin_id === id);
+    if (!own.length) continue;
+    const existing = site.matrix.find(core => core.plugin_id === id);
+    if (existing?.publish_blocked || (existing && existing.repo !== candidate.repo) ||
+        own.some(row => row.repo !== candidate.repo || row.identity?.adapter.repo !== candidate.repo ||
+          (candidate.upstream && row.identity.upstream.repo !== candidate.upstream))) {
+      throw new Error('Invalid integrated producer for ' + id);
+    }
+    const latest = latestCoreRelease(mergeRuntimeCoreReleases([], own, [candidate]))!;
+    const batch = own.filter(row => row.version === latest.version);
+    const identity = latest.identity!;
+    const implementations = batch[0].runtime.implementations;
+    if (batch.some(row => row.license !== latest.license ||
+        row.identity?.adapter.commit !== identity.adapter.commit ||
+        JSON.stringify(row.runtime.implementations) !== JSON.stringify(implementations))) {
+      throw new Error('Inconsistent integrated package for ' + id);
+    }
+    const core: MatrixCore = {
+      ...candidate, candidatePlatforms: undefined, version: coreIdentityLabel(identity),
+      revision: identity.adapter.commit, revision_repo: candidate.repo,
+      identity, adapter_branch: identity.adapter.branch, upstream: identity.upstream.repo,
+      license: latest.license,
+      targets: batch.filter(row => row.platform !== 'web-wasm32')
+        .map(row => ({target: row.runtime.target, status: 'supported', reason: null})),
+      logical_cores: implementations.filter(row => row.plugin_id !== id).map(row => ({
+        id: row.plugin_id, family_id: row.family_id,
+        family_name: families.get(row.family_id) ??
+          candidate.logical_cores.find(item => item.id === row.plugin_id)?.family_name ?? row.family_id,
+      })),
+    };
+    for (const row of batch.filter(row => row.platform === 'web-wasm32'))
+      (site.web_builds ??= []).push({plugin_id: id, target: row.runtime.target, commit: identity.adapter.commit});
+    if (existing) Object.assign(existing, core);
+    else site.matrix.push(core);
+  }
   for (const [id, title] of titles) {
     const own = rows.filter(row => row.plugin_id === id);
     if (!own.length) continue;

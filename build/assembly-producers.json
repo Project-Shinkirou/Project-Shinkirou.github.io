@@ -150,15 +150,15 @@
   },
   "shinki.emu.hunex-ps": {
     "repo": "https://github.com/Project-Shinkirou/shinki-emu-hunex-ps",
-    "tag": "0.1.1",
+    "tag": "0.1.2",
     "assets": [
       {
-        "name": "shinki-emu-core-shinki-emu-hunex-ps-0.1.1-ios-aarch64.zip",
-        "digest": "sha256:d18dfaf9117ac13c9550a502c92f20eaab181e11f705b0ba55d653de57754286"
+        "name": "shinki-emu-core-shinki-emu-hunex-ps-0.1.2-ios-aarch64.zip",
+        "digest": "sha256:af620737abcf46de2a746dbb73dc48646e6449be15124efa9b83b0437bebc80d"
       },
       {
-        "name": "shinki-emu-core-shinki-emu-hunex-ps-0.1.1-ohos-aarch64.zip",
-        "digest": "sha256:eda53b77414c84c757b1a8770d3e1fb7f3f605ae813fe06aa4f089f1c568b339"
+        "name": "shinki-emu-core-shinki-emu-hunex-ps-0.1.2-ohos-aarch64.zip",
+        "digest": "sha256:84f607f78caabdce1ee18b271259678f6ef0cd30bd6239b367016cf9bfaa378e"
       }
     ]
   },
