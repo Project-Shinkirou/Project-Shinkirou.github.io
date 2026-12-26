@@ -231,5 +231,19 @@
         "digest": "sha256:66ad5946e476a117235eca476b9d4f47aa3688a96a80768f6129cf64c06304fe"
       }
     ]
+  },
+  "shinki.emu.luca": {
+    "repo": "https://github.com/Project-Shinkirou/shinki-emu-luca",
+    "tag": "0.1.1",
+    "assets": [
+      {
+        "name": "shinki-emu-core-shinki-emu-luca-0.1.1-ios-aarch64.zip",
+        "digest": "sha256:aad415e3636e3bea869d70a18cf0ea84cc43f2bc38b6a230051de4b2f8dd0065"
+      },
+      {
+        "name": "shinki-emu-core-shinki-emu-luca-0.1.1-ohos-aarch64.zip",
+        "digest": "sha256:cad5b08296ab9dd97aa2667a509e68a233befda47b28f607bf337aad282b9d72"
+      }
+    ]
   }
 }
