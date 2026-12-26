@@ -4,6 +4,7 @@ import { coreIdentityLabel, latestCoreRelease, mergeRuntimeCoreReleases, type Ma
 // Older release descriptors used the engine family as the package title.
 // Ownership is checked against the producer name before accepting a row.
 const titles = new Map([
+  ['shinki.emu.aquaplus-sdat', 'shinki-emu-aquaplus-sdat'],
   ['shinki.emu.flyingshine-dsf', 'Shinki FlyingShine DSF'],
   ['shinki.emu.kid-engine', 'Shinki KID Engine'],
   ['shinki.emu.hunex-ps', 'Shinki HuneX PS'],

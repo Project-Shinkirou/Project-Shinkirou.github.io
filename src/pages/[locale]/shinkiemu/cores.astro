@@ -14,6 +14,11 @@ export function getStaticPaths() {
 
 const locale = Astro.params.locale as Locale;
 const coreNotes: Record<string, string> = {
+  'shinki.emu.aquaplus-sdat': {
+    'zh-cn': '已在 Windows 和 Chrome 中测试 Steam 繁体中文版《白色相簿》重制版（WHITE ALBUM Memories like Falling Snow）。请选择同时包含 Data 文件夹和原版游戏 EXE 的安装目录。Manager 0.8.2 尚不能识别 aquaplus-sdat，请使用包含提交 6a3c5493 的构建。',
+    en: 'Tested the Traditional Chinese Steam edition of WHITE ALBUM Memories like Falling Snow on Windows and in Chrome. Select the installation folder containing both Data and the original game EXE. Manager 0.8.2 does not recognize aquaplus-sdat. Use a build that includes commit 6a3c5493.',
+    ja: 'Steam 版『WHITE ALBUM Memories like Falling Snow』（繁体字中国語版）を Windows と Chrome で動作確認しました。Data フォルダーとゲーム本体の EXE が両方入ったインストール先を選択してください。Manager 0.8.2 は aquaplus-sdat を認識しないため、コミット 6a3c5493 を含むビルドをご使用ください。',
+  }[locale],
   'shinki.emu.kid-engine': kidNote[locale],
   'shinki.emu.musica': {
     'zh-cn': '原生版保持 0.1.1。请使用 Manager Web 0.8.2 或更高版本。Web 版 0.1.2 仅验证了散装脚本，启动需要 scr/start.sc。实查的《夏空的英仙座》《永不落幕的前奏诗》《eden*》和《ef》前后篇安装目录均缺少此文件，当前 Web 版无法直接启动这五个安装。此限制仅针对 Web。',
