@@ -1,7 +1,7 @@
 import type { MatrixCore } from './site-data.ts';
 
 type Pin = { repo: string; tag: string; assets: { name: string; digest: string; tag?: string }[] };
-const validTag = /^\d+\.\d+\.\d+(?:-shinki-\d+)?$/;
+const validTag = /^(?:\d+\.\d+\.\d+(?:-shinki-\d+)?|snapshot-[a-f0-9]{12}-shinki-[1-9]\d*)$/;
 const triples = {
   'macos-aarch64': 'aarch64-apple-darwin',
   'macos-x86_64': 'x86_64-apple-darwin',

@@ -203,5 +203,19 @@
         "digest": "sha256:58531661ec05b4fc99c2f972000b4229d93e81e1230e3f2cc9077262c5fee76d"
       }
     ]
+  },
+  "VNRevival": {
+    "repo": "https://github.com/Project-Shinkirou/VNRevival",
+    "tag": "1.1.0-shinki-2",
+    "assets": [
+      {
+        "name": "shinki-emu-core-vnrevival-branch-main-57b3c0e9ad2b6f8f584cb965218d5fdc4c6e546523c9b1d3f9c6cbfe51c83b9a-ios-aarch64.zip",
+        "digest": "sha256:92e1cbf8b2ba1823fa69d9d74af1c0e8324dc5c3bac1d449db5eeab3494b5ccc"
+      },
+      {
+        "name": "shinki-emu-core-vnrevival-branch-main-57b3c0e9ad2b6f8f584cb965218d5fdc4c6e546523c9b1d3f9c6cbfe51c83b9a-ohos-aarch64.zip",
+        "digest": "sha256:6aea47b7a83ddc6c2906fdd6843dd0eb4d5d6f1aed018982537c4e71695e66b8"
+      }
+    ]
   }
 }

@@ -46,3 +46,14 @@ test('mobile availability follows only the released assembly architectures', () 
     assert.deepEqual(assemblyCores(matrix).map(row => row.platform), [platform]);
   }
 });
+
+test('snapshot assembly tags require a short source commit and positive sequence', () => {
+  const repo = 'https://github.com/Project-Shinkirou/example';
+  const item = {plugin_id:'example', repo, targets:[]};
+  const pin = {repo, tag:'snapshot-123456abcdef-shinki-18', assets:[
+    {name:'shinki-emu-core-example-branch-main-123-ios-aarch64.zip',digest:'sha256:'+'b'.repeat(64)}
+  ]};
+  applyNativeAssets([item], {example:pin});
+  for (const tag of ['snapshot-other-shinki-18','snapshot-123456abcdef-shinki-0','../other'])
+    assert.throws(() => applyNativeAssets([item], {example:{...pin,tag}}));
+});
