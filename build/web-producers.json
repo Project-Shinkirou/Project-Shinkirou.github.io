@@ -2,9 +2,9 @@
   "ethornell-rs": {
     "variant": "browser",
     "repo": "https://github.com/Project-Shinkirou/ethornell-rs",
-    "commit": "49a05d0b662c69950addddb56968147793449b55",
-    "tag": "0.1.0-shinki-12",
-    "sha256": "f0da78de571770a19bfa1451bf6ff96578963843bcb51ac0b671fc965fb46ee5",
+    "commit": "18c7f901e9f05a5719c04bfe1a48f3470d662d24",
+    "tag": "0.1.0-shinki-13",
+    "sha256": "3fdf2889ed6d6e66aae72c3dc1b021d5b09250cb50c99a79bfa835c6707b0a01",
     "targets": [
       "aarch64-apple-darwin",
       "aarch64-linux-android",
