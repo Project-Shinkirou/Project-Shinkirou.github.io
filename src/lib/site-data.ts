@@ -712,6 +712,24 @@ export function parseIndex(value: Json): MetadataIndex {
   };
 }
 
+/** Native reports can name a package or one of its declared implementations. */
+export function reportCoreIds(row: RuntimeCoreRelease): string[] {
+  return row.platform === 'web-wasm32'
+    ? [row.plugin_id]
+    : [row.plugin_id, ...row.runtime.implementations.map(impl => impl.plugin_id)];
+}
+
+export function parseCurrentReports(value: Json, catalog: readonly RuntimeCoreRelease[]): CompatibilityEntry[] {
+  const reports = parseCompatibility(value, new Set(catalog.flatMap(reportCoreIds)));
+  for (const report of reports) {
+    if (!catalog.some(row => row.version === report.emulator_version &&
+        row.platform === report.platform + '-' + report.architecture && reportCoreIds(row).includes(report.emulator))) {
+      throw new DataError('compatibility-v5.json', 'v3 report has no matching release');
+    }
+  }
+  return reports;
+}
+
 export function parseCompatibility(value: Json, cores: ReadonlySet<string>): CompatibilityEntry[] {
   const object = record(value, 'compatibility.json');
   const v5 = object.schema === COMPATIBILITY_V5_SCHEMA;

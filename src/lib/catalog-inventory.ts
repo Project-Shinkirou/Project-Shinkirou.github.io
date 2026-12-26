@@ -9,6 +9,7 @@ const titles = new Map([
   ['shinki.emu.kid-engine', 'Shinki KID Engine'],
   ['shinki.emu.hunex-ps', 'Shinki HuneX PS'],
   ['shinki.emu.ig-engine', 'Shinki IG Engine'],
+  ['shinki.emu.luca', 'LUCA System'],
 ]);
 
 type Inventory = Pick<SiteData, 'matrix' | 'cores' | 'recognized_engines' | 'web_builds'>;

@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mergeCatalogInventory } from '../src/lib/catalog-inventory.ts';
-import { checkCoreCatalogVersions, type RuntimeCoreRelease } from '../src/lib/site-data.ts';
+import { checkCoreCatalogVersions, parseCurrentReports, type RuntimeCoreRelease } from '../src/lib/site-data.ts';
 
 function inventory(): Parameters<typeof mergeCatalogInventory>[0] {
   return { matrix: [], cores: [], recognized_engines: [
     {id: 'kid-engine', label: 'KID Engine'},
+    {id: 'luca-system', label: 'LucaSystem'},
     {id: 'system-epsilon', label: 'System Epsilon'},
     {id: 'system-omega', label: 'System Omega'},
   ] };
@@ -64,6 +65,37 @@ test('catalog-only cores use the newest release platforms and retain older downl
   assert.equal(kid.release?.tag, '0.1.10');
   assert.deepEqual(kid.targets.map(t => t.target), ['x86_64-unknown-linux-gnu']);
   assert.equal(site.web_builds?.[0].plugin_id, kid.plugin_id);
+});
+
+test('a native report must match an implementation, version and platform on one release', () => {
+  const pack = row('sample');
+  pack.runtime.implementations = [{plugin_id: 'sample.logical', family_id: 'example'}];
+  const report = {vn_id: 'v1', release_id: 'r2', emulator: 'sample.logical', emulator_version: '0.1.0',
+    manager_version: '0.8.2', platform: 'windows', architecture: 'x86_64', variant: 'desktop',
+    status: 'flawed', updated_at_unix_ms: 1};
+  const parse = (change: Partial<typeof report>) => parseCurrentReports({
+    schema: 'shinki.emu.compatibility.v5', generated_at_unix_ms: 1, entries: [{...report, ...change}],
+  }, [pack]);
+  assert.equal(parse({}).length, 1);
+  assert.equal(parse({emulator: pack.plugin_id}).length, 1);
+  assert.throws(() => parse({emulator: 'other.logical'}), /unknown core/);
+  assert.throws(() => parse({emulator_version: '0.2.0'}), /no matching release/);
+  assert.throws(() => parse({platform: 'linux'}), /no matching release/);
+});
+
+test('a standalone LUCA release links its catalog ID to the detected engine family', () => {
+  const site = inventory();
+  const luca = row('luca');
+  luca.runtime.display_name = 'LUCA System';
+  luca.runtime.implementations = [{plugin_id: luca.plugin_id, family_id: 'luca-system'}];
+  mergeCatalogInventory(site, [luca]);
+  const [core] = site.matrix;
+  assert.equal(core.core, 'LUCA System');
+  assert.equal(core.engineKey, 'luca-system');
+  assert.equal(core.family, 'LucaSystem');
+  assert.equal(core.release?.repo, 'https://github.com/Project-Shinkirou/shinki-emu-luca');
+  assert.equal(site.cores.length, 1);
+  assert.equal(site.cores[0].url, luca.url);
 });
 
 test('refresh existing inventory and expose both logical IG engines under one producer', () => {

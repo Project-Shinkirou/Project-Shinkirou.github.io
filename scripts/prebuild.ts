@@ -44,6 +44,8 @@ import {
   mergeRuntimeCoreReleases,
   latestCoreRelease,
   parseCompatibility,
+  parseCurrentReports,
+  reportCoreIds,
   parseCoreRepositoryV2,
   parseCoreRepositoryV3,
   parseCores,
@@ -181,12 +183,7 @@ function loadData(dataDir: string): LoadedSnapshot {
   if (process.env.SHINKI_DATA_V3_DIR) {
     const dir = path.resolve(process.env.SHINKI_DATA_V3_DIR);
     const catalog = parseCoreRepositoryV3(parseJson(readInside(dir, 'cores.json'), 'cores.json'));
-    const plugins = new Set(catalog.map((row) => row.plugin_id));
-    const reports = parseCompatibility(parseJson(readInside(dir, 'compatibility-v5.json'), 'compatibility-v5.json'), plugins);
-    for (const report of reports) {
-      if (!catalog.some((row) => row.plugin_id === report.emulator && row.version === report.emulator_version &&
-          row.platform === `${report.platform}-${report.architecture}`)) fail('v3 report has no matching release');
-    }
+    const reports = parseCurrentReports(parseJson(readInside(dir, 'compatibility-v5.json'), 'compatibility-v5.json'), catalog);
     compatibility.push(...reports);
   }
   // Legacy patches.json stays published and validated for older Managers; the
@@ -360,7 +357,7 @@ function writePublishedSnapshot(
     const native = JSON.parse((files.get('compatibility-v5.json') ?? files.get('compatibility.json')!).toString('utf8'));
     const combined = { ...native, schema: reports.schema, entries: [...native.entries, ...reports.entries] };
     // Check duplicate keys across both feeds before publishing the merged database.
-    const plugins = new Set(catalog.map((row) => row.plugin_id));
+    const plugins = new Set(catalog.flatMap(reportCoreIds));
     for (const entry of native.entries) plugins.add(entry.emulator);
     parseCompatibility(combined, plugins);
     files.set('compatibility-v5.json', Buffer.from(JSON.stringify(combined)));
