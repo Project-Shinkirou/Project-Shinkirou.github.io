@@ -29,12 +29,17 @@
   "ppsspp": {
     "variant": "browser-portable-v1",
     "repo": "https://github.com/Project-Shinkirou/ppsspp",
-    "commit": "29866a59252baeeda576d953541ec9af041216dc",
-    "tag": "2.0.1-shinki-3",
-    "sha256": "22226b1e6484bef7e8de0c7eab53532bf478750063d98c0e8f07bea227cbd756",
+    "commit": "087a4d4bb0f6575b0e87fb782e7f0da5d783ba11",
+    "tag": "2.0.1-shinki-7",
+    "sha256": "224cbcac3fbd75a2f6b2e73edf0d2e4535bbf722a00f60d4d10b5456975657ab",
     "targets": [
+      "aarch64-apple-darwin",
+      "aarch64-linux-android",
       "wasm32-unknown-emscripten",
-      "x86_64-pc-windows-msvc"
+      "x86_64-apple-darwin",
+      "x86_64-linux-android",
+      "x86_64-pc-windows-msvc",
+      "x86_64-unknown-linux-gnu"
     ]
   },
   "shinki.emu.cmvs": {

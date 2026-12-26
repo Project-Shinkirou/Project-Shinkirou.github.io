@@ -112,42 +112,39 @@
   },
   "ppsspp": {
     "repo": "https://github.com/Project-Shinkirou/ppsspp",
-    "tag": "2.0.1-shinki-4",
+    "tag": "2.0.1-shinki-7",
     "assets": [
       {
-        "name": "shinki-emu-core-ppsspp-branch-master-bdc172dcc647c053d1a0793aa4e3811fe96da1197962a057a643db49a1be634e-android-aarch64.zip",
-        "digest": "sha256:e3b5bef2f2ee7590895e3fc6851db1e3d56c11c415cebc916034440fa91193f5"
+        "name": "shinki-emu-core-ppsspp-branch-master-f27066be6cbf0431115927c3a549677adf3c00439226bba5f6e4f390dca4c329-android-aarch64.zip",
+        "digest": "sha256:06c022daf3205633db24e1fd2d91f89303ee10d965d1491d462562a0f4b71a6d"
       },
       {
-        "name": "shinki-emu-core-ppsspp-branch-master-bdc172dcc647c053d1a0793aa4e3811fe96da1197962a057a643db49a1be634e-android-x86_64.zip",
-        "digest": "sha256:862edc7473ae32427edff7e808fa5258e85d422e6a665358048a993338a5d5cb"
+        "name": "shinki-emu-core-ppsspp-branch-master-f27066be6cbf0431115927c3a549677adf3c00439226bba5f6e4f390dca4c329-android-x86_64.zip",
+        "digest": "sha256:6fa9d8189814321966b13b24d26c95eb5eb4ec17327db34f453b7f5ef2b44715"
       },
       {
-        "name": "shinki-emu-core-ppsspp-branch-master-bdc172dcc647c053d1a0793aa4e3811fe96da1197962a057a643db49a1be634e-linux-x86_64.zip",
-        "digest": "sha256:1a86f2cb5cdaedc626a146923a2aa0cbb381c3d6eca36432abb03299776f0922"
+        "name": "shinki-emu-core-ppsspp-branch-master-f27066be6cbf0431115927c3a549677adf3c00439226bba5f6e4f390dca4c329-linux-x86_64.zip",
+        "digest": "sha256:fb34c8bd16aeb1acf59eeb9d9b208baa5a1bbeaf7d29552c7ba7f6466ccdfb65"
       },
       {
-        "name": "shinki-emu-core-ppsspp-branch-master-bdc172dcc647c053d1a0793aa4e3811fe96da1197962a057a643db49a1be634e-ohos-aarch64.zip",
-        "digest": "sha256:f2ed8567da9f39a4761fff4111b306b65bd4441c88c4eb918358ea9f66ab1823"
+        "name": "shinki-emu-core-ppsspp-branch-master-f27066be6cbf0431115927c3a549677adf3c00439226bba5f6e4f390dca4c329-ohos-aarch64.zip",
+        "digest": "sha256:0c65dbcb0f53f7a02542e7b39da27f7befcbf4b7e0048148e438ac952bf2457e"
       },
       {
-        "name": "shinki-emu-core-ppsspp-branch-master-bdc172dcc647c053d1a0793aa4e3811fe96da1197962a057a643db49a1be634e-ohos-x86_64.zip",
-        "digest": "sha256:39d49f637a9c33226059f58d4463e37be7077e02ab3518051fefbb833c530e1f"
+        "name": "shinki-emu-core-ppsspp-branch-master-f27066be6cbf0431115927c3a549677adf3c00439226bba5f6e4f390dca4c329-ohos-x86_64.zip",
+        "digest": "sha256:99f136c3a5df6a8317b0c60df0f9fb18549e376f5f21f3d8ca929f2f9aae4e0a"
       },
       {
-        "name": "shinki-emu-core-ppsspp-branch-master-bd22cb3c0108ac6d2dc6f5d47c507a0f1d452f793b145aeb1eda41c2423cbe77-macos-aarch64.zip",
-        "digest": "sha256:c4b37d3a808b5c839815def00a25d2627f80b70574e2debba08d49ab2286e387",
-        "tag": "2.0.1-shinki-5"
+        "name": "shinki-emu-core-ppsspp-branch-master-f27066be6cbf0431115927c3a549677adf3c00439226bba5f6e4f390dca4c329-macos-aarch64.zip",
+        "digest": "sha256:65bc133b7ca5702c227e2e30f9e95282a75f1a3d37f8070959982c11067f6682"
       },
       {
-        "name": "shinki-emu-core-ppsspp-branch-master-bd22cb3c0108ac6d2dc6f5d47c507a0f1d452f793b145aeb1eda41c2423cbe77-macos-x86_64.zip",
-        "digest": "sha256:7f4364f2eca24bb93e05b8df660a722559d9abafea3632082c3722022d2bd593",
-        "tag": "2.0.1-shinki-5"
+        "name": "shinki-emu-core-ppsspp-branch-master-f27066be6cbf0431115927c3a549677adf3c00439226bba5f6e4f390dca4c329-macos-x86_64.zip",
+        "digest": "sha256:b5966bef1577683f9aa099031f4a4d8beda5500efe53d894eb50d72bfe5f13bf"
       },
       {
-        "name": "shinki-emu-core-ppsspp-branch-master-02158cd43f2ff8bf388461ae32d76cea5255ec08ebce40b440436ac3ef4f43d0-ios-aarch64.zip",
-        "digest": "sha256:df052021660d3eb6e0b64524a00ce8cad67255ea8fd264135327bacdd8208993",
-        "tag": "2.0.1-shinki-6"
+        "name": "shinki-emu-core-ppsspp-branch-master-f27066be6cbf0431115927c3a549677adf3c00439226bba5f6e4f390dca4c329-ios-aarch64.zip",
+        "digest": "sha256:918eddfa73d0e530cad64398d6476411524d7185cefd6bbc8868f502e9bd0c79"
       }
     ]
   },
