@@ -1449,6 +1449,23 @@ function patchRelease(value: Json, where: string): PatchRelease {
   };
 }
 
+/** Merge v3-only recipes into an independently validated older feed. */
+export function mergeV3PatchCatalog(base: Json, extra: Json, cores: readonly RuntimeCoreRelease[]) {
+  const known = new Set(cores.flatMap((row) => row.runtime.implementations.map((impl) => impl.plugin_id)));
+  // Validate the new references before adding IDs from the already validated older catalog.
+  const added = parsePatchesV2(extra, known);
+  const original = record(base, 'patches-v2.json');
+  const previous = array(original.entries, 'patches-v2.json.entries');
+  for (const entry of previous) {
+    for (const id of array(record(entry, 'patch').emulators, 'emulators')) {
+      known.add(pattern(id, 'emulator', PLUGIN_ID));
+    }
+  }
+  const combined = { ...original, entries: [...previous, ...array(record(extra, 'v3 patches').entries, 'entries')] };
+  const patches = parsePatchesV2(combined, known);
+  return { combined, added, patches };
+}
+
 /**
  * `patches-v2.json`: every patch is a reviewed recipe bound to concrete
  * releases. A release shared by several patches must be described

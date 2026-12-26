@@ -56,6 +56,7 @@ import {
   legacyPatchView,
   parsePatches,
   parsePatchesV2,
+  mergeV3PatchCatalog,
   parseSources,
   type RuntimeCoreRelease,
   type SiteData,
@@ -203,6 +204,23 @@ function loadData(dataDir: string): LoadedSnapshot {
       ...patches.flatMap((patch) => patch.releases.map((release) => release.release_id)),
     ]),
   );
+  if (process.env.SHINKI_DATA_V3_DIR && files.has('patches-v2.json')) {
+    const dir = path.resolve(process.env.SHINKI_DATA_V3_DIR);
+    if (lstatSync(path.join(dir, 'patches-v2.json'), { throwIfNoEntry: false })) {
+      const catalog = parseCoreRepositoryV3(parseJson(readInside(dir, 'cores.json'), 'cores.json'));
+      const extra = parseJson(readInside(dir, 'patches-v2.json'), 'v3 patches');
+      const { added } = mergeV3PatchCatalog(json('patches-v2.json'), extra, catalog);
+      for (const patch of added) {
+        for (const release of patch.releases) {
+          // Older site-preparation tools only fetch titles for v1/v2 entries.
+          const label = { title: release.title.en, alttitle: release.title['zh-CN'], cover: null };
+          titles.vn[release.vn_id] ??= label;
+          titles.release[release.release_id] ??= label;
+        }
+        patches.push(patch);
+      }
+    }
+  }
   const coverage = parseVndbCoverage(
     json('vndb-coverage.json'),
     [...new Set(inventory.cores.map((core) => core.family)), ...(synthetic ? [] : [
@@ -328,6 +346,16 @@ function writePublishedSnapshot(
     files.delete('cores-v2.json');
     files.delete('cores-v3.json');
     files.set('cores.json', data);
+    if (lstatSync(path.join(dir, 'patches-v2.json'), { throwIfNoEntry: false })) {
+      const base = files.get('patches-v2.json');
+      if (!base) fail('missing base patch catalog');
+      const extra = parseJson(readInside(dir, 'patches-v2.json'), 'v3 patches');
+      const { combined, added } = mergeV3PatchCatalog(parseJson(base, 'patches-v2.json'), extra, catalog);
+      for (const patch of added) {
+        if (!patch.recipe || !files.has('patches/' + patch.recipe.script)) fail('missing v3 patch script');
+      }
+      files.set('patches-v2.json', Buffer.from(JSON.stringify(combined)));
+    }
     const reports = JSON.parse(readInside(dir, 'compatibility-v5.json').toString('utf8'));
     const native = JSON.parse((files.get('compatibility-v5.json') ?? files.get('compatibility.json')!).toString('utf8'));
     const combined = { ...native, schema: reports.schema, entries: [...native.entries, ...reports.entries] };
