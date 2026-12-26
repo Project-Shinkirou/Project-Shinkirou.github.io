@@ -14,7 +14,7 @@ const triples = {
 };
 
 // Assembly ZIPs are separate from the runtime catalog and the zero-core Manager.
-export function applyNativeAssets(matrix: Pick<MatrixCore, 'plugin_id' | 'repo' | 'targets' | 'native_assets'>[], pins: Record<string, Pin>) {
+export function applyNativeAssets(matrix: Pick<MatrixCore, 'plugin_id' | 'repo' | 'targets' | 'native_assets' | 'web_scope'>[], pins: Record<string, Pin>) {
   for (const [id, pin] of Object.entries(pins)) {
     const core = matrix.find(row => row.plugin_id === id);
     if (!core || core.repo !== pin.repo || !validTag.test(pin.tag))
@@ -23,9 +23,15 @@ export function applyNativeAssets(matrix: Pick<MatrixCore, 'plugin_id' | 'repo' 
     core.native_assets = pin.assets.map(({name, digest, tag = pin.tag}) => {
       const pair = Object.entries(triples).find(([key]) => name.endsWith('-' + key + '.zip'));
       if (!validTag.test(tag) || !pair || seen.has(pair[0]) || !/^sha256:[a-f0-9]{64}$/.test(digest) ||
-          !/^[a-z0-9._-]+$/.test(name) || !name.startsWith('shinki-emu-core-' + id.toLowerCase().replaceAll('.', '-') + '-'))
+          !/^[a-z0-9._-]+$/.test(name) || !name.startsWith('shinki-emu-core-' + id.toLowerCase().replaceAll('.', '-').replaceAll('_', '-') + '-'))
         throw new Error('Invalid native ZIP ' + name);
       const [platform, target] = pair;
+      if (core.web_scope && (platform.startsWith('ios-') || platform.startsWith('ohos-'))) {
+        const slug = id.toLowerCase().replaceAll('.', '-').replaceAll('_', '-');
+        if (tag !== core.web_scope.release_tag ||
+            name !== `shinki-emu-core-${slug}-${core.web_scope.version}-${platform}.zip`)
+          throw new Error('Signed input differs from reviewed native release for ' + id);
+      }
       seen.add(platform);
       const previous = core.targets.find(row => row.target === target);
       if (previous) { previous.status = 'supported'; previous.reason = null; }

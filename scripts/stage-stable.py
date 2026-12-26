@@ -26,6 +26,28 @@ def accepts(pin, variant):
             and tuple(map(int, pin["tag"].split("."))) >= (0, 7, 0))
 
 
+def check_mirror(mirror, row, proof):
+    require(mirror.stat().st_size == row["size"] and sha(mirror.read_bytes()) == row["sha256"],
+            "wrong Web mirror")
+    with ZipFile(mirror) as package:
+        require(package.namelist().count("core.json") == 1 and
+                package.getinfo("core.json").file_size <= 1024 * 1024, "invalid Web manifest")
+        manifest = json.loads(package.read("core.json"))
+        require(all(manifest.get(k) == row.get(k) for k in
+                    ("plugin_id", "version", "abi", "runtime", "identity")),
+                "Web mirror descriptor differs from catalog")
+        if proof and proof["sha256"] == row["sha256"] and "web_implementations" in proof:
+            require(package.namelist().count("web.json") == 1 and
+                    package.getinfo("web.json").file_size <= 1024 * 1024, "invalid Web descriptor")
+            descriptor = json.loads(package.read("web.json"))
+            require(manifest["runtime"]["implementations"] == proof["web_implementations"]
+                    == descriptor.get("implementations") and
+                    descriptor["plugin_id"] == manifest["plugin_id"] and
+                    descriptor["target"] == manifest["runtime"]["target"] and
+                    manifest["identity"]["adapter"]["commit"] == proof["commit"],
+                    "Web mirror differs from reviewed implementations")
+
+
 def promote(pin, root):
     tag, commit = pin["tag"], pin["commit"]
     archive = f"ShinkiEMU-Manager-{tag}-web.zip"
@@ -59,8 +81,7 @@ def promote(pin, root):
                     "wrong Web release profile")
             remaining.remove(plugin)
         mirror = feed / "assets" / (digest + ".zip")
-        require(mirror.stat().st_size == row["size"] and sha(mirror.read_bytes()) == digest,
-                "wrong Web mirror")
+        check_mirror(mirror, row, proof)
 
     require(not remaining, "missing reviewed Web release")
 

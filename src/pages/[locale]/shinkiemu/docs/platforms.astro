@@ -5,6 +5,7 @@ import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import PlatformIcon from '../../../../components/PlatformIcon.astro';
 import { LOCALES, STRINGS, type Locale } from '../../../../lib/i18n.ts';
 import { packageNote } from '../../../../lib/integrations.ts';
+import { webScopeLabel } from '../../../../lib/platforms.ts';
 import { site, coreMatrix, webTargets } from '../../../../lib/site.ts';
 import '../../../../styles/docs-matrix.css';
 
@@ -144,7 +145,7 @@ const supported = cores.reduce((sum, core) => sum + core.cells.filter((cell) => 
               })}
               {webTargets.map(target => (
                 <td>{core.cells.some(cell => cell.target === target)
-                  ? <span class="matrix-state is-supported">{t.supported}</span>
+                  ? <span class="matrix-state is-supported">{t.supported}{core.web_scope && ` · ${webScopeLabel(core)}`}</span>
                   : strings.platformState.none}</td>
               ))}
             </tr>

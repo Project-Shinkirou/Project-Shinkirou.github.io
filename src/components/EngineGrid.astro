@@ -4,7 +4,7 @@
 import PlatformStates from './PlatformStates.astro';
 import StateLegend from './StateLegend.astro';
 import { STRINGS, type Locale } from '../lib/i18n.ts';
-import { coreAnchor } from '../lib/platforms.ts';
+import { coreAnchor, webScopeLabel } from '../lib/platforms.ts';
 import { packageNote } from '../lib/integrations.ts';
 import { buildFamilies } from '../lib/site.ts';
 
@@ -28,6 +28,7 @@ const families = buildFamilies;
           {family.cores.map((core) => (
             <li>
               <a href={`${base}/shinkiemu/cores/#${coreAnchor(core.plugin_id)}`}>{core.core}</a>
+              {core.web_scope && <small> · Web · {webScopeLabel(core)}</small>}
               {core.publish_blocked && <span class="chip chip-blocked">{t.publishBlocked}</span>}
             </li>
           ))}

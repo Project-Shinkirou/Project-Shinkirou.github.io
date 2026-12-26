@@ -160,6 +160,8 @@ export interface CoreRelease {
   release_tag: string;
   /** Repository whose release hosts `url`: the ShinkiEMU monorepo, or the core's designated owner repository (v3). */
   repo: string;
+  /** Logical IDs for this exact platform and version, absent on legacy downloads. */
+  implementations?: CoreImplementation[];
   /** Present on new third-party releases; null for legacy and self-owned SemVer entries. */
   identity: CoreIdentity | null;
 }
@@ -301,6 +303,8 @@ export interface LogicalCore {
 export interface MatrixCore {
   candidatePlatforms?: string;
   engineKey?: string;
+  /** Set only for a reviewed Web subset. Signed inputs keep the full native inventory. */
+  web_scope?: { implementations: CoreImplementation[]; release_tag: string; version: string };
   native_assets?: {platform: string; digest: string; tag: string; url: string}[];
   core: string;
   plugin_id: string;
@@ -1170,6 +1174,7 @@ export function mergeRuntimeCoreReleases(
     merged.set(`${runtime.plugin_id}/${runtime.platform}/${runtime.version}`, {
       plugin_id: runtime.plugin_id,
       display_name: runtime.runtime.display_name,
+      implementations: runtime.runtime.implementations,
       family_name: owner.family,
       version: runtime.version,
       abi: runtime.abi,

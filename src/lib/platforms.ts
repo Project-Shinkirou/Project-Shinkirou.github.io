@@ -21,6 +21,13 @@ export function catalogTitle(id: string, fallback: string): string {
   return catalogTitles.get(id) ?? fallback;
 }
 
+/** Compact labels for a package whose browser build exposes fewer engines. */
+export function webScopeLabel(core: Pick<MatrixCore, 'logical_cores' | 'web_scope'>) {
+  return core.web_scope?.implementations.map(item =>
+    core.logical_cores.find(logical => logical.id === item.plugin_id &&
+      logical.family_id === item.family_id)?.family_name ?? item.family_id).join(', ');
+}
+
 /** Order of platform cards and icons on product pages. */
 export const PLATFORM_ORDER: readonly Platform[] = ['windows', 'macos', 'linux', 'android', 'ios', 'ohos'];
 

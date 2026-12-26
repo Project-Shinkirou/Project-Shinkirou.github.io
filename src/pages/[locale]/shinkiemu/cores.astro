@@ -4,7 +4,7 @@ import PlatformStates from '../../../components/PlatformStates.astro';
 import StateLegend from '../../../components/StateLegend.astro';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
 import { formatBytes, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
-import { coreAnchor, corePlatformStates } from '../../../lib/platforms.ts';
+import { coreAnchor, corePlatformStates, webScopeLabel } from '../../../lib/platforms.ts';
 import { coreReleaseLabel, latestCoreRelease, sortCoreReleases } from '../../../lib/site-data.ts';
 import { site, coreMatrix, webTargets } from '../../../lib/site.ts';
 
@@ -154,13 +154,20 @@ const families = [...new Set(cores.map((core) => core.family))];
                 <details class="core-disclosure">
                   <summary>{{'zh-cn': '逻辑核心', en: 'Logical cores', ja: '論理コア'}[locale]} · {core.logical_cores.length}</summary>
                   <ul>{core.logical_cores.map(logical => (
-                    <li>{logical.family_name} · <code>{logical.id}</code></li>
+                    <li>{logical.family_name} · <code>{logical.id}</code>
+                      {core.web_scope?.implementations.some(item => item.plugin_id === logical.id) &&
+                        <span class="chip">Web</span>}
+                    </li>
                   ))}</ul>
                 </details>
               )}
               {coreNotes[core.plugin_id] && <p>{coreNotes[core.plugin_id]}</p>}
               {core.candidatePlatforms ? <p class="core-notes">{packageNote(locale, core.candidatePlatforms)}</p> : <>
               <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
+
+              {core.web_scope && <p class="core-notes">
+                {{'zh-cn': 'Web 仅支持', en: 'Web supports only', ja: 'Web 対応'}[locale]} {webScopeLabel(core)}
+              </p>}
 
               {(core.publish_blocked || core.siblings.length > 0) && (
                 <ul class="core-notes">
@@ -231,6 +238,9 @@ const families = [...new Set(cores.map((core) => core.family))];
                                 </th>
                                 <td class="nowrap">
                                   <code>{release.platform}</code>
+                                  {release.platform === 'web-wasm32' && core.web_scope &&
+                                    release.version === core.web_scope.version &&
+                                    <small> · {webScopeLabel(core)}</small>}
                                 </td>
                                 <td class="release-tag">
                                   <code>{release.release_tag}</code>
@@ -372,7 +382,7 @@ const families = [...new Set(cores.map((core) => core.family))];
                             <tr>
                               <th scope="row">
                                 <code>{target.target}</code>
-                                {webTargets.includes(target.target) && <small> Web · web-wasm32</small>}
+                                {webTargets.includes(target.target) && <small> Web · web-wasm32{core.web_scope && ` · ${webScopeLabel(core)}`}</small>}
                               </th>
                               <td>
                                 <span class={`chip chip-${target.status === 'blocked' ? 'blocked' : 'supported'}`}>

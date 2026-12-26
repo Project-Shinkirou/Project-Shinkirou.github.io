@@ -67,6 +67,23 @@ profiles retain browser storage, so test saved sources across same-layout cuts.
 
 Run python3 scripts/test-stage-manager.py for synthetic offline contract tests.
 
+## Web implementation subsets
+
+A multi-engine producer may ship a smaller browser build under the same release tag.
+Keep the full native list in `.shinki/runtime.json` and declare the nonempty proper
+subset in `.shinki/web-runtime.json`. The tagged descriptors must agree on display
+name and Android policy. Every browser plugin and family pair must occur in the
+native list. Only the reviewed implementations receive a Web label.
+
+Run `node scripts/web-subset-pin.ts path/to/v3/cores.json PACKAGE TAG` against
+the verified catalog. Review the printed `web_implementations` and
+`native_implementations_sha256` before updating `build/web-producers.json`.
+The digest covers UTF-8 JSON of the ordered array of `[plugin_id, family_id]`
+pairs without whitespace. Web pins list standalone targets only. Record signed
+iOS and OpenHarmony inputs separately in `build/assembly-producers.json` using
+the same tag and source-derived version. Run `python3 scripts/test-web-subset.py`
+and `npm test` to check both staging and presentation rules.
+
 ## Pages deployment
 
 Pushes reuse the prepared snapshot for matching product revisions, Manager tag,

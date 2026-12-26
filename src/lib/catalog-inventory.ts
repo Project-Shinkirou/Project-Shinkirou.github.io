@@ -14,6 +14,15 @@ const titles = new Map([
 type Inventory = Pick<SiteData, 'matrix' | 'cores' | 'recognized_engines' | 'web_builds'>;
 
 export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[]) {
+  // Scoped packages are handled separately by applyWebReleases with an exact reviewed pin.
+  const descriptions = new Map<string, string>();
+  for (const row of rows) {
+    const key = row.plugin_id + '/' + row.version;
+    const implementations = JSON.stringify(row.runtime.implementations);
+    if (descriptions.has(key) && descriptions.get(key) !== implementations)
+      throw new Error('Inconsistent unpinned release descriptors for ' + key);
+    descriptions.set(key, implementations);
+  }
   // Manager's build recipes may predate a standalone fork release. Promote
   // actual v3 triples without changing the status of unrelated assembly inputs.
   for (const core of site.matrix) {

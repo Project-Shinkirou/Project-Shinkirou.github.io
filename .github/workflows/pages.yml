@@ -145,13 +145,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .work/catalog
-          key: portal-v3-ef9470d-${{ needs.sources.outputs.metadata_commit }}-${{ hashFiles('.github/workflows/pages.yml', 'scripts/stage-reviewed.py') }}
+          key: portal-v3-281c8a9-${{ needs.sources.outputs.metadata_commit }}-${{ hashFiles('.github/workflows/pages.yml', 'scripts/stage-reviewed.py', 'build/assembly-producers.json', 'build/web-producers.json') }}
       - name: Checkout the common receipt verifier
         if: steps.catalog.outputs.cache-hit != 'true' && hashFiles('.work/shinki-metadata/engines/catalog-v3/**/*.json') != ''
         uses: actions/checkout@v4
         with:
           repository: Project-Shinkirou/ShinkiEMU-CoreKit
-          ref: ef9470d5df4487caa0b1592a5397ab6edd6dd2ec
+          ref: 281c8a936f3ee644a36f08f85b73b94b412b80ce
           path: .work/corekit
           persist-credentials: false
       - name: Prepare missing inputs in parallel
@@ -179,7 +179,9 @@ jobs:
         run: $CARGO_TARGET_DIR/debug/xtask site build --prepared .work/prepared
       - name: Test portal data contract
         if: inputs.audit
-        run: npm test
+        run: |
+          npm test
+          python3 -B scripts/test-web-subset.py
       - name: Record published metadata roots
         if: inputs.audit
         id: record
