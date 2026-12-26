@@ -67,7 +67,7 @@ test('retired Leaf downloads are removed without removing the new fork or its so
     display_name: 'Leaf', family_name: 'Leaf'});
   mergeCatalogInventory(site, []);
   assert.deepEqual(site.cores, []);
-  assert.deepEqual(site.matrix[0].targets, []);
+  assert.equal(site.matrix[0].targets.length, 0);
   assert.equal(site.matrix[0].repo, repo);
   assert.equal(site.matrix[0].revision, 'a'.repeat(40));
   const pkg = row('leaf');
