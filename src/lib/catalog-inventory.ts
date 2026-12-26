@@ -49,6 +49,7 @@ export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[
     const core: MatrixCore = {
       ...candidate, candidatePlatforms: undefined, version: coreIdentityLabel(identity),
       revision: identity.adapter.commit, revision_repo: candidate.repo,
+      release: {repo: candidate.repo, tag: latest.release_tag},
       identity, adapter_branch: identity.adapter.branch, upstream: identity.upstream.repo,
       license: latest.license,
       targets: batch.filter(row => row.platform !== 'web-wasm32')

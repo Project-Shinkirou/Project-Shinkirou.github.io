@@ -82,6 +82,7 @@ test('a verified fork release replaces its candidate and retains logical engines
       upstream:{repo:'https://github.com/Yamato6/VNRevival', ref_name:'main', ref_kind:'branch' as const, commit:'a'.repeat(40)}}};
   mergeCatalogInventory(site, [release]);
   assert.equal(site.matrix[0].candidatePlatforms, undefined);
+  assert.deepEqual(site.matrix[0].release, {repo, tag: release.release_tag});
   assert.equal(site.matrix[0].logical_cores[0].family_name, 'Overflow ADV2');
   assert.equal(site.cores.length, 1);
   assert.throws(() => mergeCatalogInventory(inventory(), [{...release, repo:repo+'-wrong'}]), /Invalid integrated/);

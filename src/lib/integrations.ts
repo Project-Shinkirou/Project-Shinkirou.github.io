@@ -10,6 +10,7 @@ const vnRevival = [
 ].map(([family_id, family_name]) => ({id: `shinki.${family_id}.vnr`, family_id, family_name}));
 
 const rows = [
+  ['mahoyo-steam-android-port', 'Mahoyo', 'hunex-gge', 'HUNEX General Game Engine', 'Android', 'david419kr/mahoyo-steam-android-port'],
   ['system3-sdl2', 'System3-sdl2', 'alice-system123', 'AliceSoft System 1–3', 'Windows · Web'],
   ['xsystem4', 'xsystem4', 'system4', 'AliceSoft System4.X', 'Windows'],
   ['ai5-sdl2', 'AI5-SDL2', 'ai5win', 'AI5WIN', 'Windows · Linux'],
