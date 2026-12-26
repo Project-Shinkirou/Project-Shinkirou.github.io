@@ -1,5 +1,13 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+
+// Smaller fixture and older source snapshots can omit newer guides.
+function availableGuides(...names: string[]) {
+  return names
+    .filter((name) => existsSync(`src/content/docs/zh-cn/shinkiemu/docs/${name}.md`))
+    .map((name) => `shinkiemu/docs/${name}`);
+}
 
 // Static trilingual portal (zh-cn, en, ja). Product pages use src/layouts/ProductLayout.astro;
 // documentation stays on Starlight. Data and product docs are prepared by
@@ -46,9 +54,12 @@ export default defineConfig({
                 'shinkiemu/docs',
                 'shinkiemu/docs/quick-start',
                 'shinkiemu/docs/user-guide',
+                ...availableGuides('mobile-guide'),
                 'shinkiemu/docs/troubleshooting',
+                ...availableGuides('community-guide'),
                 'shinkiemu/docs/contributing',
                 'shinkiemu/docs/metadata',
+                ...availableGuides('architecture'),
                 'shinkiemu/docs/build-and-release',
                 {
                   label: '平台与构建矩阵',
@@ -56,7 +67,9 @@ export default defineConfig({
                   link: '/shinkiemu/docs/platforms/',
                 },
                 'shinkiemu/docs/core-abi',
+                ...availableGuides('core-development', 'shared-runtime', 'corekit-v4', 'patch-authoring'),
                 'shinkiemu/docs/headless',
+                ...availableGuides('cli-reference'),
                 'shinkiemu/docs/release-runbook',
                 {
                   label: '发布说明',

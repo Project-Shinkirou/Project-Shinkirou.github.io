@@ -45,7 +45,7 @@
 }
 
 /* The top bar carries the horizon line of the product header. */
-.header {
+header.header {
   border-bottom: 1px solid var(--mn-border);
   box-shadow: 0 1px 0 0 color-mix(in oklab, var(--mn-horizon) 45%, transparent);
 }
