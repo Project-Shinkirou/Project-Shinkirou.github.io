@@ -103,3 +103,21 @@ test('scope must be exact, sorted, nonempty, strict, tied to one producer and th
   site.matrix.push({...site.matrix[0], plugin_id: 'other'});
   assert.throws(() => applyWebReleases(site, rows, {[plugin]: pin}), /Invalid reviewed/);
 });
+
+test('every nonempty proper Web subset size is supported without truncating native engines', () => {
+  const [web, ...native] = rows;
+  for (let size = 1; size < implementations.length; size++) {
+    // Select across the entire list, including engines missing from the old Manager recipe.
+    const picked = new Set(Array.from({length: size}, (_, i) => (i * 13 + 33) % implementations.length));
+    const selected = implementations.filter((_, i) => picked.has(i));
+    const browser = {...web, runtime: {...web.runtime, implementations: selected}};
+    const site = inventory();
+    applyWebReleases(site, [...native, browser], {[plugin]: {...pin, web_implementations: selected}});
+    const core = site.matrix[0];
+    assert.deepEqual(core.web_scope?.implementations, selected);
+    assert.equal(webScopeLabel(core)?.split(', ').length, size);
+    assert.equal(core.logical_cores.length, implementations.length);
+    assert.ok(site.cores.every(row => row.implementations?.length ===
+      (row.platform === 'web-wasm32' ? size : implementations.length)));
+  }
+});
