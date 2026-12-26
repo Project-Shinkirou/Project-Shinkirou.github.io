@@ -38,6 +38,7 @@ import {
   parseManagerRelease,
   parsePatches,
   parsePatchesV2,
+  mergeV3PatchCatalog,
   parseSources,
   legacyPatchView,
   parseVndbCoverage,
@@ -1499,4 +1500,16 @@ test('FlyingShine DSF releases bind to its designated owner repository', () => {
     `${ORG}shinki-emu-flyingshine-dsf`,
   );
   assert.equal(designatedCoreRepo('shinki.emu.flyingshine-dsf-unknown'), null);
+});
+
+test('v3 supplements admit only declared implementations and leave v2 untouched', () => {
+  const base = JSON.parse(readFileSync(new URL('../fixtures/synthetic/data/patches-v2.json', import.meta.url), 'utf8'));
+  const original = JSON.stringify(base);
+  const entry = { ...base.entries[0], id: 'additional-patch', emulators: ['other-impl'] };
+  const extra = { ...base, entries: [entry] };
+  const cores = [{ runtime: { implementations: [{ plugin_id: 'other-impl' }] } }] as unknown as Parameters<typeof mergeV3PatchCatalog>[2];
+  assert.equal(mergeV3PatchCatalog(base, extra, cores).patches.length, base.entries.length + 1);
+  assert.equal(JSON.stringify(base), original);
+  assert.throws(() => mergeV3PatchCatalog(base, extra, []), /unknown core/);
+  assert.throws(() => mergeV3PatchCatalog(base, { ...extra, entries: [{ ...entry, id: base.entries[0].id }] }, cores), /duplicate patch/);
 });
