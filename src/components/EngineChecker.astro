@@ -201,7 +201,7 @@ const extraRecognized = site.recognized_engines
             ))}
           </ul>
           {family.primaryCore.candidatePlatforms
-            ? <p>{packageNote(locale, family.primaryCore.candidatePlatforms, family.primaryCore.plugin_id)}</p>
+            ? <p>{packageNote(locale, family.primaryCore.candidatePlatforms)}</p>
             : <PlatformStates states={family.states} locale={locale} label={strings.engines.platforms(family.family)} />}
           <div class="checker-card-links">
             <a href={`${base}/shinkiemu/cores/#${coreAnchor(family.primaryCore.plugin_id)}`}>{t.viewCores}</a>

@@ -154,7 +154,7 @@ const families = [...new Set(cores.map((core) => core.family))];
                 </details>
               )}
               {coreNotes[core.plugin_id] && <p>{coreNotes[core.plugin_id]}</p>}
-              {core.candidatePlatforms ? <p class="core-notes">{packageNote(locale, core.candidatePlatforms, core.plugin_id)}</p> : <>
+              {core.candidatePlatforms ? <p class="core-notes">{packageNote(locale, core.candidatePlatforms)}</p> : <>
               <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
 
               {(core.publish_blocked || core.siblings.length > 0) && (

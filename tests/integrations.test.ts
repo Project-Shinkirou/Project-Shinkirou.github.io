@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { integrations, kidNote } from '../src/lib/integrations.ts';
+import { integrations, kidNote, packageNote } from '../src/lib/integrations.ts';
 import { coreAnchor, engineFamilies } from '../src/lib/platforms.ts';
 
 test('integrated engines are searchable without creating releases or download targets', () => {
@@ -17,7 +17,10 @@ test('integrated engines are searchable without creating releases or download ta
   for (const row of integrations) {
     assert.ok(row.engineKey && row.candidatePlatforms);
     assert.equal(row.release, null);
-    assert.equal(row.repo, row.plugin_id === 'VNRevival' ? 'https://github.com/Project-Shinkirou/VNRevival' : '');
+    assert.equal(row.repo, 'https://github.com/Project-Shinkirou/' + (row.plugin_id === 'onscripter-yuri' ? 'OnscripterYuri' : row.plugin_id));
+    for (const locale of ['zh-cn', 'en', 'ja'] as const) {
+      assert.ok(packageNote(locale, row.candidatePlatforms).includes(row.candidatePlatforms));
+    }
     assert.deepEqual(row.targets, []);
   }
 });

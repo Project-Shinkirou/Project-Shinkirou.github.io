@@ -126,7 +126,7 @@ const supported = cores.reduce((sum, core) => sum + core.cells.filter((cell) => 
                 {core.core}
                 <code class="matrix-sub">{core.plugin_id}</code>
               </th>
-              {core.candidatePlatforms && <td colspan={site.targets.length}>{packageNote(locale, core.candidatePlatforms, core.plugin_id)}</td>}
+              {core.candidatePlatforms && <td colspan={site.targets.length}>{packageNote(locale, core.candidatePlatforms)}</td>}
               {!core.candidatePlatforms && site.targets.map(({triple}) => {
                 const cell = core.cells.find(item => item.target === triple);
                 return !cell ? <td>{strings.platformState.none}</td> : (
