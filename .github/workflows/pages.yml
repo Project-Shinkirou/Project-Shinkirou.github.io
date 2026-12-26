@@ -145,13 +145,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .work/catalog
-          key: portal-v3-957a1ad-${{ needs.sources.outputs.metadata_commit }}-${{ hashFiles('.github/workflows/pages.yml', 'scripts/stage-reviewed.py') }}
+          key: portal-v3-ef9470d-${{ needs.sources.outputs.metadata_commit }}-${{ hashFiles('.github/workflows/pages.yml', 'scripts/stage-reviewed.py') }}
       - name: Checkout the common receipt verifier
         if: steps.catalog.outputs.cache-hit != 'true' && hashFiles('.work/shinki-metadata/engines/catalog-v3/**/*.json') != ''
         uses: actions/checkout@v4
         with:
           repository: Project-Shinkirou/ShinkiEMU-CoreKit
-          ref: 957a1ad00ed95ec90d1d573d9f22734d94281b01
+          ref: ef9470d5df4487caa0b1592a5397ab6edd6dd2ec
           path: .work/corekit
           persist-credentials: false
       - name: Prepare missing inputs in parallel

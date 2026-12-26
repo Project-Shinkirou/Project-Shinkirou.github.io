@@ -19,6 +19,39 @@ function row(name: string, version = '0.1.0', target = 'x86_64-pc-windows-msvc',
     runtime: {target, display_name: name, android_context: 'optional', implementations: [{plugin_id, family_id: name}]}};
 }
 
+test('verified standalone targets override stale recipe blocks without granting assembly platforms', () => {
+  const site = inventory();
+  const id = 'example-fork';
+  const repo = 'https://github.com/Project-Shinkirou/' + id;
+  const identity = {
+    adapter: {repo, branch: 'shinki', commit: 'a'.repeat(40)}, release_sequence: 1,
+    upstream: {repo: 'https://github.com/example/engine', ref_name: 'main',
+      ref_kind: 'branch' as const, commit: 'b'.repeat(40)},
+  };
+  const android = 'aarch64-linux-android';
+  const ios = 'aarch64-apple-ios';
+  site.matrix.push({plugin_id: id, core: 'Example', family: 'Example', repo,
+    revision_repo: repo, revision: identity.adapter.commit, identity,
+    upstream: identity.upstream.repo, adapter_branch: 'shinki', release: null,
+    logical_cores: [], publish_blocked: null, version: 'old', license: 'MIT',
+    targets: [android, ios].map(target => ({target, status: 'blocked', reason: 'old recipe'}))});
+  const next = {...identity, release_sequence: 2, adapter: {...identity.adapter, commit: 'c'.repeat(40)}};
+  const pack = {...row('example', '1.0.0', android, 'android-aarch64'), plugin_id: id,
+    repo, identity: next, release_tag: '1.0.0-shinki-2'};
+  // A correction may use a lower upstream version with a newer adapter sequence.
+  const stale = {...pack, identity, version: '1.1.0', release_tag: '1.1.0-shinki-1'};
+  mergeCatalogInventory(site, [stale, pack]);
+  assert.equal(site.matrix[0].revision, next.adapter.commit);
+  assert.deepEqual(site.matrix[0].targets, [
+    {target: android, status: 'supported', reason: null},
+    {target: ios, status: 'blocked', reason: 'old recipe'},
+  ]);
+  mergeCatalogInventory(site, [stale]);
+  assert.equal(site.matrix[0].revision, next.adapter.commit);
+  assert.equal(site.cores.length, 2);
+  assert.throws(() => mergeCatalogInventory(site, [{...pack, repo: repo + '-wrong'}]), /Unexpected fork/);
+});
+
 test('catalog-only cores use the newest release platforms and retain older downloads', () => {
   const site = inventory();
   mergeCatalogInventory(site, [row('kid-engine', '0.1.9'),
@@ -96,4 +129,28 @@ test('a verified fork release replaces its candidate and retains logical engines
   assert.equal(site.matrix[0].logical_cores[0].family_name, 'Overflow ADV2');
   assert.equal(site.cores.length, 1);
   assert.throws(() => mergeCatalogInventory(inventory(), [{...release, repo:repo+'-wrong'}]), /Invalid integrated/);
+});
+
+test('integrated forks follow adapter sequence across a corrected upstream version', () => {
+  const site = inventory();
+  const id = 'mahoyo-steam-android-port';
+  const repo = 'https://github.com/Project-Shinkirou/' + id;
+  function release(tag: string, sequence: number, target: string, platform: string): RuntimeCoreRelease {
+    const pkg = row('mahoyo', tag, target, platform);
+    return {...pkg, repo, plugin_id: id, release_tag: tag,
+      runtime: {...pkg.runtime, implementations: [{plugin_id: id, family_id: 'hunex-gge'}]},
+      identity: {adapter: {repo, branch: 'shinki', commit: String(sequence).repeat(40)},
+        release_sequence: sequence, upstream: {
+          repo: 'https://github.com/david419kr/mahoyo-steam-android-port',
+          ref_kind: 'branch', ref_name: 'main', commit: 'a'.repeat(40),
+        }}};
+  }
+  mergeCatalogInventory(site, [
+    release('0.6.17-shinki-1', 1, 'aarch64-linux-android', 'android-aarch64'),
+    release('0.6.16-shinki-2', 2, 'aarch64-linux-android', 'android-aarch64'),
+    release('0.6.16-shinki-2', 2, 'x86_64-unknown-linux-gnu', 'linux-x86_64'),
+  ]);
+  assert.equal(site.matrix[0].identity?.release_sequence, 2);
+  assert.equal(site.matrix[0].targets.length, 2);
+  assert.equal(site.cores.length, 3);
 });

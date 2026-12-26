@@ -14,6 +14,34 @@ const titles = new Map([
 type Inventory = Pick<SiteData, 'matrix' | 'cores' | 'recognized_engines' | 'web_builds'>;
 
 export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[]) {
+  // Manager's build recipes may predate a standalone fork release. Promote
+  // actual v3 triples without changing the status of unrelated assembly inputs.
+  for (const core of site.matrix) {
+    if (!core.identity || core.publish_blocked) continue;
+    const own = rows.filter(row => row.plugin_id === core.plugin_id && row.identity !== null);
+    if (!own.length) continue;
+    if (own.some(row => row.repo !== core.repo || row.identity?.adapter.repo !== core.repo))
+      throw new Error('Unexpected fork producer for ' + core.plugin_id);
+    const latest = latestCoreRelease(mergeRuntimeCoreReleases([], own, [core]));
+    if (!latest?.identity || latest.identity.release_sequence < core.identity.release_sequence) continue;
+    const identity = latest.identity;
+    const batch = own.filter(row => row.version === latest.version);
+    if (batch.some(row => row.identity?.adapter.commit !== identity.adapter.commit ||
+        row.license !== latest.license || row.release_tag !== latest.release_tag))
+      throw new Error('Inconsistent fork release for ' + core.plugin_id);
+    Object.assign(core, {
+      version: coreIdentityLabel(identity), identity, adapter_branch: identity.adapter.branch,
+      revision: identity.adapter.commit, revision_repo: core.repo, upstream: identity.upstream.repo,
+      license: latest.license,
+    });
+    for (const row of batch) {
+      if (row.platform === 'web-wasm32') continue;
+      const target = row.runtime.target;
+      const entry = core.targets.find(t => t.target === target);
+      if (entry) { entry.status = 'supported'; entry.reason = null; }
+      else core.targets.push({target, status: 'supported', reason: null});
+    }
+  }
   // Archived Leaf URLs no longer resolve. Keep the pinned source visible, and
   // advertise platforms only when the new fork has actual catalog packages.
   const leaf = site.matrix.find(core => core.plugin_id === 'whitealbum2-Android');

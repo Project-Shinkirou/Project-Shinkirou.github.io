@@ -11,24 +11,12 @@ interface WebPin {
   core?: string;
   family?: string;
   family_id?: string;
-  legacy_fork?: {
-    upstream: string;
-    license: string;
-    assets: Record<string, {name: string; size: number; sha256: string}>;
-  };
 }
 
 function matchesProducer(row: RuntimeCoreRelease, pin: WebPin) {
-  if (row.identity) return !pin.legacy_fork && row.identity.adapter.commit === pin.commit;
-  if (row.version !== pin.tag) return false;
-  if (!pin.legacy_fork) return row.plugin_id.startsWith('shinki.emu.');
-  // These two initial releases predate typed fork identities. Bind each ZIP
-  // independently so the exception cannot authorize a replacement or new tag.
-  const asset = pin.legacy_fork.assets[row.runtime.target];
-  return pin.tag === '0.1.0' && ['shinki-emu-xsystem35', 'yuka-rs'].includes(row.plugin_id) &&
-    row.runtime.display_name === pin.core && row.license === pin.legacy_fork.license &&
-    asset && asset.sha256 === row.sha256 && asset.size === row.size &&
-    row.url === pin.repo + '/releases/download/' + pin.tag + '/' + asset.name;
+  if (row.identity) return row.identity.adapter.repo === pin.repo &&
+    row.identity.adapter.commit === pin.commit;
+  return row.plugin_id.startsWith('shinki.emu.') && row.version === pin.tag;
 }
 
 // Bind the matrix to reviewed releases. Platform availability conveys no game test result.
@@ -60,7 +48,7 @@ export function applyWebReleases(
     const current = {
       version: identity ? coreIdentityLabel(identity) : web.version, revision: pin.commit,
       revision_repo: pin.repo, repo: pin.repo, release: identity ? null : {repo: pin.repo, tag: pin.tag},
-      upstream: identity?.upstream.repo ?? pin.legacy_fork?.upstream ?? null, adapter_branch: identity?.adapter.branch ?? null,
+      upstream: identity?.upstream.repo ?? null, adapter_branch: identity?.adapter.branch ?? null,
       license: web.license, identity,
     };
     if (existing) {
