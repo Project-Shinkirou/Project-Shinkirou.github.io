@@ -11,6 +11,7 @@
     "dev": "npm run prepare-site && astro dev",
     "check": "npm run prepare-site && astro check",
     "build": "npm run prepare-site && astro check && astro build",
+    "build:deploy": "npm run prepare-site && astro build",
     "preview": "astro preview",
     "test": "node --test \"tests/**/*.test.ts\""
   },

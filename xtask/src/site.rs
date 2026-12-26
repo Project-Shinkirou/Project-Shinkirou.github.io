@@ -494,6 +494,8 @@ pub fn npm(root: &Path, prepared: Option<&Path>, dev: Option<(&str, u16)>) -> Re
             "--port",
             &port.to_string(),
         ]);
+    } else if inputs.is_some() && std::env::var("PORTAL_FAST_BUILD").as_deref() == Ok("true") {
+        command.args(["run", "build:deploy"]);
     } else {
         command.args(["run", "build"]);
     }

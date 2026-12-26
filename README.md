@@ -66,3 +66,16 @@ readable before any change. Missing sources or bytes stop staging. Returning
 profiles retain browser storage, so test saved sources across same-layout cuts.
 
 Run python3 scripts/test-stage-manager.py for synthetic offline contract tests.
+
+## Pages deployment
+
+Pushes reuse the prepared snapshot for matching product revisions, Manager tag,
+portal tooling and UTC day. The verified v3 mirrors are keyed separately by
+metadata revision and staging code. On a miss, Pages compares reviewed records
+against GitHub release assets, downloads Web ZIPs and checks their hashes.
+Pre-CoreKit releases retain their original package checks. The prebuild checks
+the index and Web bytes again even on cache hits.
+
+Run Deploy portal manually with **audit** enabled for fresh product inputs,
+full CoreKit package verification, Astro checks, portal tests and live-site
+verification. This workflow publishes the resulting site.
