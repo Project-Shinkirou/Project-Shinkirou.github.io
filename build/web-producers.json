@@ -193,5 +193,21 @@
       "x86_64-pc-windows-msvc",
       "x86_64-unknown-linux-gnu"
     ]
+  },
+  "sena-rs": {
+    "variant": "browser",
+    "repo": "https://github.com/Project-Shinkirou/sena-rs",
+    "commit": "1d0ac9d1838dd9b1155099fd34f66e1208fad834",
+    "tag": "0.1.0-shinki-6",
+    "sha256": "c706485c2318a3b3605f65a83dbdd18e1c080975a30c5929ae8b4ae0a49555f3",
+    "targets": [
+      "aarch64-apple-darwin",
+      "aarch64-linux-android",
+      "wasm32-unknown-unknown",
+      "x86_64-apple-darwin",
+      "x86_64-linux-android",
+      "x86_64-pc-windows-msvc",
+      "x86_64-unknown-linux-gnu"
+    ]
   }
 }

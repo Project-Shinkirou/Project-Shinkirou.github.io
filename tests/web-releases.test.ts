@@ -52,7 +52,7 @@ for (const [id, upstream] of [
 }
 
 for (const [id, family, sequence] of [
-  ['siglus_rs', 'siglus', 12], ['rfvp', 'fvp', 8],
+  ['siglus_rs', 'siglus', 12], ['rfvp', 'fvp', 8], ['sena-rs', 'softpal', 6],
 ] as const) {
   test(id + ' adds Web to the existing core and keeps every native architecture', () => {
     const pin = pins[id];
@@ -78,7 +78,9 @@ for (const [id, family, sequence] of [
         logical_cores: [], license: 'MPL-2.0', version: null, revision: null, revision_repo: null,
         identity: null, upstream: null, adapter_branch: null, publish_blocked: null,
         targets: rows.filter(row => row.platform !== 'web-wasm32')
-          .map(row => ({target: row.runtime.target, status: 'supported', reason: null})),
+          .map(row => id === 'sena-rs' && row.platform.startsWith('android-')
+            ? {target: row.runtime.target, status: 'blocked', reason: 'old build recipe'}
+            : {target: row.runtime.target, status: 'supported', reason: null}),
       }], cores: []};
       applyWebReleases(site, input, {[id]: pin});
       return site;
@@ -86,6 +88,7 @@ for (const [id, family, sequence] of [
     const site = apply(rows);
     assert.equal(site.matrix.length, 1);
     assert.equal(site.matrix[0].targets.length, 6);
+    assert.ok(site.matrix[0].targets.every(t => t.status === 'supported' && t.reason === null));
     assert.deepEqual(site.web_builds, [{plugin_id: id, target: 'wasm32-unknown-unknown', commit: pin.commit}]);
     assert.throws(() => apply(rows.filter(row => row.platform !== 'macos-x86_64')), /Invalid reviewed/);
     assert.throws(() => apply(rows.map(row => ({...row, identity: {...identity,
