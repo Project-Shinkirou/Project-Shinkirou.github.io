@@ -1,18 +1,7 @@
 import { integrations } from "./integrations.ts";
-import { coreIdentityLabel, latestCoreRelease, mergeRuntimeCoreReleases, type MatrixCore, type RuntimeCoreRelease, type SiteData } from './site-data.ts';
+import { catalogTitle, coreIdentityLabel, latestCoreRelease, mergeRuntimeCoreReleases, type MatrixCore, type RuntimeCoreRelease, type SiteData } from './site-data.ts';
 
-// Older release descriptors used the engine family as the package title.
-// Ownership is checked against the producer name before accepting a row.
-const titles = new Map([
-  ['shinki.emu.aquaplus-sdat', 'shinki-emu-aquaplus-sdat'],
-  ['shinki.emu.flyingshine-dsf', 'Shinki FlyingShine DSF'],
-  ['shinki.emu.kid-engine', 'Shinki KID Engine'],
-  ['shinki.emu.hunex-ps', 'Shinki HuneX PS'],
-  ['shinki.emu.ig-engine', 'Shinki IG Engine'],
-  ['shinki.emu.luca', 'LUCA System'],
-]);
-
-type Inventory = Pick<SiteData, 'matrix' | 'cores' | 'recognized_engines' | 'web_builds'>;
+type Inventory = Pick<SiteData, 'core_titles' | 'matrix' | 'cores' | 'recognized_engines' | 'web_builds'>;
 
 export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[]) {
   // Scoped packages are handled separately by applyWebReleases with an exact reviewed pin.
@@ -95,7 +84,7 @@ export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[
       throw new Error('Inconsistent integrated package for ' + id);
     }
     const core: MatrixCore = {
-      ...candidate, candidatePlatforms: undefined, version: coreIdentityLabel(identity),
+      ...candidate, core: batch[0].runtime.display_name, candidatePlatforms: undefined, version: coreIdentityLabel(identity),
       revision: identity.adapter.commit, revision_repo: candidate.repo,
       identity, adapter_branch: identity.adapter.branch, upstream: identity.upstream.repo,
       license: latest.license,
@@ -112,9 +101,10 @@ export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[
     if (existing) Object.assign(existing, core);
     else site.matrix.push(core);
   }
-  for (const [id, title] of titles) {
+  // Verify producer ownership before accepting first-party releases.
+  const firstParty = new Set(rows.map(row => row.plugin_id).filter(id => id.startsWith('shinki.emu.')));
+  for (const id of firstParty) {
     const own = rows.filter(row => row.plugin_id === id);
-    if (!own.length) continue;
     const repo = 'https://github.com/Project-Shinkirou/' + id.replaceAll('.', '-');
     const existing = site.matrix.find(core => core.plugin_id === id);
     if ((existing && existing.repo !== repo) || own.some(row =>
@@ -122,7 +112,7 @@ export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[
       throw new Error('Invalid first-party release for ' + id);
     }
     const core: MatrixCore = {
-      plugin_id: id, core: title, repo, family: '', license: '', targets: [],
+      plugin_id: id, core: id, repo, family: '', license: '', targets: [],
       logical_cores: [], identity: null, upstream: null,
       adapter_branch: null, revision: null, revision_repo: null, version: null,
       release: null, publish_blocked: null,
@@ -130,6 +120,7 @@ export function mergeCatalogInventory(site: Inventory, rows: RuntimeCoreRelease[
     if (existing?.publish_blocked) throw new Error('Publication blocked for ' + id);
     const latest = latestCoreRelease(mergeRuntimeCoreReleases([], own, [core]))!;
     const batch = own.filter(row => row.version === latest.version);
+    core.core = catalogTitle(site.core_titles, id, batch[0].runtime.display_name);
     const implementations = batch[0].runtime.implementations;
     if (batch.some(row => row.license !== latest.license ||
         JSON.stringify(row.runtime.implementations) !== JSON.stringify(implementations))) {

@@ -30,7 +30,7 @@ for (const [id, upstream] of [
       abi: 'shinki.emu.native.c.v4', identity, platform: names[target], size: 100,
       sha256: names[target] === 'web-wasm32' ? pin.sha256 : 'b'.repeat(64), license: 'GPL-3.0-only',
       url: pin.repo + '/releases/download/' + pin.tag + '/' + target + '.zip',
-      runtime: {target, android_context: 'optional', display_name: pin.core!,
+      runtime: {target, android_context: 'optional', display_name: id,
         implementations: [{plugin_id: id, family_id: pin.family_id!}]},
     }));
     const apply = (input: RuntimeCoreRelease[]) => {

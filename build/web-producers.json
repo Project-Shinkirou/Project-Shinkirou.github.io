@@ -96,7 +96,6 @@
     "commit": "10f9ea702123927db5dd81a1aa8d4fb8941efef5",
     "tag": "0.1.1",
     "sha256": "d9f5fc2288940f7c383ada7440e6244880cdac0c4c21a47f7fc3995c900ab5ff",
-    "core": "sgre-rs",
     "family": "Kaleido ADV Workshop",
     "family_id": "kaleido",
     "targets": [
@@ -113,7 +112,6 @@
     "commit": "22bac20c272a0ab5caf41ec896e84ca70eaa4865",
     "tag": "2.20.0-shinki-1",
     "sha256": "e95903799f5643235d09590bcaa5e06beef7659dc6a091f7529c322403090c98",
-    "core": "xsystem35-sdl2",
     "family": "AliceSoft System 3.5–3.9",
     "family_id": "system35",
     "targets": [
@@ -132,7 +130,6 @@
     "commit": "41a7310137fa7527a540f9d6dd8e4746242df191",
     "tag": "0.3.1-shinki-1",
     "sha256": "70b5397b88250ebfb3ad97670d309506518c93219f20294b2bc85d5ba75377ec",
-    "core": "Yuka RS",
     "family": "Yuka System",
     "family_id": "yuka-system",
     "targets": [

@@ -1,5 +1,4 @@
 ---
-import { kidNote, packageNote } from '../../../lib/integrations.ts';
 import PlatformStates from '../../../components/PlatformStates.astro';
 import StateLegend from '../../../components/StateLegend.astro';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
@@ -13,39 +12,6 @@ export function getStaticPaths() {
 }
 
 const locale = Astro.params.locale as Locale;
-const coreNotes: Record<string, string> = {
-  'shinki.emu.aquaplus-sdat': {
-    'zh-cn': '已在 Windows 和 Chrome 中测试 Steam 繁体中文版《白色相簿》重制版（WHITE ALBUM Memories like Falling Snow）。请选择同时包含 Data 文件夹和原版游戏 EXE 的安装目录。Manager 0.8.2 尚不能识别 aquaplus-sdat，请使用包含提交 6a3c5493 的构建。',
-    en: 'Tested the Traditional Chinese Steam edition of WHITE ALBUM Memories like Falling Snow on Windows and in Chrome. Select the installation folder containing both Data and the original game EXE. Manager 0.8.2 does not recognize aquaplus-sdat. Use a build that includes commit 6a3c5493.',
-    ja: 'Steam 版『WHITE ALBUM Memories like Falling Snow』（繁体字中国語版）を Windows と Chrome で動作確認しました。Data フォルダーとゲーム本体の EXE が両方入ったインストール先を選択してください。Manager 0.8.2 は aquaplus-sdat を認識しないため、コミット 6a3c5493 を含むビルドをご使用ください。',
-  }[locale],
-  'shinki.emu.kid-engine': kidNote[locale],
-  'shinki.emu.musica': {
-    'zh-cn': '原生版保持 0.1.1。请使用 Manager Web 0.8.2 或更高版本。Web 版 0.1.2 仅验证了散装脚本，启动需要 scr/start.sc。实查的《夏空的英仙座》《永不落幕的前奏诗》《eden*》和《ef》前后篇安装目录均缺少此文件，当前 Web 版无法直接启动这五个安装。此限制仅针对 Web。',
-    en: 'Native packages remain at 0.1.1. Use Manager Web 0.8.2 or later. Web 0.1.2 has only been tested with loose scripts and requires scr/start.sc. None of the five installations checked (Natsuzora no Perseus, Soreyori no Prologue, eden*, and both parts of ef) contained this file. They cannot start directly in this Web build. This limitation applies only to Web.',
-    ja: 'ネイティブ版は 0.1.1 です。Manager Web 0.8.2 以降をご利用ください。Web 版 0.1.2 は展開済みのスクリプトのみ検証済みで、起動には scr/start.sc が必要です。確認した『夏空のペルセウス』『ソレヨリノ前奏詩』『eden*』『ef』前後編の計5件にはこのファイルがなく、現状の Web 版ではそのまま起動できません。Web 版に限った制約です。',
-  }[locale],
-  'shinki-emu-xsystem35': {
-    'zh-cn': '请使用 Manager 0.8.1 或更高版本。Linux 版需要系统安装 SDL2 和 SDL2_mixer。',
-    en: 'Use Manager 0.8.1 or later. Linux requires system SDL2 and SDL2_mixer.',
-    ja: 'Manager 0.8.1 以降を使用してください。Linux 版には SDL2 と SDL2_mixer が必要です。',
-  }[locale],
-  'sgre-rs': {
-    'zh-cn': '适用于 Steam 版 STEINS;GATE RE:BOOT（SGRe）。请使用 Manager 0.8.1 或更高版本识别 Kaleido 游戏。桌面端需要 FFmpeg，Web 版为实验性支持。',
-    en: 'For STEINS;GATE RE:BOOT (SGRe) on Steam. Use Manager 0.8.1 or later for Kaleido detection. Desktop playback requires FFmpeg. Web support is experimental.',
-    ja: 'Steam 版 STEINS;GATE RE:BOOT（SGRe）向けです。Kaleido の識別には Manager 0.8.1 以降を使用してください。デスクトップ版には FFmpeg が必要です。Web 版は実験段階です。',
-  }[locale],
-  'shinki.emu.cmvs': {
-    'zh-cn': 'ShinkiEMU 自研 CMVS。配置和存档与 cmvs-rs 分开管理。',
-    en: 'CMVS is developed by ShinkiEMU. Its settings and saves are separate from cmvs-rs.',
-    ja: 'ShinkiEMU が開発した CMVS です。設定とセーブデータは cmvs-rs と別に管理されます。',
-  }[locale],
-  'cmvs-rs': {
-    'zh-cn': 'Project-Shinkirou 维护的分支，基于 Shizuku-in/cmvs-rs 未打标签的源码快照 7887d98425ad。配置和存档与自研 CMVS 分开管理。',
-    en: 'Project-Shinkirou fork of the untagged Shizuku-in/cmvs-rs snapshot 7887d98425ad. Settings and saves are separate from ShinkiEMU CMVS.',
-    ja: 'Shizuku-in/cmvs-rs のタグ未付与のスナップショット 7887d98425ad を基にした Project-Shinkirou のフォークです。設定とセーブデータは ShinkiEMU の CMVS と別に管理されます。',
-  }[locale],
-};
 const strings = STRINGS[locale];
 const t = strings.cores;
 const base = `/${locale}`;
@@ -67,7 +33,6 @@ const cores = coreMatrix.map((core) => {
     revisionRepoName: core.revision_repo === null ? null : repoName(core.revision_repo),
     upstreamName: core.upstream === null ? null : repoName(core.upstream),
     upstreamCommitShort: core.identity?.upstream.commit.slice(0, 12) ?? null,
-    siblings: site.matrix.filter((other) => other.family === core.family && other.plugin_id !== core.plugin_id),
     releases,
     latestVersion: latestCoreRelease(releases)?.version ?? null,
     reports: site.compatibility.filter((entry) => pluginIds.has(entry.emulator)).length,
@@ -75,7 +40,6 @@ const cores = coreMatrix.map((core) => {
       core.core,
       core.family,
       core.plugin_id,
-      coreNotes[core.plugin_id],
       core.license,
       core.engineKey, core.candidatePlatforms,
       ...core.logical_cores.flatMap((logical) => [logical.id, logical.family_name]),
@@ -91,8 +55,6 @@ const families = [...new Set(cores.map((core) => core.family))];
   <div class="container page-head">
     <p class="breadcrumb"><a href={`${base}/shinkiemu/`}>ShinkiEMU</a></p>
     <h1>{t.title}</h1>
-    <p class="lead">{t.lead}</p>
-    <p class="note">{t.supportedNote}</p>
     <StateLegend locale={locale} />
   </div>
 
@@ -161,24 +123,11 @@ const families = [...new Set(cores.map((core) => core.family))];
                   ))}</ul>
                 </details>
               )}
-              {coreNotes[core.plugin_id] && <p>{coreNotes[core.plugin_id]}</p>}
-              {core.candidatePlatforms ? <p class="core-notes">{packageNote(locale, core.candidatePlatforms)}</p> : <>
+              {core.candidatePlatforms ? <div><span class="chip">{t.candidate}</span> {core.candidatePlatforms}</div> : <>
               <PlatformStates states={core.states} locale={locale} label={`${core.core} · ${t.targets}`} />
 
-              {core.web_scope && <p class="core-notes">
-                {{'zh-cn': 'Web 仅支持', en: 'Web supports only', ja: 'Web 対応'}[locale]} {webScopeLabel(core)}
-              </p>}
-
-              {(core.publish_blocked || core.siblings.length > 0) && (
-                <ul class="core-notes">
-                  {core.publish_blocked && (
-                    <li>
-                      <span class="chip chip-blocked">{t.publishBlocked}</span>
-                      {core.publish_blocked}
-                    </li>
-                  )}
-                  {core.siblings.length > 0 && <li>{t.sameFamily(core.siblings.map((other) => other.core).join(', '))}</li>}
-                </ul>
+              {core.publish_blocked && (
+                <div><span class="chip chip-blocked">{t.publishBlocked}</span> {core.publish_blocked}</div>
               )}
 
               <div class="core-disclosures">
@@ -186,7 +135,6 @@ const families = [...new Set(cores.map((core) => core.family))];
                   <details class="core-disclosure">
                     <summary>{t.releasesSummary(core.releases.length, core.latestVersion)}</summary>
                     <div class="disclosure-body">
-                      <p class="disclosure-hint">{t.releasesHint}</p>
                       <div class="table-scroll" tabindex="0" role="region" aria-label={`${core.core} · ${t.releases}`}>
                         <table class="data-table">
                           <thead>

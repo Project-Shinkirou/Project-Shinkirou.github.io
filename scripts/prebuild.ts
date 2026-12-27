@@ -26,6 +26,7 @@
 
 import { createHash } from 'node:crypto';
 import { applyWebReleases } from '../src/lib/web-releases.ts';
+import { parseCoreTitles } from '../src/lib/site-data.ts';
 import { mergeCatalogInventory } from '../src/lib/catalog-inventory.ts';
 import { applyNativeAssets } from '../src/lib/native-assets.ts';
 import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -314,7 +315,8 @@ function writePublishedSnapshot(
   v1Files: Map<string, Buffer>,
   v2Files: Map<string, Buffer> | null,
   sources: SiteSources,
-): RuntimeCoreRelease[] {
+): { releases: RuntimeCoreRelease[]; titles: Record<string, string> } {
+  let titles: Record<string, string> = {};
   let verified: RuntimeCoreRelease[] = [];
   const dataRoot = path.join(root, 'public', 'data', 'shinkiemu');
   rmSync(dataRoot, { recursive: true, force: true });
@@ -343,6 +345,13 @@ function writePublishedSnapshot(
     files.delete('cores-v2.json');
     files.delete('cores-v3.json');
     files.set('cores.json', data);
+    const names = meta.files.find(item => item.path === 'core-titles.json');
+    if (names) {
+      const bytes = readInside(dir, names.path);
+      if (bytes.length !== names.size || sha(bytes) !== names.sha256) fail('invalid core titles snapshot');
+      titles = parseCoreTitles(parseJson(bytes, names.path));
+      files.set(names.path, bytes);
+    }
     if (lstatSync(path.join(dir, 'patches-v2.json'), { throwIfNoEntry: false })) {
       const base = files.get('patches-v2.json');
       if (!base) fail('missing base patch catalog');
@@ -381,7 +390,7 @@ function writePublishedSnapshot(
     writeTree('v2', v2Files);
   }
   writeFileSync(path.join(dataRoot, 'site-sources.json'), JSON.stringify(sources, null, 2) + '\n');
-  return verified;
+  return { releases: verified, titles };
 }
 
 /** Merges native v3 releases for cores without a Web producer pin. */
@@ -647,7 +656,8 @@ async function main(): Promise<void> {
 
   // `synthetic` may have been set by a docs or v2 input after the v1 data was loaded.
   loaded.data.synthetic = synthetic;
-  const releases = writePublishedSnapshot(loaded.files, loadedV2?.files ?? null, sources);
+  const { releases, titles } = writePublishedSnapshot(loaded.files, loadedV2?.files ?? null, sources);
+  loaded.data.core_titles = titles;
   if (!synthetic && releases.length) {
     applyCatalogReleases(loaded.data, releases);
     applyWebReleases(loaded.data, releases, JSON.parse(readInside(root, 'build/web-producers.json').toString('utf8')));

@@ -171,7 +171,7 @@ const zh = {
         },
         {
           name: '原版存档互通',
-          body: '外部核心沿用原引擎存档目录与格式（如 siglus-rs 的 <game>/savedata、ReMinori 的 <game>/userdata），迁移备份更省心。',
+          body: '外部核心沿用原引擎存档目录与格式（如 <game>/savedata 或 <game>/userdata），迁移备份更省心。',
         },
         {
           name: '多语言与内置字体',
@@ -351,7 +351,7 @@ const zh = {
   cores: {
     title: '核心',
     description: 'ShinkiEMU 原生核心目录：引擎家族、插件 ID、开源许可、平台支持与发布包',
-    lead: '每个核心对应一款原引擎的独立实现。同一引擎家族下的不同核心彼此隔离，配置、存档与兼容性记录互不干扰。',
+    candidate: '候选',
     jump: '跳转到核心',
     filterPlaceholder: '搜索核心名称、引擎家族或插件 ID',
     filterAllFamilies: '全部引擎',
@@ -360,11 +360,9 @@ const zh = {
     techDetails: (supported: number, total: number) => `技术详情、源码与构建目标（${supported} / ${total} 可构建）`,
     releasesSummary: (n: number, latest: string | null) =>
       n === 0 ? '暂无独立发布包' : latest ? `手动下载历史安装包（${n} 个 · 最新 ${latest}）` : `手动下载安装包（${n} 个）`,
-    releasesHint: '桌面端与 Android 用户推荐直接在 Manager 的「核心」页一键安装和更新；仅在离线或手动部署时需下载下方 ZIP。',
     pluginId: '插件 ID',
     family: '引擎家族',
     license: '许可',
-    sameFamily: (others: string) => `与 ${others} 同属该引擎家族，作为独立实现提供。`,
     targets: '构建目标',
     targetsSummary: (supported: number, total: number) => `构建目标：${total} 个中 ${supported} 个可构建`,
     target: '目标',
@@ -372,7 +370,6 @@ const zh = {
     reason: '原因',
     supported: '可构建',
     blocked: '阻塞',
-    supportedNote: '标注「可构建」表示该平台已有构建配置；实际安装包下载与运行情况请参考下方发布列表和兼容性报告。',
     publishBlocked: '暂不发布二进制',
     coreVersion: '核心版本',
     noCatalogVersion: '暂无目录版本',
@@ -586,7 +583,7 @@ const zh = {
       },
       {
         q: '存档保存在哪里？可以沿用旧存档吗？',
-        a: '外部核心沿用原引擎的存档目录与格式（例如 siglus-rs 使用 <game>/savedata），方便与原有进度互通。ShinkiEMU 自身产生的数据统一放在 <game>/.shinki/。备份前请先退出正在运行的游戏。',
+        a: '外部核心沿用原引擎的存档目录与格式（例如 <game>/savedata），方便与原有进度互通。ShinkiEMU 自身产生的数据统一放在 <game>/.shinki/。备份前请先退出正在运行的游戏。',
         link: { to: 'shinkiemu/docs/user-guide/', label: '用户指南' },
       },
       {
@@ -610,7 +607,7 @@ const zh = {
       },
       {
         q: '从其他模拟器或 PC 换到 ShinkiEMU，旧存档和原文件会丢吗？',
-        a: '不会。ShinkiEMU 直接读取你现有的游戏文件夹，默认不改动原始资源；外部核心沿用原引擎的存档路径与格式（如 siglus-rs 的 <game>/savedata、ReMinori 的 <game>/userdata），把旧存档放回原目录就能继续推。',
+        a: '不会。ShinkiEMU 直接读取你现有的游戏文件夹，默认不改动原始资源；外部核心沿用原引擎的存档路径与格式（如 <game>/savedata 或 <game>/userdata），把旧存档放回原目录就能继续推。',
         link: { to: '#migrate', label: '查看无痛迁移指南' },
       },
       {
@@ -944,7 +941,7 @@ const en: Strings = {
         },
         {
           name: 'Original save compatibility',
-          body: 'External cores keep original engine save folders (such as <game>/savedata for siglus-rs and <game>/userdata for ReMinori), making migration effortless.',
+          body: 'External cores keep original engine save folders (such as <game>/savedata or <game>/userdata), making migration effortless.',
         },
         {
           name: 'Multilingual UI & bundled fonts',
@@ -1125,7 +1122,7 @@ const en: Strings = {
   cores: {
     title: 'Cores',
     description: 'ShinkiEMU native cores: engine families, plugin IDs, licenses, platform targets and releases',
-    lead: 'Each core is an independent native implementation of an original engine. Multiple cores in the same family stay isolated with their own settings, save identities and compatibility records.',
+    candidate: 'Candidate',
     jump: 'Jump to a core',
     filterPlaceholder: 'Search core name, engine family or plugin ID',
     filterAllFamilies: 'All engines',
@@ -1134,11 +1131,9 @@ const en: Strings = {
     techDetails: (supported: number, total: number) => `Technical details, source & build targets (${supported} of ${total} buildable)`,
     releasesSummary: (n: number, latest: string | null) =>
       n === 0 ? 'No standalone packages yet' : latest ? `Manual package downloads (${n} · latest ${latest})` : `Manual package downloads (${n})`,
-    releasesHint: 'Desktop and Android users can install and update cores directly inside Manager’s Cores page; use manual ZIPs only for offline setup.',
     pluginId: 'Plugin ID',
     family: 'Engine family',
     license: 'License',
-    sameFamily: (others: string) => `Same engine family as ${others}, provided as an independent implementation.`,
     targets: 'Build targets',
     targetsSummary: (supported: number, total: number) => `Build targets: ${supported} of ${total} buildable`,
     target: 'Target',
@@ -1146,8 +1141,6 @@ const en: Strings = {
     reason: 'Reason',
     supported: 'Buildable',
     blocked: 'Blocked',
-    supportedNote:
-      '“Buildable” marks targets configured in the build manifest; see published packages below for downloads and compatibility reports for gameplay results.',
     publishBlocked: 'Binaries withheld',
     coreVersion: 'Core version',
     noCatalogVersion: 'No catalog version yet',
@@ -1365,7 +1358,7 @@ const en: Strings = {
       },
       {
         q: 'Where are my saves, and can I keep old progress?',
-        a: 'External cores use the original engine’s save folder and format (for example, <game>/savedata for siglus-rs), so existing saves carry over cleanly. ShinkiEMU’s own files live under <game>/.shinki/. Close any running game before backing up saves.',
+        a: 'External cores use the original engine’s save folder and format (for example, <game>/savedata), so existing saves carry over cleanly. ShinkiEMU’s own files live under <game>/.shinki/. Close any running game before backing up saves.',
         link: { to: 'shinkiemu/docs/user-guide/', label: 'User guide' },
       },
       {
@@ -1389,7 +1382,7 @@ const en: Strings = {
       },
       {
         q: 'If I switch from another emulator or Windows PC, will I lose my saves or game files?',
-        a: 'No. ShinkiEMU reads your existing game folders directly and leaves originals untouched by default. External cores use the original engine’s save folder and format (such as <game>/savedata for siglus-rs), so your existing progress carries right over.',
+        a: 'No. ShinkiEMU reads your existing game folders directly and leaves originals untouched by default. External cores use the original engine’s save folder and format (such as <game>/savedata), so your existing progress carries right over.',
         link: { to: '#migrate', label: 'Read the 3-minute migration guide' },
       },
       {
@@ -1726,7 +1719,7 @@ const ja: Strings = {
         },
         {
           name: '元のセーブを引き継ぎ',
-          body: '外部コアは元のエンジンのセーブ場所（siglus-rs の <game>/savedata、ReMinori の <game>/userdata など）をそのまま利用できます。',
+          body: '外部コアは元のエンジンのセーブ場所（<game>/savedata や <game>/userdata など）をそのまま利用できます。',
         },
         {
           name: '多言語 UI と同梱フォント',
@@ -1905,7 +1898,7 @@ const ja: Strings = {
   cores: {
     title: 'コア',
     description: 'ShinkiEMU のネイティブコア一覧：エンジン系統、プラグイン ID、ライセンス、対応プラットフォームとリリース',
-    lead: '各コアは元のエンジンを独立して実装しています。同じエンジン系統に複数コアがある場合でも、設定・セーブ識別・互換性記録は互いに独立しています。',
+    candidate: '候補',
     jump: 'コアへ移動',
     filterPlaceholder: 'コア名、エンジン系統、プラグイン ID で検索',
     filterAllFamilies: 'すべてのエンジン',
@@ -1914,11 +1907,9 @@ const ja: Strings = {
     techDetails: (supported: number, total: number) => `技術詳細・ソース情報・ビルドターゲット（${supported} / ${total} ビルド可能）`,
     releasesSummary: (n: number, latest: string | null) =>
       n === 0 ? '単体パッケージはまだありません' : latest ? `手動ダウンロード用パッケージ（${n} 件 · 最新 ${latest}）` : `手動ダウンロード用パッケージ（${n} 件）`,
-    releasesHint: 'デスクトップ・Android 版は Manager の「コア」画面からワンクリックで導入・更新できます。下の ZIP はオフライン導入向けです。',
     pluginId: 'プラグイン ID',
     family: 'エンジン系統',
     license: 'ライセンス',
-    sameFamily: (others: string) => `${others} と同じエンジン系統の独立した実装です。`,
     targets: 'ビルドターゲット',
     targetsSummary: (supported: number, total: number) => `ビルドターゲット：${total} 個中 ${supported} 個がビルド可能`,
     target: 'ターゲット',
@@ -1926,8 +1917,6 @@ const ja: Strings = {
     reason: '理由',
     supported: 'ビルド可能',
     blocked: 'ビルド不可',
-    supportedNote:
-      '「ビルド可能」はビルド設定が用意されていることを示します。配布パッケージの有無や実機での動作は下のリリース一覧と互換性レポートをご確認ください。',
     publishBlocked: 'バイナリ非公開',
     coreVersion: 'コアのバージョン',
     noCatalogVersion: 'カタログ版はまだありません',
@@ -2142,7 +2131,7 @@ const ja: Strings = {
       },
       {
         q: 'セーブデータはどこに保存されますか？引き継ぎはできますか？',
-        a: '外部コアは元のエンジンのセーブ場所と形式（siglus-rs の <game>/savedata など）をそのまま使うため、既存のセーブを引き継ぎやすくなっています。ShinkiEMU 自身の管理データは <game>/.shinki/ に保存されます。バックアップ前にゲームを終了してください。',
+        a: '外部コアは元のエンジンのセーブ場所と形式（<game>/savedata など）をそのまま使うため、既存のセーブを引き継ぎやすくなっています。ShinkiEMU 自身の管理データは <game>/.shinki/ に保存されます。バックアップ前にゲームを終了してください。',
         link: { to: 'shinkiemu/docs/user-guide/', label: 'ユーザーガイド' },
       },
       {
@@ -2166,7 +2155,7 @@ const ja: Strings = {
       },
       {
         q: '他のエミュレーターや Windows PC から移行してもセーブデータは残りますか？',
-        a: 'はい。手元のゲームフォルダーをそのまま読み込み、既定では元ファイルを変更しません。外部コアは元のエンジンのセーブ保存先と形式（siglus-rs の <game>/savedata など）をそのまま使うため、途中の進行データを引き継げます。',
+        a: 'はい。手元のゲームフォルダーをそのまま読み込み、既定では元ファイルを変更しません。外部コアは元のエンジンのセーブ保存先と形式（<game>/savedata など）をそのまま使うため、途中の進行データを引き継げます。',
         link: { to: '#migrate', label: '3 分移行ガイドを見る' },
       },
       {

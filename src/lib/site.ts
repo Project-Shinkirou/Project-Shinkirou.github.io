@@ -1,8 +1,8 @@
 // The validated snapshot written by `scripts/prebuild.ts`. Pages import this
 // instead of reading input directories, so every page renders the same data.
-import { engineFamilies, catalogTitle } from './platforms.ts';
+import { engineFamilies } from './platforms.ts';
 import generated from '../generated/site-data.json';
-import type { SiteData } from './site-data.ts';
+import { catalogTitle, type SiteData } from './site-data.ts';
 
 import { integrations } from './integrations.ts';
 
@@ -11,9 +11,9 @@ export const site = {
   ...snapshot,
   matrix: [...snapshot.matrix, ...integrations.filter(row =>
     !snapshot.matrix.some(core => core.plugin_id === row.plugin_id))]
-    .map(core => ({ ...core, core: catalogTitle(core.plugin_id, core.core) })),
+    .map(core => ({ ...core, core: catalogTitle(snapshot.core_titles, core.plugin_id, core.core) })),
   cores: snapshot.cores.map(row => ({
-    ...row, display_name: catalogTitle(row.plugin_id, row.display_name),
+    ...row, display_name: catalogTitle(snapshot.core_titles, row.plugin_id, row.display_name),
   })),
 };
 

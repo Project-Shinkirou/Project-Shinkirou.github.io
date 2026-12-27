@@ -436,7 +436,20 @@ export interface RecognizedEngine {
   label: string;
 }
 
+export function parseCoreTitles(value: Json): Record<string, string> {
+  return Object.fromEntries(Object.entries(record(value, 'core-titles.json')).map(([id, raw]) => {
+    const title = boundedSingleLineText(raw, id, 1, 64);
+    if (!isCoreId(id) || title.trim() !== title) throw new DataError(id, 'invalid core title');
+    return [id, title];
+  }));
+}
+
+export function catalogTitle(titles: Record<string, string> | undefined, id: string, fallback: string) {
+  return titles && Object.hasOwn(titles, id) ? titles[id] : fallback;
+}
+
 export interface SiteData {
+  core_titles?: Record<string, string>;
   /** True when any input came from `fixtures/synthetic/`; such builds are never deployed. */
   synthetic: boolean;
   index: {

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { integrations, kidNote, packageNote } from '../src/lib/integrations.ts';
-import { catalogTitle, coreAnchor, engineFamilies } from '../src/lib/platforms.ts';
+import { integrations, packageNote } from '../src/lib/integrations.ts';
+import { catalogTitle, parseCoreTitles } from '../src/lib/site-data.ts';
+import { coreAnchor, engineFamilies } from '../src/lib/platforms.ts';
 
 test('integrated engines are searchable without creating releases or download targets', () => {
   assert.equal(engineFamilies(integrations, []).length, 6);
@@ -25,23 +26,11 @@ test('integrated engines are searchable without creating releases or download ta
   }
 });
 
-test('KID identifies the PSP detection requirement in each locale', () => {
-  const kid = integrations.find(row => row.plugin_id === 'shinki.emu.kid-engine');
-  assert.equal(kid, undefined);
-  for (const locale of ['zh-cn', 'en', 'ja'] as const) {
-    const note = kidNote[locale];
-    assert.match(note, /Manager 0\.8\.1/);
-    assert.match(note, /Never7/);
-    assert.match(note, /Ever17/);
-  }
-});
-
-test('catalog titles keep project names distinct from package ids and engine families', () => {
-  assert.equal(catalogTitle('sgre-rs', 'Kaleido ADV Workshop'), 'SGRE-rs');
-  assert.equal(catalogTitle('sgre-rs', 'sgre-rs'), 'SGRE-rs');
-  assert.equal(catalogTitle('sena-rs', 'Sena'), 'Sena-rs');
-  assert.equal(catalogTitle('siglus_rs', 'siglus-rs'), 'Siglus-rs');
-  assert.equal(catalogTitle('cmvs-rs', 'cmvs-rs'), 'CMVS-rs');
-  assert.equal(catalogTitle('shinki.emu.cmvs', 'Shinki CMVS'), 'Shinki CMVS');
-  assert.equal(catalogTitle('mahoyo-steam-android-port', 'Mahoyo'), 'Mahoyo');
+test('catalog titles come from metadata and fall back to package names', () => {
+  const titles = parseCoreTitles({demo: 'Project-rs'});
+  assert.equal(catalogTitle(titles, 'demo', 'Engine'), 'Project-rs');
+  assert.equal(catalogTitle(titles, 'unknown', 'Engine'), 'Engine');
+  assert.equal(catalogTitle(undefined, 'demo', 'Engine'), 'Engine');
+  assert.throws(() => parseCoreTitles({demo: '  '}));
+  assert.throws(() => parseCoreTitles({'..': 'Demo'}));
 });

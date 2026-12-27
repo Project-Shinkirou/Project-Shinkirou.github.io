@@ -2455,17 +2455,6 @@ a.compat-cover:hover .compat-cover-img {
 .core-card-head code {
   color: var(--mn-text-muted);
 }
-.core-notes {
-  display: grid;
-  gap: 0.4rem;
-  padding: 0;
-  list-style: none;
-  color: var(--mn-text-soft);
-  font-size: 0.9375rem;
-}
-.core-notes .chip {
-  margin-inline-end: 0.4rem;
-}
 .target-details {
   border: 1px solid var(--mn-border);
   border-radius: 0.75rem;

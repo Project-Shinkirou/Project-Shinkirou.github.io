@@ -9,7 +9,6 @@ interface WebPin {
   sha256: string;
   targets: string[];
   native_tag?: string;
-  core?: string;
   family?: string;
   family_id?: string;
   web_implementations?: CoreImplementation[];
@@ -99,7 +98,6 @@ export function applyWebReleases(
     };
     if (existing) {
       Object.assign(existing, current, scope);
-      if (pin.core) existing.core = pin.core;
       for (const row of batch) {
         if (row !== web && !existing.targets.some(t => t.target === row.runtime.target))
           existing.targets.push({target: row.runtime.target, status: 'supported', reason: null});
@@ -120,7 +118,7 @@ export function applyWebReleases(
       }
     }
     else site.matrix.push({
-      ...current, plugin_id: plugin, engineKey: familyId, core: pin.core ?? win.runtime.display_name, family,
+      ...current, plugin_id: plugin, engineKey: familyId, core: win.runtime.display_name, family,
       logical_cores: [], publish_blocked: null, ...scope,
       targets: batch.filter(row => row.platform !== 'web-wasm32')
         .map(row => ({target: row.runtime.target, status: 'supported' as const, reason: null})),

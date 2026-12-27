@@ -4,7 +4,11 @@ import { mergeCatalogInventory } from '../src/lib/catalog-inventory.ts';
 import { checkCoreCatalogVersions, parseCurrentReports, type RuntimeCoreRelease } from '../src/lib/site-data.ts';
 
 function inventory(): Parameters<typeof mergeCatalogInventory>[0] {
-  return { matrix: [], cores: [], recognized_engines: [
+  return { core_titles: {
+    'shinki.emu.kid-engine': 'Shinki KID Engine', 'shinki.emu.luca': 'Shinki LUCA System',
+    'shinki.emu.flyingshine-dsf': 'Shinki FlyingShine DSF', 'shinki.emu.ig-engine': 'Shinki IG Engine',
+    'shinki.emu.hunex-ps': 'Shinki HuneX PS',
+  }, matrix: [], cores: [], recognized_engines: [
     {id: 'kid-engine', label: 'KID Engine'},
     {id: 'luca-system', label: 'LucaSystem'},
     {id: 'system-epsilon', label: 'System Epsilon'},
@@ -90,7 +94,7 @@ test('a standalone LUCA release links its catalog ID to the detected engine fami
   luca.runtime.implementations = [{plugin_id: luca.plugin_id, family_id: 'luca-system'}];
   mergeCatalogInventory(site, [luca]);
   const [core] = site.matrix;
-  assert.equal(core.core, 'LUCA System');
+  assert.equal(core.core, 'Shinki LUCA System');
   assert.equal(core.engineKey, 'luca-system');
   assert.equal(core.family, 'LucaSystem');
   assert.equal(core.release?.repo, 'https://github.com/Project-Shinkirou/shinki-emu-luca');
