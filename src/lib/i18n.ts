@@ -274,7 +274,7 @@ const zh = {
     choose: '选择安装包',
     details: '校验值与构建状态',
     componentNote:
-      '桌面和 Android 可按需安装核心。iOS 和 OpenHarmony 的官方基础包不含核心。请选择与 Manager 版本和设备架构匹配的核心，用 shinki-pack assemble 自行装配，再签名并安装。',
+      '桌面端和 Android 可按需安装核心。要制作 iOS 或 OpenHarmony 安装包，在桌面 Manager 打开「设置 → 安装包装配」，选择平台并点击「获取发布列表」。选好基础包和核心后，可单独下载所选资源，或直接装配并导出 IPA/HAP，再用外部工具签名和安装。',
   },
   compatibility: {
     matrixTitle: '核心与平台兼容性',
@@ -1045,7 +1045,7 @@ const en: Strings = {
     choose: 'Choose a package',
     details: 'Checksums and build status',
     componentNote:
-      'Install cores on demand on desktop and Android. The official iOS and OpenHarmony base packages contain no cores. Choose cores matching your Manager version and device architecture, assemble with shinki-pack assemble, then sign and install the package.',
+      'On desktop and Android, install cores on demand. For iOS or OpenHarmony, open Settings → Package assembly in desktop Manager, choose a platform and click Fetch releases. Select a base package and cores, then download them separately or assemble and export an IPA or HAP. Sign and install it with an external tool.',
   },
   compatibility: {
     matrixTitle: 'Core compatibility by platform',
@@ -1822,7 +1822,7 @@ const ja: Strings = {
     choose: 'パッケージを選ぶ',
     details: 'チェックサムとビルド状況',
     componentNote:
-      'PC と Android では必要なコアを追加できます。iOS と OpenHarmony の公式基本パッケージにはコアが含まれません。Manager のバージョンと端末のアーキテクチャに合うコアを選び、shinki-pack assemble で組み立ててから署名し、インストールしてください。',
+      'デスクトップ版と Android では必要なコアを追加できます。iOS または OpenHarmony 向けには、デスクトップ版 Manager の「設定 → パッケージの作成」で対象を選び、「リリース一覧を取得」を押します。ベースパッケージとコアを選択し、個別にダウンロードするか、IPA または HAP にまとめて書き出します。署名とインストールには外部ツールを使います。',
   },
   compatibility: {
     matrixTitle: 'コアとプラットフォームの互換性',
