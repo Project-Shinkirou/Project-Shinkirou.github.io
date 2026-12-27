@@ -21,8 +21,8 @@ const links=[home+'#check-engine','#enhancements',home+'#community'];
   .crossing {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,4vw,4rem);padding-block:2rem}
   a {display:flex;flex-direction:column;gap:.8rem;text-decoration:none;color:var(--mn-text-strong);padding:1rem 0;border-top:1px solid var(--mn-border-strong)}
   span,b {color:var(--mn-accent-strong)}
-  span {display:flex;align-items:center;gap:1rem;font:italic 1.2rem Georgia,serif}
-  strong {font:600 clamp(1.25rem,1.8vw,1.65rem)/1.4 Georgia,'Songti SC','Yu Mincho',serif;text-wrap:balance}
+  span {display:flex;align-items:center;gap:1rem;font-size:1.2rem;font-weight:600;font-variant-numeric:tabular-nums}
+  strong {font-size:clamp(1.25rem,1.8vw,1.65rem);font-weight:600;line-height:1.4;text-wrap:balance}
   p {margin:0 0 .5rem;color:var(--mn-text-soft);line-height:1.75}
   b {margin-top:auto;font-size:.95rem}
   a:is(:hover,:focus-visible) {border-color:var(--mn-accent)}

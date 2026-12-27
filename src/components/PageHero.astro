@@ -42,7 +42,9 @@ const hasMedia = Astro.slots.has('media');
 
 <style>
   .story-line {
-    font: 600 clamp(1.25rem, 2.05vw, 1.7rem)/1.6 Georgia, 'Songti SC', 'Yu Mincho', serif;
+    font-size: clamp(1.25rem, 2.05vw, 1.7rem);
+    font-weight: 600;
+    line-height: 1.6;
     letter-spacing:.015em;
     text-wrap:balance;
   }
