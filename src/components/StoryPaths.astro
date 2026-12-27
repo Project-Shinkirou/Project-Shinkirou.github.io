@@ -5,7 +5,7 @@ interface Props {locale:Locale; product?:boolean}
 const {locale,product}=Astro.props;
 const t=story[locale];
 const home=product ? '/'+locale+'/' : '';
-const links=[home+'#check-engine','#enhancements',home+'#community'];
+const links=[home+'#check-engine','#enhancements','/'+locale+'/shinkiemu/contribute/'];
 ---
 <nav class="container crossing" aria-label={t.label}>
   {t.paths.map(([title,lead,action],i)=>

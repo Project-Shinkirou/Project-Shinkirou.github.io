@@ -1,5 +1,6 @@
 ---
 import { player } from '../lib/player.ts';
+import { community } from '../lib/community.ts';
 // Product-page shell: top navigation, language switcher (same path in every
 // locale), theme toggle shared with Starlight, synthetic banner and the
 // source-revision footer. Documentation pages stay on Starlight.
@@ -15,7 +16,7 @@ import { ROUKAKU_REPO, SHINKIEMU_REPO } from '../lib/site-data.ts';
 import '../styles/theme.css';
 import '../styles/product.css';
 
-type Section = 'home' | 'shinkiemu' | 'compatibility' | 'cores' | 'patches' | 'roukaku' | 'faq' | 'status';
+type Section = 'home' | 'contribute' | 'shinkiemu' | 'compatibility' | 'cores' | 'patches' | 'roukaku' | 'faq' | 'status';
 
 interface Props {
   locale: Locale;
@@ -57,7 +58,7 @@ const links: { section?: Section; href: string; label: string }[] = [
   { section: 'compatibility', href: `${base}/shinkiemu/compatibility/`, label: t.compatibility },
   { section: 'cores', href: `${base}/shinkiemu/cores/`, label: t.cores },
   { section: 'patches', href: `${base}/shinkiemu/patches/`, label: t.patches },
-  { href: base+'/#community', label: player[locale].community },
+  { section:'contribute', href: base+'/shinkiemu/contribute/', label: community[locale].nav },
   { section: 'faq', href: `${base}/shinkiemu/faq/`, label: t.faq },
 ];
 const docs: { section?: Section; href: string; label: string }[] = [

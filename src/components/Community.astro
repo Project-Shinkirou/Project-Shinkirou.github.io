@@ -3,11 +3,13 @@ import StoryHelp from './StoryHelp.astro';
 import { displayTitle } from '../lib/work-titles.ts';
 import { player } from '../lib/player.ts';
 import { STRINGS,type Locale } from '../lib/i18n.ts';
-import { site,ISSUES_URL,DISCUSSIONS_URL,COMPAT_ISSUE_URL,PATCH_ISSUE_URL } from '../lib/site.ts';
+import { community } from '../lib/community.ts';
+import { site,ISSUES_URL,DISCUSSIONS_URL } from '../lib/site.ts';
 interface Props {locale:Locale}
 const {locale}=Astro.props;
 const t=player[locale], s=STRINGS[locale];
-const urls=[COMPAT_ISSUE_URL,ISSUES_URL+'/new?template=feature_request.yml',ISSUES_URL+'/new?template=bug.yml',PATCH_ISSUE_URL,DISCUSSIONS_URL];
+const hub='/'+locale+'/shinkiemu/contribute/';
+const urls=[hub+'#draft',hub+'?mode=wish#draft',ISSUES_URL+'/new?template=bug.yml',hub+'?mode=patch#draft',DISCUSSIONS_URL];
 const reports=site.compatibility.filter(r=>r.updated_at_unix_ms>0).sort((a,b)=>b.updated_at_unix_ms-a.updated_at_unix_ms).slice(0,6);
 const base='/'+locale+'/shinkiemu/compatibility/';
 ---
@@ -18,6 +20,7 @@ const base='/'+locale+'/shinkiemu/compatibility/';
       <h2 id="community-title">{t.join}</h2>
       <p>{t.invite}</p>
     </div>
+    <a class="button button-primary" href={hub}>{community[locale].nav} →</a>
     <StoryHelp {locale} />
     <div class="actions">
       <a class="button button-primary" href={urls[0]}>
@@ -57,11 +60,11 @@ const base='/'+locale+'/shinkiemu/compatibility/';
             <li>
               <a
                 class="report-row"
-                href={`/${locale}/shinkiemu/games/${r.vn_id}/`}
+                href={`/${locale}/shinkiemu/games/${r.vn_id}/#${r.release_id}`}
               >
                 <div class="report-main">
                   <strong class="report-title">{site.titles.vn[r.vn_id] ? displayTitle(r.vn_id, site.titles.vn[r.vn_id], locale).title : r.vn_id}</strong>
-                  <small class="report-meta">{s.platform[r.platform]} · {r.emulator}</small>
+                  <small class="report-meta">{displayTitle(r.release_id,site.titles.release[r.release_id],locale).title} · {r.release_id} · {s.platform[r.platform]} · {r.emulator}</small>
                 </div>
                 <div class="report-side">
                   <span class={'chip chip-status-' + r.status}>{s.status[r.status]}</span>

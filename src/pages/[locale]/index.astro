@@ -1,4 +1,5 @@
 ---
+import FeaturedGames from '../../components/FeaturedGames.astro';
 import StoryPaths from '../../components/StoryPaths.astro';
 import PlayerSearch from '../../components/PlayerSearch.astro';
 import Community from '../../components/Community.astro';
@@ -80,6 +81,7 @@ const jsonLd = [
   <div class="scroll-sentinel" data-scroll-sentinel aria-hidden="true"></div>
 
   <StoryPaths {locale} />
+  <FeaturedGames {locale} />
   <Enhancements {locale} />
 
   <section class="section container section-deferred" id="check-engine" aria-labelledby="checker-title" tabindex="-1">

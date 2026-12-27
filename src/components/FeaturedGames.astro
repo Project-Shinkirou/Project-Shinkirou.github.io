@@ -1,0 +1,65 @@
+---
+import {site} from '../lib/site.ts';
+import {community} from '../lib/community.ts';
+import {displayTitle} from '../lib/work-titles.ts';
+import {STRINGS, type Locale} from '../lib/i18n.ts';
+import {buildTasks} from '../lib/contribute.ts';
+interface Props {locale:Locale}
+const {locale}=Astro.props;
+const t=community[locale],s=STRINGS[locale];
+const base='/'+locale+'/shinkiemu/';
+const name=(id:string)=>displayTitle(id,site.titles.vn[id],locale);
+const wins=site.compatibility.filter(r=>['perfect','completable'].includes(r.status)).sort((a,b)=>b.updated_at_unix_ms-a.updated_at_unix_ms);
+const picks=wins.filter((r,i)=>wins.findIndex(x=>x.vn_id===r.vn_id)===i).slice(0,6);
+const tasks=buildTasks(site);
+const samples=Object.keys(t.kinds).map(kind=>tasks.find(j=>j.kind===kind)).filter(j=>!!j);
+---
+<section class="container section" aria-labelledby="featured">
+  <p class="eyebrow">{t.newer}</p>
+  <h2 id="featured">{t.featured}</h2>
+  {picks.length>0 && <h3>{t.progress}</h3>}
+  <div class="shelf">
+    {picks.map(r=>{
+      const work=name(r.vn_id);
+      const edition=displayTitle(r.release_id,site.titles.release[r.release_id],locale);
+      return <a href={base+'games/'+r.vn_id+'/#'+r.release_id}>
+        {work.cover&&!work.cover.sensitive ?
+          <img loading="lazy" src={work.cover.url} alt="" width={work.cover.width} height={work.cover.height}/> :
+          <span class="blank" aria-hidden="true">◇</span>}
+        <strong>{work.title}</strong>
+        <small>{edition.title===work.title?r.release_id:edition.title}</small>
+        <small>{s.platform[r.platform]} · {s.status[r.status]}</small>
+      </a>
+    })}
+  </div>
+  <div class="columns">
+    <section><h3>{t.patches}</h3>
+      {site.patches.slice(0,4).map(p=><a class="row" href={base+'patches/#patch-'+p.id}>
+        <span>{p.title[locale==='zh-cn'?'zh-CN':locale]??p.title.en??p.id}</span> <small>{p.version} →</small>
+      </a>)}
+      <a href={base+'patches/'}>{s.nav.patches} →</a>
+    </section>
+    <section><h3>{t.tasks}</h3>
+      {samples.map(j=><a class="row" href={base+'contribute/?'+new URLSearchParams({vid:j.id,rid:j.rid,platform:j.platform,job:j.kind,context:[j.core,j.detail,j.version].join(' ')})+'#draft'}>
+        <span>{name(j.id).title} · {j.rid}</span><small>{t.kinds[j.kind]} →</small>
+      </a>)}
+      <a href={base+'contribute/#tasks'}>{t.more} →</a>
+    </section>
+  </div>
+</section>
+<style>
+  h2 {font-size:clamp(1.6rem,3vw,2.4rem);margin:.5rem 0}
+  h3 {margin:1.4rem 0 1rem}
+  .shelf,.columns {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.25rem}
+  .columns {grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem;margin-top:1.5rem}
+  img,.blank {width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:.7rem;margin-bottom:.6rem}
+  .blank {display:grid;place-items:center;background:linear-gradient(145deg,var(--mn-accent-soft),var(--mn-bg-elevated));font-size:2.5rem}
+  a {overflow-wrap:anywhere;text-decoration:none}
+  a:hover {text-decoration:underline}
+  strong,small {display:block;line-height:1.5}
+  small {color:var(--mn-text-soft)}
+  .row {display:flex;justify-content:space-between;align-items:center;gap:1rem;border-top:1px solid var(--mn-border);padding:.9rem 0}
+  .row small {flex-shrink:0;max-width:45%}
+  @media(max-width:56rem){.shelf{grid-template-columns:repeat(3,minmax(0,1fr))}.columns{grid-template-columns:1fr}}
+  @media(max-width:32rem){.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>

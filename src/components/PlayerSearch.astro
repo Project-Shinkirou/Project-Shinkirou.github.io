@@ -1,10 +1,11 @@
 ---
 import { player } from '../lib/player.ts';
 import type { Locale } from '../lib/i18n.ts';
-import { COMPAT_ISSUE_URL, ISSUES_URL } from '../lib/site.ts';
+import { community } from '../lib/community.ts';
 interface Props {locale:Locale}
 const {locale}=Astro.props;
-const t=player[locale];
+const t=player[locale], copy=community[locale];
+const hub='/'+locale+'/shinkiemu/contribute/';
 ---
 <form action={'/' + locale + '/shinkiemu/compatibility/'} role="search" id="player-search" class="player-search">
   <svg class="player-search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
@@ -20,13 +21,15 @@ const t=player[locale];
   <input type="search" name="q" autocomplete="off" spellcheck="false" aria-label={t.search} placeholder={t.search} />
   <button type="submit">{t.find}</button>
   <div class="player-search-results" aria-live="polite" hidden>
+    <p data-empty hidden>{copy.missing}</p>
+    <p data-suggest hidden>{copy.suggest}</p>
     <ul></ul>
     <p class="player-search-foot">
       <a href="#check-engine">{t.check}</a>
       <span aria-hidden="true">·</span>
-      <a data-wish href={ISSUES_URL + '/new?template=feature_request.yml'}>{t.wish}</a>
+      <a data-wish href={hub+'?mode=wish#draft'}>{t.wish}</a>
       <span aria-hidden="true">·</span>
-      <a href={COMPAT_ISSUE_URL}>{t.links[0]}</a>
+      <a data-alias href={hub+"?mode=alias#draft"}>{copy.alias}</a> · <a href={hub+"#draft"}>{t.links[0]}</a>
     </p>
   </div>
 </form>
@@ -38,15 +41,22 @@ const t=player[locale];
   const engine=checker.querySelector('input')!;
   const wish=form.querySelector<HTMLAnchorElement>('[data-wish]')!;
   const wishBase=wish.href;
+  const alias=form.querySelector<HTMLAnchorElement>('[data-alias]')!;
+  const aliasBase=alias.href;
   const sync=()=>{
     const value=input.value.trim();
     results.hidden=!value;
     const url=new URL(wishBase);
-    if(value)url.searchParams.set('problem',value.slice(0,200));
+    if(value)url.searchParams.set('title',value.slice(0,200));
     wish.href=url.href;
+    const suggestion=new URL(aliasBase);
+    suggestion.searchParams.set('alias',value.slice(0,100));
+    alias.href=suggestion.href;
     engine.value=value;
     engine.dispatchEvent(new Event('input'));
     const items=[...checker.querySelectorAll<HTMLLIElement>('[data-checker-works-list] li')];
+    results.querySelector<HTMLElement>('[data-empty]')!.hidden=!!items.length;
+    results.querySelector<HTMLElement>('[data-suggest]')!.hidden=!items.some(li=>li.querySelector('[data-suggestion]'));
     form.querySelector('ul')!.replaceChildren(...items.map(item=>item.cloneNode(true)));
   };
   customElements.whenDefined('engine-checker').then(()=>{
@@ -55,12 +65,12 @@ const t=player[locale];
     if(input.value)sync();
     form.onsubmit=(e)=>{
       const matches=results.querySelectorAll<HTMLAnchorElement>('li a');
-      if(matches.length===1){
+      if(matches.length===1 && !matches[0].dataset.suggestion){
         e.preventDefault();
         location.assign(matches[0].href);
         return;
       }
-      if(matches.length>1){
+      if(matches.length){
         e.preventDefault();
         results.hidden=false;
         matches[0].focus();
@@ -68,8 +78,11 @@ const t=player[locale];
       }
       if(input.value.trim()){
         e.preventDefault();
-        location.hash='check-engine';
-        engine.focus();
+        results.hidden=false;
+        if(!checker.querySelector('[data-engine-grid]')?.hasAttribute('hidden')){
+          location.hash='check-engine';
+          engine.focus();
+        }else wish.focus();
       }
     };
     input.onkeydown=e=>{if(e.key==='Escape')results.hidden=true};

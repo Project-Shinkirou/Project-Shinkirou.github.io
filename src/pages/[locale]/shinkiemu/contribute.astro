@@ -1,0 +1,153 @@
+---
+import ProductLayout from '../../../layouts/ProductLayout.astro';
+import { community } from '../../../lib/community.ts';
+import { story } from '../../../lib/story.ts';
+import { buildTasks } from '../../../lib/contribute.ts';
+import { groupGames } from '../../../lib/games.ts';
+import { site, COMPAT_ISSUE_URL, PATCH_ISSUE_URL, ISSUES_URL, DISCUSSIONS_URL } from '../../../lib/site.ts';
+import { STRINGS, LOCALES, type Locale } from '../../../lib/i18n.ts';
+import { displayTitle } from '../../../lib/work-titles.ts';
+import { SHINKIEMU_REPO, REPORT_PLATFORMS, REPORT_ARCHITECTURES, REPORT_VARIANTS, STATUSES } from '../../../lib/site-data.ts';
+export function getStaticPaths(){return LOCALES.map(locale=>({params:{locale}}))}
+const locale=Astro.params.locale as Locale;
+const t=community[locale], s=STRINGS[locale];
+const base='/'+locale+'/shinkiemu/';
+const title=(id:string)=>site.titles.vn[id]?displayTitle(id,site.titles.vn[id],locale).title:id;
+const games=[...groupGames(site)].map(([id,g])=>({
+  id,title:title(id),aliases:displayTitle(id,site.titles.vn[id],locale).aliases,editions:[...g.editions].map(rid=>({
+    rid,label:site.titles.release[rid]?displayTitle(rid,site.titles.release[rid],locale).title:rid,
+    evidence:g.reports.filter(r=>r.release_id===rid).map(r=>[r.platform,r.architecture,r.emulator,r.emulator_version,s.status[r.status]].filter(Boolean).join(' · ')),
+    patches:g.patches.filter(p=>p.releases.some(r=>r.vn_id===id && r.release_id===rid)).map(p=>p.id+' '+p.version),
+    cores:[...new Set(g.reports.filter(r=>r.release_id===rid).map(r=>r.emulator))],
+  })),
+})).sort((a,b)=>a.title.localeCompare(b.title,locale));
+const tasks=buildTasks(site);
+const modes=['report','wish','alias','patch','engine'];
+const urls=[COMPAT_ISSUE_URL,ISSUES_URL+'/new?template=feature_request.yml',ISSUES_URL+'/new?template=feature_request.yml',PATCH_ISSUE_URL,ISSUES_URL+'/new?template=feature_request.yml'];
+const guides=['community-guide','community-guide','community-guide','patch-authoring','core-development'].map(g=>base+'docs/'+g+'/');
+const patchFields={
+  'zh-cn':['原作者或汉化组','原始发布链接','许可与授权说明','补丁版本'],
+  en:['Original author or team','Original release URL','License and permission notes','Patch version'],
+  ja:['原作者・翻訳チーム','配布元 URL','ライセンス・許諾','パッチの版'],
+}[locale];
+const data={games,urls,guides,base,modes,locale,patchFields};
+---
+<ProductLayout {locale} title={t.nav+' · ShinkiEMU'} description={t.headline} current="contribute">
+  <div class="container section hub" data-community={JSON.stringify(data)}>
+    <header>
+      <p class="eyebrow">Project Shinkirou · {t.nav}</p>
+      <h1>{t.headline}</h1><p>{t.intro}</p>
+      <div class="actions"><a class="button button-primary" href="#draft">{t.short}</a>
+        <a class="button button-secondary" href="#tasks">{t.tasks} ↓</a>
+        <a href={base+'compatibility/'}>{t.activity} →</a></div>
+    </header>
+    <section id="draft" class="card">
+      <h2 tabindex="-1">{t.quick}</h2>
+      <noscript><a href={guides[0]}>{t.guide}</a> · <a href={urls[0]}>{t.route}</a></noscript>
+      <form id="draft-form" hidden>
+        <fieldset><legend>{t.choose}</legend><div class="choices">
+          {modes.map((m,i)=><label><input type="radio" name="mode" value={m} checked={i===0}/><strong>{t.modes[i]}</strong><small>{t.effort[i]}</small></label>)}
+        </div></fieldset>
+        <p class="muted">{t.hint}</p>
+        <div class="fields">
+          <label>{t.pick}<select name="vid"><option value="">{t.other}</option>{games.map(g=><option value={g.id}>{g.title} · {g.id}</option>)}</select></label>
+          <label>{t.title}<input name="work" maxlength="160" /></label>
+          <label data-for="report patch">{t.rid}<select name="edition"></select></label>
+          <label data-for="report patch">VNDB rID<input name="rid" placeholder="r1234" maxlength="14"/></label>
+          <label data-for="report" data-other>VNDB vID<input name="custom" placeholder="v1234" maxlength="14"/></label>
+          {['credit','origin','permission','patchVersion'].map((key,i)=><label data-for="patch">{patchFields[i]}<input name={key} maxlength="300"/></label>)}
+          <label data-for="alias">{t.newAlias}<input name="alias" maxlength="100"/></label>
+          <label data-for="report wish patch">{t.system}<select name="platform"><option value="">{t.unknown}</option>{REPORT_PLATFORMS.map(k=><option value={k}>{s.platform[k]}</option>)}</select></label>
+          <label data-for="report">{t.status}<select name="status"><option value="">{t.unknown}</option>{STATUSES.map(k=><option value={k}>{s.status[k]}</option>)}</select></label>
+        </div>
+        <label><span id="note-label">{t.notes}</span><textarea name="notes" rows="3" maxlength="1800"></textarea></label>
+        <details data-for="report"><summary>{t.moreInfo}</summary>
+          <div class="fields">
+            <label>{t.arch}<select name="architecture"><option value="">{t.unknown}</option>{REPORT_ARCHITECTURES.map(k=><option value={k}>{k}</option>)}</select></label>
+            <label>{t.variant}<select name="variant"><option value="">{t.unknown}</option>{REPORT_VARIANTS.map(k=><option value={k}>{s.variant[k]}</option>)}</select></label>
+            <label>{t.core}<input name="emulator" list="cores" maxlength="100"/><datalist id="cores"></datalist></label>
+            <label>{t.version}<input name="emulator_version" maxlength="120"/></label>
+            <label>Manager<input name="manager_version" maxlength="80"/></label>
+          </div>
+        </details>
+        <p>{t.review}</p>
+        <p class="muted" id="method"></p>
+        <div class="actions"><button type="submit" class="button button-primary">{t.preview}</button>
+          <button type="button" class="button button-secondary" id="ask">{t.ai}</button>
+          <a id="guide" href={guides[0]} target="_blank">{t.guide} ↗</a></div>
+      </form>
+      <section hidden id="output">
+        <h3 tabindex="-1">{t.ready}</h3>
+        <p id="missing" role="status"></p>
+        <textarea readonly rows="9" aria-label={t.ready}></textarea>
+        <div class="actions"><button type="button" id="copy" class="button button-secondary">{t.copy}</button>
+        <a download="shinkiemu.md" id="save">{t.save}</a><span role="status" id="feedback"></span></div>
+        <p>{t.public}</p><a id="send" target="_blank" rel="noreferrer">{t.submit} ↗</a>
+      </section>
+      <details><summary>{t.links}</summary>
+        <p>{t.route}</p><div class="actions">{[0,1,3].map(i=><a href={urls[i]} target="_blank" rel="noreferrer">{t.modes[i]} ↗</a>)}</div>
+        <p>{story[locale].guide}</p>
+        <div class="actions"><a href={SHINKIEMU_REPO+'/tree/main/.agents/skills'}>Agent Skills ↗</a>
+        <a href="https://github.com/Project-Shinkirou/ShinkiEMU-CoreKit">CoreKit SDK ↗</a>
+        <a href={DISCUSSIONS_URL}>Discussions ↗</a></div>
+      </details>
+    </section>
+    <section id="tasks">
+      <h2>{t.tasks}</h2><p>{t.taskHelp}</p>
+      <div class="fields">
+        <label>{t.search}<input id="filter-name" type="search"/></label>
+        <label>{t.system}<select id="filter-platform"><option value="">{t.all}</option>
+          {REPORT_PLATFORMS.map(k=><option value={k}>{s.platform[k]}</option>)}</select></label>
+        <label>{t.task}<select id="filter-kind"><option value="">{t.all}</option><option value="alias">{t.alias}</option>{Object.entries(t.kinds).map(([k,v])=><option value={k}>{v}</option>)}</select></label>
+        <label>{t.time}<select id="filter-effort"><option value="">{t.all}</option><option value="short">{t.short}</option><option value="long">{t.long}</option></select></label>
+      </div>
+      <p role="status" id="count"></p>
+      <div id="list">
+        {games.map(g=><article data-job data-kind="alias" data-platform="" data-search={[g.id,...g.aliases].join(' ')}>
+          <div><b>{g.title}</b><p>{t.alias} · {g.id} · {t.effort[2]}</p></div>
+          <a href={'?mode=alias&vid='+g.id+'#draft'}>{t.start} →</a>
+        </article>)}
+        {tasks.map(j=><article data-job data-kind={j.kind} data-platform={j.platform}
+          data-search={[...displayTitle(j.id,site.titles.vn[j.id],locale).aliases,j.id,j.rid,j.core,j.detail].join(' ')}>
+          <div><a href={base+'games/'+j.id+'/#'+j.rid}>{title(j.id)} · {j.rid}</a>
+          <p>{t.kinds[j.kind]} · {j.platform} {j.core} {j.detail}</p></div>
+          <a href={'?'+new URLSearchParams({vid:j.id,rid:j.rid,platform:j.platform,job:j.kind,context:[j.core,j.detail,j.version].join(' ')})+'#draft'}>{t.start} →</a>
+        </article>)}
+      </div>
+      <button class="button button-secondary" type="button" hidden id="more">{t.more}</button>
+    </section>
+  </div>
+</ProductLayout>
+<script>
+  import { startHub } from '../../../lib/hub-client.ts';
+  startHub();
+</script>
+<style>
+  .hub {max-width:64rem;overflow-wrap:anywhere}
+  .hub [hidden] {display:none!important}
+  header {padding-block:2rem 3rem}
+  h1 {max-width:20em;font-size:clamp(2rem,4vw,3.2rem);text-wrap:balance;line-height:1.25}
+  h2,h3,section {scroll-margin-top:6rem}
+  h2 {font-size:1.6rem}
+  section {margin-bottom:2rem}
+  .card {display:block;padding:clamp(1rem,3vw,2rem)}
+  fieldset {border:none;padding:0;margin:1rem 0;min-width:0}
+  .choices,.fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.8rem;margin:.7rem 0}
+  .choices {grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+  label,small {display:block;min-width:0}
+  label {font-weight:600}
+  .choices label {border:1px solid var(--mn-border-strong);border-radius:.7rem;padding:.75rem;cursor:pointer}
+  @media(max-width:36rem){.choices {grid-template-columns:repeat(2,minmax(0,1fr))}.choices label {padding:.55rem;font-size:.9rem}}
+  .choices label:has(:checked) {border-color:var(--mn-accent);background:var(--mn-accent-soft)}
+  input[type=radio] {accent-color:var(--mn-accent);margin-right:.4rem}
+  small {font-weight:400;margin-top:.4rem}
+  input:not([type=radio]),select,textarea {display:block;margin-top:.4rem;width:100%;min-width:0;box-sizing:border-box;background:var(--mn-bg-elevated);color:var(--mn-text-strong);padding:.75rem;border:1px solid var(--mn-border-strong);border-radius:.6rem;font:inherit;font-weight:400}
+  option {background:var(--mn-bg-elevated)}
+  summary {cursor:pointer;font-weight:650;color:var(--mn-accent-strong)}
+  details,.actions,p {margin:1rem 0;line-height:1.65}
+  #output {border-top:1px solid var(--mn-border);padding-top:1rem;margin-top:1rem}
+  article {display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;border-top:1px solid var(--mn-border);padding:1rem 0}
+  article p {margin:0;color:var(--mn-text-soft)}
+  #list {display:flex;flex-direction:column}
+  [data-kind=alias] {order:1}
+</style>

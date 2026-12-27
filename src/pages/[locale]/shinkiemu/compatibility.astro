@@ -7,7 +7,7 @@ import { formatCount, formatCoveragePercent, formatPercent, formatUtc, LOCALES, 
 import { coreDisplayNames, corePluginOwners } from '../../../lib/platforms.ts';
 import { REPORT_ARCHITECTURES, REPORT_PLATFORMS, STATUSES, REPORT_VARIANTS } from '../../../lib/site-data.ts';
 import { player } from '../../../lib/player.ts';
-import { ISSUES_URL, COMPAT_ISSUE_URL, METADATA_ISSUES_URL, site } from '../../../lib/site.ts';
+import { METADATA_ISSUES_URL, site } from '../../../lib/site.ts';
 
 type Status = (typeof STATUSES)[number];
 
@@ -127,7 +127,7 @@ const tableLabelStyle = [
   `--label-8: ${cssLabel(t.columns.report)}`,
 ].join('; ');
 
-const submitUrl = COMPAT_ISSUE_URL;
+const submitUrl = base+'/shinkiemu/contribute/';
 ---
 
 <ProductLayout locale={locale} title={t.title} description={t.description} current="compatibility">
@@ -556,7 +556,7 @@ const submitUrl = COMPAT_ISSUE_URL;
                           </span>
                           <a class="report-issue"
                             aria-label={player[locale].links[0] + ' · ' + work.title + ' · ' + entry.release_id}
-                            href={submitUrl + '&' + new URLSearchParams({ vid: entry.vn_id, rid: entry.release_id })}>
+                            href={submitUrl + '?' + new URLSearchParams({vid:entry.vn_id, rid:entry.release_id, platform:entry.platform})+'#draft'}>
                             {player[locale].links[0]} ↗
                           </a>
                         </td>
@@ -569,7 +569,7 @@ const submitUrl = COMPAT_ISSUE_URL;
             <p class="no-match" role="status" data-no-match hidden>
               {t.noMatch}
               <span class="actions">
-                <a class="button button-primary" data-wish href={ISSUES_URL + '/new?template=feature_request.yml'}>{player[locale].wish} ↗</a>
+                <a class="button button-primary" data-wish href={submitUrl+'?mode=wish#draft'}>{player[locale].wish} ↗</a>
                 <a class="button button-secondary" href={submitUrl}>{player[locale].links[0]} ↗</a>
               </span>
             </p>
@@ -727,8 +727,8 @@ const submitUrl = COMPAT_ISSUE_URL;
           const wish = noMatch.querySelector<HTMLAnchorElement>('[data-wish]');
           if (!shown && wish) {
             const url = new URL(wish.href);
-            url.searchParams.delete('problem');
-            if (query) url.searchParams.set('problem', search.value.trim().slice(0, 200));
+            url.searchParams.delete('title');
+            if (query) url.searchParams.set('title', search.value.trim().slice(0, 200));
             wish.href = url.href;
           }
         }

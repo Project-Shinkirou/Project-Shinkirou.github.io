@@ -29,6 +29,17 @@ const names: Record<string, Partial<Record<Locale, string>>> = {
   r167628: { 'zh-cn': "樱之诗 −于樱之森上飞舞− Demo" }, // r167628
 };
 
+// Search aliases only. Keep edition labels and canonical VNDB names intact.
+const communityNames: Record<string,string[]> = {
+  v20424:['夏日口袋','夏日口袋 反射蓝','サマポケ','サマーポケッツ','Summer Pockets RB','SPRB'],
+  v7771:['白色相簿2','白色相簿 2','白色相册2','WA2','WHITE ALBUM 2'],
+  v562:['樱之诗','樱之詩','桜ノ詩','樱诗','櫻之詩','Sakura no Uta'],
+  v751:['罚抄','改写','Rewrite+'], v19073:['千恋万花','千戀萬花','Senren Banka'],
+  v1286:['伊甸园','eden*'], v88:['悠久之翼','ef the first tale'],
+  v3144:['素晴日','美好的每一天','美好的日子','SubaHibi'],
+  v10957:['幸福噩梦','幸福恶梦'], v18852:['天津罪'],
+};
+
 export function displayTitle(id: string, source: VndbTitle, locale: Locale) {
   const original = source.alttitle || source.title;
   const translations = names[id] ?? {};
@@ -37,6 +48,6 @@ export function displayTitle(id: string, source: VndbTitle, locale: Locale) {
     ...source,
     title,
     alttitle: title === original ? null : original,
-    aliases: [...new Set([original, source.title, ...Object.values(translations)])],
+    aliases: [...new Set([original, source.title, ...Object.values(translations), ...(communityNames[id] ?? [])])],
   };
 }

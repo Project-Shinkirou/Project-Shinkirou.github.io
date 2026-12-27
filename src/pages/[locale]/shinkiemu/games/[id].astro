@@ -2,7 +2,10 @@
 import StoryHelp from '../../../../components/StoryHelp.astro';
 import ProductLayout from '../../../../layouts/ProductLayout.astro';
 import { LOCALES, STRINGS, localizedText, formatUtc, type Locale } from '../../../../lib/i18n.ts';
-import { site, COMPAT_ISSUE_URL, METADATA_ISSUES_URL, PATCH_ISSUE_URL, ISSUES_URL } from '../../../../lib/site.ts';
+import { community } from '../../../../lib/community.ts';
+import { authors } from '../../../../lib/contribute.ts';
+import records from '../../../../lib/record-history.json';
+import { site, METADATA_ISSUES_URL, ISSUES_URL } from '../../../../lib/site.ts';
 import { groupGames } from '../../../../lib/games.ts';
 import { displayTitle } from '../../../../lib/work-titles.ts';
 import { player } from '../../../../lib/player.ts';
@@ -41,7 +44,15 @@ const packageNote = {
   en:'These downloads are core packages. See the reports for game results on each platform.',
   ja:'コアの配布パッケージです。各環境での動作は検証結果をご覧ください。',
 }[locale];
-const reportUrl = (rid?:string) => COMPAT_ISSUE_URL + '&vid=' + id + (rid ? '&rid=' + rid : '');
+const c=community[locale];
+const hub=base+'/contribute/?vid='+id;
+const reportUrl = (rid?:string) => hub+(rid?'&rid='+rid:'')+'#draft';
+const changes:Record<string,string[][]>=records.events;
+const keys=new Set([...game.reports.map(r=>id+'/'+r.release_id+'/'+r.emulator),...game.patches.map(p=>p.id)]);
+const history=[...keys].flatMap(key=>(changes[key]??[]).map(([date,sha,author])=>({key,date,sha,author})))
+  .sort((a,b)=>b.date.localeCompare(a.date));
+const upstream=[...new Set(packages.flatMap(p=>p.releases.map(r=>r.identity?.upstream.repo).filter((v):v is string=>!!v)))];
+const credit={'zh-cn':'元数据提交','en':'Metadata commit','ja':'メタデータ更新'}[locale];
 const groups = [...game.editions].map(rid => {
   const reports = game.reports.filter(r => r.release_id === rid);
   const bindings = game.patches.flatMap(p => p.releases.filter(r => r.vn_id === id && r.release_id === rid));
@@ -65,7 +76,8 @@ const description = work.title + ' · ShinkiEMU · ' + stats.map(([label,n]) => 
         <div class="stats">{stats.map(([label,n]) => <span><strong>{n}</strong> {label}</span>)}</div>
         <div class="actions">
           <a class="button button-primary" href={base+'/#download'}>{s.nav.download} ShinkiEMU</a>
-          <a class="button button-secondary" href={reportUrl()}>{ui.links[0]} ↗</a>
+          <a class="button button-secondary" href={reportUrl()}>{ui.links[0]} →</a>
+          <a href={hub+"&mode=alias#draft"}>{c.alias}</a>
         </div>
       </div>
     </div>
@@ -73,7 +85,7 @@ const description = work.title + ' · ShinkiEMU · ' + stats.map(([label,n]) => 
       <section>
         <h2>{t[1]}</h2>
         <p class="muted">{game.reports.length ? t[7] : ui.empty}</p>
-        {groups.length > 1 && <nav class="stats">{groups.map(g => <a href={'#'+g.rid}>{g.rid} ↓</a>)}</nav>}
+        {groups.length > 1 && <nav class="stats">{groups.map(g => <a href={'#'+g.rid}>{g.label} · {g.rid} ↓</a>)}</nav>}
         {groups.map(g => <article class="card" id={g.rid}>
           <p class="eyebrow"><a href={'https://vndb.org/'+g.rid}>{g.rid} ↗</a>　{g.versions.join(' / ')}</p>
           <h3>{g.label}</h3>
@@ -85,11 +97,26 @@ const description = work.title + ' · ShinkiEMU · ' + stats.map(([label,n]) => 
             </div>
             <p><a href={coreLink(r.emulator)}>{names[r.emulator] ?? r.emulator}</a> {r.emulator_version} {r.manager_version && ' · Manager '+r.manager_version}</p>
             {r.notes && <p class="notes">{r.notes}</p>}
-            <small class="muted">{formatUtc(r.updated_at_unix_ms,locale,false)}　{r.issue && <a href={METADATA_ISSUES_URL+'/'+r.issue}>#{r.issue} ↗</a>}</small>
+            <small class="muted">{formatUtc(r.updated_at_unix_ms,locale,false)}　{r.issue && <a href={METADATA_ISSUES_URL+'/'+r.issue}>{authors[r.issue] && c.by+" @"+authors[r.issue]+" · "}#{r.issue} ↗</a>}</small>
           </div>)}
           <a class="submit" href={reportUrl(g.rid)}>{ui.links[0]} · {g.rid} ↗</a>
         </article>)}
-        <a class="button button-secondary" href={reportUrl()}>{t[5]} ↗</a>
+        <a class="button button-secondary" href={reportUrl()}>{t[5]} →</a>
+        <section class="card timeline">
+          <h2>{c.history}</h2><p>{c.scope}</p>
+          {game.reports.map(r=><p>
+            {formatUtc(r.updated_at_unix_ms,locale,false)} · <a href={'#'+r.release_id}>{r.release_id}</a> · {s.platform[r.platform]} · {s.status[r.status]}
+            {r.issue && <a href={METADATA_ISSUES_URL+'/'+r.issue}> · {authors[r.issue] && c.by+' @'+authors[r.issue]} #{r.issue}</a>}
+          </p>)}
+          {game.patches.map(p=><p>{localizedText(p.title,locale).text} · {p.license}
+            {p.source_url && <a href={p.source_url}> · {c.source} ↗</a>}
+            {p.authorization_url && <a href={p.authorization_url}> · {s.nav.patches} · {p.license} ↗</a>}
+          </p>)}
+          {upstream.map(repo=><p>{c.upstream} · <a href={repo.startsWith('https://')?repo:'https://github.com/'+repo}>{repo}</a></p>)}
+          {history.length>0 && <details><summary>{credit} · {history.length}</summary>
+            {history.map(h=><p>{h.date} · {h.key} · {h.author} <a href={'https://github.com/Project-Shinkirou/shinki-metadata/commit/'+h.sha}>{h.sha.slice(0,7)} ↗</a></p>)}
+          </details>}
+        </section>
       </section>
       <aside>
         <section class="card">
@@ -107,7 +134,7 @@ const description = work.title + ' · ShinkiEMU · ' + stats.map(([label,n]) => 
               {p.emulators.map(key => <a class="chip" href={coreLink(key)}>{names[key] ?? key}</a>)}
             </div>;
           })}
-          <a class="submit" href={PATCH_ISSUE_URL}>{ui.links[3]} ↗</a>
+          <a class="submit" href={hub+"&mode=patch#draft"}>{ui.links[3]} ↗</a>
         </section>
         {packages.length > 0 && <section class="card">
           <h2>{s.nav.cores}</h2>
@@ -123,7 +150,9 @@ const description = work.title + ' · ShinkiEMU · ' + stats.map(([label,n]) => 
         </section>}
         <section class="card">
           <h2>{ui.community}</h2><p>{ui.invite}</p>
-    <StoryHelp {locale} subject={work.title + " · " + id} />
+          <a class="button button-primary" href={reportUrl()}>{c.short} →</a>
+          <StoryHelp {locale} subject={work.title + " · " + id + "\n" + groups.map(g=>g.label+" · "+g.rid+" · "+g.reports.map(r=>r.platform+" / "+r.emulator+" / "+s.status[r.status]).join(", ")).join("\n") + "\n" + Astro.url.origin+Astro.url.pathname} />
+          <a href={hub+"&mode=engine#draft"}>{c.modes[4]} →</a><br/>
           <a href={ISSUES_URL+'/new?template=bug.yml'}>{ui.links[2]} ↗</a>
         </section>
       </aside>
@@ -131,6 +160,7 @@ const description = work.title + ' · ShinkiEMU · ' + stats.map(([label,n]) => 
   </div>
 </ProductLayout>
 <style>
+  .timeline {margin-top:1.5rem}
   .game { overflow-wrap:anywhere; }
   .intro,.line,.stats { display:flex;align-items:center;gap:1rem;flex-wrap:wrap }
   .intro { gap:clamp(1rem,4vw,3rem); margin-bottom:3rem }
