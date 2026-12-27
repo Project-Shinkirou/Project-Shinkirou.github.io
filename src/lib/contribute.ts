@@ -1,3 +1,5 @@
+import { normalizeName } from './search-names.ts';
+export { normalizeName } from './search-names.ts';
 import type { CompatibilityEntry } from './site-data.ts';
 
 export function resultKind(reports: CompatibilityEntry[], editions: number): CompatibilityEntry['status'] | 'patch' | 'mixed' {
@@ -5,10 +7,6 @@ export function resultKind(reports: CompatibilityEntry[], editions: number): Com
   if (new Set(reports.map(r => r.release_id)).size < editions ||
       new Set(reports.map(r => r.status)).size > 1) return 'mixed';
   return reports[0].status;
-}
-
-export function normalizeName(s: string) {
-  return s.normalize('NFKC').toLowerCase().replace(/[\s·＊*：:！!_.\-]/gu,'');
 }
 
 export function similar(query:string, names:string[]) {

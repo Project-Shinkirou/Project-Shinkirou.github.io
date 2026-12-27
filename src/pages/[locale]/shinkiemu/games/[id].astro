@@ -72,6 +72,9 @@ const description = work.title + ' · ShinkiEMU · ' + stats.map(([label,n]) => 
       <div>
         <p class="eyebrow"><a href={base+'/compatibility/'}>← {s.nav.compatibility}</a>　/　<a href={'https://vndb.org/'+id}>VNDB · {id} ↗</a></p>
         <h1>{work.title}</h1>
+        {work.searchAliases && <div class="sources">
+          {Object.keys(work.searchAliases.bangumi).map(sid=><a href={'https://bgm.tv/subject/'+sid}>Bangumi · {sid} ↗</a>)}
+        </div>}
         {work.alttitle && <p class="muted">{work.alttitle}</p>}
         <div class="stats">{stats.map(([label,n]) => <span><strong>{n}</strong> {label}</span>)}</div>
         <div class="actions">
@@ -160,6 +163,7 @@ const description = work.title + ' · ShinkiEMU · ' + stats.map(([label,n]) => 
   </div>
 </ProductLayout>
 <style>
+  .sources {display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.85rem}
   .timeline {margin-top:1.5rem}
   .game { overflow-wrap:anywhere; }
   .intro,.line,.stats { display:flex;align-items:center;gap:1rem;flex-wrap:wrap }

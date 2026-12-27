@@ -372,6 +372,8 @@ export interface VndbCover {
 
 /** VNDB title of a work or release, fetched at build time. */
 export interface VndbTitle {
+  /** Search-only records, not edition titles or evidence of compatibility. */
+  searchAliases?: { vndb: string[]; bangumi: Record<string, string[]> };
   /** VNDB main title (romanized when the original script is not Latin). */
   title: string;
   /** Title in the original script when it differs from `title`. */

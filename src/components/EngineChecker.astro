@@ -242,7 +242,8 @@ const extraRecognized = site.recognized_engines
 </engine-checker>
 
 <script>
-  import { normalizeName, similar } from '../lib/contribute.ts';
+  import { searchNames } from '../lib/search-names.ts';
+  import { similar } from '../lib/contribute.ts';
   interface TestedWork {
     vnId: string;
     title: string;
@@ -304,9 +305,7 @@ const extraRecognized = site.recognized_engines
         grid.open = Boolean(query && shown);
         let matchedWorks: TestedWork[] = [];
         if (query && worksBox && worksList) {
-          const exact = works.filter(w => w.names.some(n=>normalizeName(n)===normalizeName(query)));
-          matchedWorks = exact.length ? exact : works.filter(w => w.search.includes(query) ||
-            (normalizeName(query) && w.names.some(n=>normalizeName(n).includes(normalizeName(query))))).slice(0,6);
+          matchedWorks = searchNames(works,query);
           const suggested = !matchedWorks.length;
           if(suggested) matchedWorks=works.filter(w=>similar(query,w.names)).slice(0,3);
           worksList.replaceChildren(

@@ -591,6 +591,7 @@ const submitUrl = base+'/shinkiemu/contribute/';
 </style>
 
 <script>
+  import { containsName } from '../../../lib/search-names.ts';
   // Client-side filtering & accessible table sorting. Filter and sort state are
   // mirrored in URL query params; without JS, the table renders pre-sorted by status.
   const SELECTS = ['core', 'platform', 'arch', 'variant'] as const;
@@ -711,7 +712,7 @@ const submitUrl = base+'/shinkiemu/contribute/';
         let shown = 0;
         for (const row of rows) {
           const visible =
-            (query === '' || (row.dataset.search ?? '').includes(query)) &&
+            (query === '' || ((row.dataset.search ?? '').includes(query) || containsName(row.dataset.search ?? '',query))) &&
             (status === '' || row.dataset.status === status) &&
             (letter === '' || row.dataset.letter === letter) &&
             SELECTS.every(

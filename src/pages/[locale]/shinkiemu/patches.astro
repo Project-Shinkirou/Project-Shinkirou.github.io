@@ -500,6 +500,7 @@ const otherLang = (value: 'zh-CN' | 'en' | 'ja') => (value === lang ? undefined 
 </ProductLayout>
 
 <script>
+  import { containsName } from '../../../lib/search-names.ts';
   // Client-side search and filtering, mirrored in the URL query so a filtered
   // view can be linked. Without JavaScript the form stays hidden and every
   // patch stays listed.
@@ -564,7 +565,7 @@ const otherLang = (value: 'zh-CN' | 'en' | 'ja') => (value === lang ? undefined 
         for (const row of rows) {
           const haystack = row.dataset.search ?? '';
           const visible =
-            terms.every((term) => haystack.includes(term)) &&
+            terms.every((term) => haystack.includes(term) || containsName(haystack,term)) &&
             active.every((name) => {
               const value = valueOf(name);
               return value === '' || (row.dataset[name] ?? '').split(' ').includes(value);

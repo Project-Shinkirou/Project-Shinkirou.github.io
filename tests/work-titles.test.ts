@@ -12,7 +12,7 @@ test('work titles follow the portal locale and keep all known search terms', () 
   assert.equal(en.title, 'HimaNatsu: Of Churches, Sunflowers, and Long Summers');
   assert.equal(ja.title, work.alttitle);
   for (const value of [zh, en, ja]) {
-    assert.deepEqual(new Set(value.aliases), new Set([work.title, work.alttitle, zh.title, en.title]));
+    assert.deepEqual(new Set(value.aliases), new Set([work.title, work.alttitle, zh.title, en.title, '向日葵教会']));
   }
 });
 

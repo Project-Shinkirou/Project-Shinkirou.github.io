@@ -1,12 +1,17 @@
 // The validated snapshot written by `scripts/prebuild.ts`. Pages import this
 // instead of reading input directories, so every page renders the same data.
 import { engineFamilies } from './platforms.ts';
+import aliasSnapshot from '../../build/search-aliases.json';
 import generated from '../generated/site-data.json';
 import { catalogTitle, type SiteData } from './site-data.ts';
 
 import { integrations } from './integrations.ts';
 
 const snapshot = generated as SiteData;
+const searchAliases: Record<string, NonNullable<SiteData['titles']['vn'][string]['searchAliases']>> = aliasSnapshot.works;
+for (const [id, work] of Object.entries(snapshot.titles.vn)) {
+  if (searchAliases[id]) work.searchAliases = searchAliases[id];
+}
 export const site = {
   ...snapshot,
   matrix: [...snapshot.matrix, ...integrations.filter(row =>

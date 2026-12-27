@@ -58,7 +58,8 @@ jobs:
             core.setOutput('roukaku_commit', sources.roukaku_commit);
             core.setOutput('shinkiemu_commit', sources.shinkiemu_commit);
             core.setOutput('metadata_commit', sources.metadata_commit);
-            if (context.eventName !== 'schedule') {
+            // Bangumi's weekly export normally lands on Tuesday around 21:00 UTC.
+            if (context.eventName !== 'schedule' || new Date().getUTCDay() === 2) {
               core.setOutput('changed', 'true');
               return;
             }
@@ -173,6 +174,20 @@ jobs:
           fi
           if [[ -n "$verifier" ]]; then wait "$verifier"; fi
           if [[ -d .work/catalog ]]; then cp -al .work/catalog .work/prepared/data-v3; fi
+      - name: Restore search-only aliases
+        id: alias-cache
+        uses: actions/cache@v4
+        with:
+          path: .work/search-aliases.json
+          key: aliases-v1-${{ hashFiles('scripts/sync-aliases.py', 'build/search-aliases.json') }}-${{ needs.sources.outputs.snapshot }}
+          restore-keys: |
+            aliases-v1-${{ hashFiles('scripts/sync-aliases.py', 'build/search-aliases.json') }}-
+      - name: Sync VNDB titles and Bangumi game aliases
+        run: |
+          if [[ "${{ steps.alias-cache.outputs.cache-hit }}" != true || "${{ inputs.audit }}" == true ]]; then
+            python3 -B scripts/sync-aliases.py .work/prepared/data/vndb.json --output .work/search-aliases.json --offline-fallback
+          fi
+          cp .work/search-aliases.json build/search-aliases.json
       - name: Build production portal
         env:
           PORTAL_FAST_BUILD: ${{ !inputs.audit }}
@@ -182,6 +197,7 @@ jobs:
         run: |
           npm test
           python3 -B scripts/test-web-subset.py
+          python3 -B scripts/test-aliases.py
       - name: Record published metadata roots
         if: inputs.audit
         id: record
