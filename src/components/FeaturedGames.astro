@@ -3,7 +3,7 @@ import {site} from '../lib/site.ts';
 import {community} from '../lib/community.ts';
 import {displayTitle} from '../lib/work-titles.ts';
 import {STRINGS, type Locale} from '../lib/i18n.ts';
-import {buildTasks} from '../lib/contribute.ts';
+import {buildTasks} from '../lib/task-board.ts';
 interface Props {locale:Locale}
 const {locale}=Astro.props;
 const t=community[locale],s=STRINGS[locale];

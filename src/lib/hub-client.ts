@@ -42,6 +42,12 @@ export function startHub(){
     for(const part of form.querySelectorAll<HTMLElement>('[data-for]')){
       part.hidden=!part.dataset.for!.split(' ').includes(key)||('other' in part.dataset && !!selected());
     }
+    const game=selected();
+    form.querySelector<HTMLElement>('[data-work]')!.hidden=!!game;
+    if(val('edition'))form.querySelector<HTMLElement>('[data-custom-rid]')!.hidden=true;
+    el('form-hint').hidden=key!=='wish' && key!=='alias';
+    const edition=['report','patch'].includes(key)?game?.editions.find(e=>e.rid===val('edition')):null;
+    el('selected-game').textContent=game?[game.title,game.id,edition?.label,edition?.rid].filter(Boolean).join(' · '):'';
     el('method').textContent=key==='patch'||key==='engine'?ai.guide:'';
     el('note-label').textContent=key==='report'?t.notes:t.detail;
     el<HTMLAnchorElement>('guide').href=guides[modes.indexOf(key)];
@@ -63,7 +69,7 @@ export function startHub(){
   const context=knownJob && Object.hasOwn(t.kinds,job)?t.kinds[job as keyof typeof t.kinds]+' · '+read('context'):'';
   if(context) {
     const note=document.createElement('p');
-    note.textContent=t.task+' · '+context;
+    note.textContent=t.task+' · '+context.replace(/[a-f0-9]{40,}/gi,hash=>hash.slice(0,8)+'…');
     form.prepend(note);
   }
   mode();
@@ -71,9 +77,9 @@ export function startHub(){
   form.addEventListener('input',resetOutput);
   form.addEventListener('change',e=>{
     if(e.target===field('vid'))chooseGame();
+    if(e.target===field('edition'))selectEdition();
     if(context && form.firstElementChild instanceof HTMLParagraphElement)
       form.firstElementChild.hidden=val('mode')!=='report'||val('vid')!==read('vid')||val('rid')!==read('rid');
-    if(e.target===field('edition'))selectEdition();
     if(e.target===field('vid') || e.target===field('edition')){
       for(const k of ['emulator','emulator_version','status','notes'])field(k).value='';
     }

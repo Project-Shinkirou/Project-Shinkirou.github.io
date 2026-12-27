@@ -2,7 +2,7 @@
 import ProductLayout from '../../../layouts/ProductLayout.astro';
 import { community } from '../../../lib/community.ts';
 import { story } from '../../../lib/story.ts';
-import { buildTasks } from '../../../lib/contribute.ts';
+import { buildTasks } from '../../../lib/task-board.ts';
 import { groupGames } from '../../../lib/games.ts';
 import { site, COMPAT_ISSUE_URL, PATCH_ISSUE_URL, ISSUES_URL, DISCUSSIONS_URL } from '../../../lib/site.ts';
 import { STRINGS, LOCALES, type Locale } from '../../../lib/i18n.ts';
@@ -48,12 +48,13 @@ const data={games,urls,guides,base,modes,locale,patchFields};
         <fieldset><legend>{t.choose}</legend><div class="choices">
           {modes.map((m,i)=><label><input type="radio" name="mode" value={m} checked={i===0}/><strong>{t.modes[i]}</strong><small>{t.effort[i]}</small></label>)}
         </div></fieldset>
-        <p class="muted">{t.hint}</p>
+        <p class="muted" id="form-hint">{t.hint}</p>
+        <p id="selected-game"></p>
         <div class="fields">
           <label>{t.pick}<select name="vid"><option value="">{t.other}</option>{games.map(g=><option value={g.id}>{g.title} · {g.id}</option>)}</select></label>
-          <label>{t.title}<input name="work" maxlength="160" /></label>
+          <label data-work>{t.title}<input name="work" maxlength="160" /></label>
           <label data-for="report patch">{t.rid}<select name="edition"></select></label>
-          <label data-for="report patch">VNDB rID<input name="rid" placeholder="r1234" maxlength="14"/></label>
+          <label data-for="report patch" data-custom-rid>VNDB rID<input name="rid" placeholder="r1234" maxlength="14"/></label>
           <label data-for="report" data-other>VNDB vID<input name="custom" placeholder="v1234" maxlength="14"/></label>
           {['credit','origin','permission','patchVersion'].map((key,i)=><label data-for="patch">{patchFields[i]}<input name={key} maxlength="300"/></label>)}
           <label data-for="alias">{t.newAlias}<input name="alias" maxlength="100"/></label>
@@ -110,7 +111,7 @@ const data={games,urls,guides,base,modes,locale,patchFields};
         {tasks.map(j=><article data-job data-kind={j.kind} data-platform={j.platform}
           data-search={[...displayTitle(j.id,site.titles.vn[j.id],locale).aliases,j.id,j.rid,j.core,j.detail].join(' ')}>
           <div><a href={base+'games/'+j.id+'/#'+j.rid}>{title(j.id)} · {j.rid}</a>
-          <p>{t.kinds[j.kind]} · {j.platform} {j.core} {j.detail}</p></div>
+          <p>{t.kinds[j.kind]} · {j.platform} {j.core} {j.detail.replace(/[a-f0-9]{40,}/gi,hash=>hash.slice(0,8)+'…')}</p></div>
           <a href={'?'+new URLSearchParams({vid:j.id,rid:j.rid,platform:j.platform,job:j.kind,context:[j.core,j.detail,j.version].join(' ')})+'#draft'}>{t.start} →</a>
         </article>)}
       </div>
@@ -133,6 +134,7 @@ const data={games,urls,guides,base,modes,locale,patchFields};
   .card {display:block;padding:clamp(1rem,3vw,2rem)}
   fieldset {border:none;padding:0;margin:1rem 0;min-width:0}
   .choices,.fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.8rem;margin:.7rem 0}
+  #draft-form .fields {grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
   .choices {grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
   label,small {display:block;min-width:0}
   label {font-weight:600}
