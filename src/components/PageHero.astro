@@ -5,6 +5,7 @@
 import MirageScene from './MirageScene.astro';
 
 interface Props {
+  story?: boolean;
   eyebrow: string;
   title: string;
   pitch: string;
@@ -13,7 +14,8 @@ interface Props {
   size?: 'home' | 'product';
 }
 
-const { eyebrow, title, pitch, lead, tone = 'cyan', size = 'product' } = Astro.props;
+const { story, eyebrow, title, pitch, lead, tone = 'cyan', size = 'product' } = Astro.props;
+const lines = story ? pitch.split(/(?<=，)(?=也想)|(?<=、)(?=もう一度)|(?<=mirage, )/) : [pitch];
 const hasMedia = Astro.slots.has('media');
 ---
 
@@ -23,7 +25,7 @@ const hasMedia = Astro.slots.has('media');
     <div class="hero-copy">
       <p class="eyebrow">{eyebrow}</p>
       <h1 id="hero-title" class="hero-title">{title}</h1>
-      <p class="hero-pitch">{pitch}</p>
+      <p class:list={["hero-pitch",{"story-line":story}]}>{lines.map(line => <span>{line}</span>)}</p>
       {lead && <p class="hero-lead">{lead}</p>}
       {Astro.slots.has('default') && <div class="actions"><slot /></div>}
       {Astro.slots.has('meta') && <div class="hero-meta"><slot name="meta" /></div>}
@@ -37,3 +39,17 @@ const hasMedia = Astro.slots.has('media');
     }
   </div>
 </section>
+
+<style>
+  .story-line {
+    font: 600 clamp(1.25rem, 2.05vw, 1.7rem)/1.6 Georgia, 'Songti SC', 'Yu Mincho', serif;
+    letter-spacing:.015em;
+    text-wrap:balance;
+  }
+  .story-line span {display:block}
+  .story-line span:last-child {color:var(--mn-accent-strong)}
+  .story-line:lang(en) {line-height:1.32;letter-spacing:0}
+  @media(max-width:34rem) {
+    .story-line:not(:lang(en)) {font-size:clamp(1.05rem,4.7vw,1.35rem)}
+  }
+</style>

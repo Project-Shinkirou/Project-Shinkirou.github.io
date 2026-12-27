@@ -1,4 +1,5 @@
 ---
+import StoryHelp from '../../../../components/StoryHelp.astro';
 import ProductLayout from '../../../../layouts/ProductLayout.astro';
 import { LOCALES, STRINGS, localizedText, formatUtc, type Locale } from '../../../../lib/i18n.ts';
 import { site, COMPAT_ISSUE_URL, METADATA_ISSUES_URL, PATCH_ISSUE_URL, ISSUES_URL } from '../../../../lib/site.ts';
@@ -122,6 +123,7 @@ const description = work.title + ' · ShinkiEMU · ' + stats.map(([label,n]) => 
         </section>}
         <section class="card">
           <h2>{ui.community}</h2><p>{ui.invite}</p>
+    <StoryHelp {locale} subject={work.title + " · " + id} />
           <a href={ISSUES_URL+'/new?template=bug.yml'}>{ui.links[2]} ↗</a>
         </section>
       </aside>

@@ -1,4 +1,5 @@
 ---
+import StoryHelp from './StoryHelp.astro';
 import { displayTitle } from '../lib/work-titles.ts';
 import { player } from '../lib/player.ts';
 import { STRINGS,type Locale } from '../lib/i18n.ts';
@@ -17,6 +18,7 @@ const base='/'+locale+'/shinkiemu/compatibility/';
       <h2 id="community-title">{t.join}</h2>
       <p>{t.invite}</p>
     </div>
+    <StoryHelp {locale} />
     <div class="actions">
       <a class="button button-primary" href={urls[0]}>
         <span>{t.links[0]}</span>

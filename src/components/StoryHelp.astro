@@ -1,0 +1,49 @@
+---
+import type { Locale } from '../lib/i18n.ts';
+import { contributionPrompt, story } from '../lib/story.ts';
+import { SHINKIEMU_REPO } from '../lib/site-data.ts';
+interface Props {locale:Locale; subject?:string}
+const {locale,subject}=Astro.props;
+const t=story[locale];
+const guides=['community-guide','patch-authoring','core-development'];
+---
+<div class="story-help">
+  <h3>{subject ? t.action : t.heading}</h3>
+  <p>{t.guide}</p>
+  <p><a href={SHINKIEMU_REPO+'/tree/main/.agents/skills'}>Agent Skills ↗</a>　<a href="https://github.com/Project-Shinkirou/ShinkiEMU-CoreKit">CoreKit SDK ↗</a></p>
+  {t.tasks.map(([title],i)=>
+    <details>
+      <summary>{title}</summary>
+      <p class="prompt">{contributionPrompt(locale,i,subject)}</p>
+      <div class="actions">
+        <button hidden type="button" class="button button-secondary" data-prompt data-ok={t.copied} data-error={t.manual}>{t.copy}</button>
+        <a href={`/${locale}/shinkiemu/docs/${guides[i]}/`}>{t.docs} →</a>
+      </div>
+      <small role="status"></small>
+    </details>)}
+</div>
+<script>
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-prompt]')) {
+    btn.hidden=false;
+    btn.addEventListener('click',async()=>{
+      const row=btn.closest('details')!;
+      const message=row.querySelector('small')!;
+      try {
+        await navigator.clipboard.writeText(row.querySelector('.prompt')!.textContent!);
+        message.textContent=btn.dataset.ok!;
+      } catch {
+        message.textContent=btn.dataset.error!;
+      }
+    });
+  }
+</script>
+<style>
+  .story-help { margin-block:1.75rem }
+  h3 {font-size:1.25rem;line-height:1.5}
+  p {margin:.8rem 0;line-height:1.7}
+  details {border-bottom:1px solid var(--mn-border);padding:.95rem 0}
+  summary {cursor:pointer;font-weight:650;color:var(--mn-text-strong)}
+  summary::marker,small {color:var(--mn-accent-strong)}
+  .prompt {white-space:pre-line;user-select:all;overflow-wrap:anywhere}
+  [hidden] {display:none}
+</style>

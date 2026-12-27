@@ -1,4 +1,5 @@
 ---
+import StoryPaths from '../../../components/StoryPaths.astro';
 import CoverageSummary from '../../../components/CoverageSummary.astro';
 import Enhancements from '../../../components/Enhancements.astro';
 import { player } from '../../../lib/player.ts';
@@ -51,7 +52,7 @@ const jsonLd = {
 ---
 
 <ProductLayout locale={locale} title={t.title} description={t.description} current="shinkiemu" {jsonLd} hasFloatingBar>
-  <PageHero eyebrow={t.eyebrow} title="ShinkiEMU" pitch={t.pitch} lead={t.lead}>
+  <PageHero story eyebrow={t.eyebrow} title="ShinkiEMU" pitch={strings.home.tagline} lead={t.lead}>
     <DownloadButton locale={locale} href="#download" />
     <a class="button button-secondary" href="/shinkiemu/manager/stable/">{strings.download.playOnline}</a>
     <a class="button button-ghost" href="#enhancements">{ui.features}</a>
@@ -75,6 +76,7 @@ const jsonLd = {
 
   <div class="scroll-sentinel" data-scroll-sentinel aria-hidden="true"></div>
 
+  <StoryPaths {locale} product />
   <Enhancements {locale} full />
 
   <section class="section container section-deferred" aria-labelledby="shots-title">

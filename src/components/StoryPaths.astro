@@ -1,0 +1,31 @@
+---
+import type { Locale } from '../lib/i18n.ts';
+import { story } from '../lib/story.ts';
+interface Props {locale:Locale; product?:boolean}
+const {locale,product}=Astro.props;
+const t=story[locale];
+const home=product ? '/'+locale+'/' : '';
+const links=[home+'#check-engine','#enhancements',home+'#community'];
+---
+<nav class="container crossing" aria-label={t.label}>
+  {t.paths.map(([title,lead,action],i)=>
+    <a href={links[i]}>
+      <span aria-hidden="true">0{i+1}<svg viewBox="0 0 100 22" width="100" height="22" fill="none" stroke="currentColor">
+        <path d="M0 14H100M26 18H74M38 21H62"/>
+        <path d={['M40 14a10 10 0 0 1 20 0','M34 14L46 3L58 14M53 9L60 4L72 14','M34 14Q50 -8 66 14M40 14Q50 1 60 14'][i]}/>
+      </svg></span>
+      <strong>{title}</strong><p>{lead}</p><b>{action} →</b>
+    </a>)}
+</nav>
+<style>
+  .crossing {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(1rem,4vw,4rem);padding-block:2rem}
+  a {display:flex;flex-direction:column;gap:.8rem;text-decoration:none;color:var(--mn-text-strong);padding:1rem 0;border-top:1px solid var(--mn-border-strong)}
+  span,b {color:var(--mn-accent-strong)}
+  span {display:flex;align-items:center;gap:1rem;font:italic 1.2rem Georgia,serif}
+  strong {font:600 clamp(1.25rem,1.8vw,1.65rem)/1.4 Georgia,'Songti SC','Yu Mincho',serif;text-wrap:balance}
+  p {margin:0 0 .5rem;color:var(--mn-text-soft);line-height:1.75}
+  b {margin-top:auto;font-size:.95rem}
+  a:is(:hover,:focus-visible) {border-color:var(--mn-accent)}
+  a:is(:hover,:focus-visible) b {text-decoration:underline}
+  @media(max-width:48rem){.crossing{grid-template-columns:1fr;gap:.5rem}}
+</style>
