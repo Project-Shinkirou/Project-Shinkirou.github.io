@@ -185,7 +185,7 @@ jobs:
       - name: Sync VNDB titles and Bangumi game aliases
         run: |
           if [[ "${{ steps.alias-cache.outputs.cache-hit }}" != true || "${{ inputs.audit }}" == true ]]; then
-            python3 -B scripts/sync-aliases.py .work/prepared/data/vndb.json --output .work/search-aliases.json --offline-fallback
+            python3 -B scripts/sync-aliases.py .work/prepared/data/vndb.json --patch-dir .work/shinki-metadata/patches/catalog-v3 --output .work/search-aliases.json --offline-fallback
           fi
           cp .work/search-aliases.json build/search-aliases.json
       - name: Build production portal

@@ -123,16 +123,27 @@ def checked_download(meta, path):
         raise ValueError("Bangumi archive mismatch")
 
 
+def work_ids(titles, patch_dir=None):
+    ids = set(json.loads(titles.read_bytes())["vn"])
+    # The portal merges v3-only recipes after the prepared VNDB title list.
+    if patch_dir:
+        for path in patch_dir.glob("*.json"):
+            patch = json.loads(path.read_bytes())
+            ids.update(release["vn_id"] for release in patch["releases"])
+    if not all(re.fullmatch("v[1-9][0-9]*", key) for key in ids):
+        raise ValueError("invalid VNDB ID")
+    return sorted(ids)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("titles", type=Path, help="prepared/data/vndb.json")
+    parser.add_argument("--patch-dir", type=Path, help="shinki-metadata/patches/catalog-v3")
     parser.add_argument("--output", type=Path, default=SEED)
     parser.add_argument("--archive", type=Path, help="local Bangumi Archive ZIP")
     parser.add_argument("--offline-fallback", action="store_true")
     args = parser.parse_args()
-    ids = sorted(json.loads(args.titles.read_bytes())["vn"])
-    if not all(re.fullmatch("v[1-9][0-9]*", key) for key in ids):
-        raise ValueError("invalid VNDB ID")
+    ids = work_ids(args.titles, args.patch_dir)
     old = json.loads(SEED.read_bytes()) if SEED.exists() else {"works": {}, "archive": ""}
     if args.output.exists():
         cached = json.loads(args.output.read_bytes())
