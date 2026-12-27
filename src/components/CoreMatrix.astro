@@ -1,0 +1,89 @@
+---
+import { STRINGS, type Locale } from '../lib/i18n.ts';
+import { PLATFORM_ORDER, webScopeLabel, type PlatformState } from '../lib/platforms.ts';
+import type { MatrixCore, Platform, CoreRelease } from '../lib/site-data.ts';
+
+interface Props {
+  locale: Locale;
+  cores: (MatrixCore & {
+    anchor: string;
+    states: { platform: Platform; state: PlatformState }[];
+    releases: CoreRelease[];
+  })[];
+}
+const { locale, cores } = Astro.props;
+const t = STRINGS[locale];
+const labels = {
+  'zh-cn': ['平台兼容性矩阵', '已发布', '需装配', '部分引擎', '无记录'],
+  en: ['Platform compatibility matrix', 'Released', 'Assembly', 'Selected engines', 'No record'],
+  ja: ['プラットフォーム対応表', '公開済み', '組み込み', '一部のエンジン', '記録なし'],
+}[locale];
+const legend = {
+  released: ['✓', labels[1]], assembly: ['◆', labels[2]], partial: ['◐', labels[3]],
+  supported: ['○', t.cores.supported], candidate: ['◇', t.cores.candidate],
+  blocked: ['×', t.cores.blocked], none: ['–', labels[4]],
+};
+const platforms: Platform[] = [...PLATFORM_ORDER, 'web'];
+const rows = cores.map(core => ({
+  core,
+  cells: platforms.map(platform => {
+    const assets = [...core.releases, ...(core.native_assets ?? [])]
+      .filter(asset => asset.platform.startsWith(platform + '-'));
+    const state = core.states.find(s => s.platform === platform)?.state ?? 'none';
+    const candidate = core.candidatePlatforms?.toLowerCase().split(' · ').includes(platform);
+    const scope = platform === 'web' ? webScopeLabel(core) : undefined;
+    const status = assets.length
+      ? platform === 'ios' || platform === 'ohos' ? 'assembly' : scope ? 'partial' : 'released'
+      : candidate ? 'candidate' : state;
+    const detail = scope ?? [...new Set(assets.map(asset => asset.platform.slice(platform.length + 1)))].join(', ');
+    return { status, mark: legend[status][0], text: [legend[status][1], detail].filter(Boolean).join(' · ') };
+  }),
+}));
+const used = new Set(rows.flatMap(row => row.cells.map(cell => cell.status)));
+---
+<details open class="matrix card" data-core-matrix>
+  <summary>{labels[0]}</summary>
+  <div class="key">
+    {Object.entries(legend).filter(([key]) => used.has(key as keyof typeof legend)).map(([key, [mark, label]]) =>
+      <span><b class={key} aria-hidden="true">{mark}</b>{label}</span>)}
+  </div>
+  <div class="viewport" role="region" aria-label={labels[0]} tabindex="0">
+    <table>
+      <thead><tr>
+        <th scope="col">{t.cores.title}</th>
+        {platforms.map(platform => <th scope="col" title={t.platform[platform]}>{platform === 'ohos' ? 'OHOS' : t.platform[platform]}</th>)}
+      </tr></thead>
+      <tbody>
+        {rows.map(({core, cells}) => <tr data-core-row={core.anchor}>
+          <th scope="row"><a href={'#' + core.anchor}>{core.core}</a></th>
+          {cells.map(({status, mark, text}) => <td title={text}>
+            <b class={status} aria-hidden="true">{mark}</b><span class="sr-only">{text}</span>
+          </td>)}
+        </tr>)}
+      </tbody>
+    </table>
+  </div>
+</details>
+<style>
+  .matrix { margin-bottom: 1.25rem; padding: 0; overflow: hidden; }
+  summary { padding: 1rem 1.25rem; cursor: pointer; font-weight: 650; }
+  .key, .key span { display: flex; align-items: center; gap: .4rem; }
+  .key { flex-wrap: wrap; gap: .45rem 1rem; padding: 0 1.25rem 1rem; font-size: .82rem; }
+  .viewport { max-height: min(55vh, 32rem); overflow: auto; }
+  table { width: 100%; border-spacing: 0; border-collapse: separate; font-size: .88rem; }
+  th, td { padding: .52rem .7rem; border-top: 1px solid var(--mn-border); text-align: center; white-space: nowrap; }
+  th { position: sticky; background: var(--mn-bg); z-index: 1; }
+  thead th { top: 0; z-index: 2; font-size: .8rem; }
+  th:first-child { left: 0; text-align: start; padding-inline-start: 1.25rem; border-inline-end: 1px solid var(--mn-border); }
+  thead th:first-child { z-index: 3; }
+  tbody th { font-weight: 550; }
+  tbody tr:is(:hover,:focus-within) > * { background: color-mix(in srgb, var(--mn-accent) 9%, var(--mn-bg)); }
+  b { display: inline-grid; place-items: center; min-width: 1.55rem; height: 1.45rem; border-radius: .4rem; font-size: 1rem; line-height: 1; }
+  .released { background: var(--st-perfect-bg); color: var(--st-perfect-fg); }
+  .assembly, .partial { background: color-mix(in srgb, var(--mn-accent) 12%, transparent); color: var(--mn-accent-strong); }
+  .none { color: var(--mn-text-soft); font-weight: 400; }
+  @media (max-width: 640px) {
+    th:first-child { padding-inline-start: .75rem; white-space: normal; min-width: 7rem; max-width: 34vw; overflow-wrap: anywhere; }
+    th, td { padding: .45rem; }
+  }
+</style>

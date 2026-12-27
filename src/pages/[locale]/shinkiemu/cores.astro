@@ -1,4 +1,5 @@
 ---
+import CoreMatrix from '../../../components/CoreMatrix.astro';
 import PlatformStates from '../../../components/PlatformStates.astro';
 import StateLegend from '../../../components/StateLegend.astro';
 import ProductLayout from '../../../layouts/ProductLayout.astro';
@@ -78,6 +79,8 @@ const families = [...new Set(cores.map((core) => core.family))];
           {t.filterCount.replace('{shown}', String(cores.length)).replace('{total}', String(cores.length))}
         </p>
       </form>
+
+      <CoreMatrix locale={locale} cores={cores} />
 
       <div class="core-list">
         {
@@ -369,6 +372,9 @@ const families = [...new Set(cores.map((core) => core.family))];
       const countEl = this.querySelector<HTMLElement>('[data-core-count]');
       const emptyEl = this.querySelector<HTMLElement>('[data-core-no-match]');
       const cards = [...this.querySelectorAll<HTMLElement>('[data-core-card]')];
+      const matrix = this.querySelector<HTMLElement>('[data-core-matrix]');
+      const rows = new Map([...this.querySelectorAll<HTMLElement>('[data-core-row]')]
+        .map(row => [row.dataset.coreRow, row] as const));
       if (!form || !input || !select) return;
       form.hidden = false;
 
@@ -384,14 +390,18 @@ const families = [...new Set(cores.map((core) => core.family))];
           const matchesFamily = !family || card.dataset.family === family;
           const visible = matchesQuery && matchesFamily;
           card.hidden = !visible;
+          const row = rows.get(card.id);
+          if (row) row.hidden = !visible;
           if (visible) shown += 1;
         }
         if (countEl) {
           countEl.textContent = template.replace('{shown}', String(shown)).replace('{total}', total);
         }
+        if (matrix) matrix.hidden = shown === 0;
         if (emptyEl) emptyEl.hidden = shown > 0;
       };
 
+      update();
       input.addEventListener('input', update);
       select.addEventListener('change', update);
       form.addEventListener('submit', (e) => e.preventDefault());
