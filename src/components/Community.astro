@@ -55,11 +55,7 @@ const base='/'+locale+'/shinkiemu/compatibility/';
             <li>
               <a
                 class="report-row"
-                href={
-                  r.issue
-                    ? 'https://github.com/Project-Shinkirou/shinki-metadata/issues/' + r.issue
-                    : base + '?q=' + r.vn_id
-                }
+                href={`/${locale}/shinkiemu/games/${r.vn_id}/`}
               >
                 <div class="report-main">
                   <strong class="report-title">{site.titles.vn[r.vn_id] ? displayTitle(r.vn_id, site.titles.vn[r.vn_id], locale).title : r.vn_id}</strong>

@@ -1,0 +1,153 @@
+---
+import ProductLayout from '../../../../layouts/ProductLayout.astro';
+import { LOCALES, STRINGS, localizedText, formatUtc, type Locale } from '../../../../lib/i18n.ts';
+import { site, COMPAT_ISSUE_URL, METADATA_ISSUES_URL, PATCH_ISSUE_URL, ISSUES_URL } from '../../../../lib/site.ts';
+import { groupGames } from '../../../../lib/games.ts';
+import { displayTitle } from '../../../../lib/work-titles.ts';
+import { player } from '../../../../lib/player.ts';
+import { coreAnchor, coreDisplayNames, corePluginOwners } from '../../../../lib/platforms.ts';
+
+export function getStaticPaths() {
+  const games = groupGames(site);
+  return LOCALES.flatMap(locale => [...games].map(([id,game]) => ({ params:{locale,id}, props:{game} })));
+}
+const { game } = Astro.props;
+const locale = Astro.params.locale as Locale;
+const id = Astro.params.id!;
+const base = `/${locale}/shinkiemu`;
+const s = STRINGS[locale], ui = player[locale];
+const t = {
+  'zh-cn': ['发行版','实测记录','尚无该版本的实测记录。','开始游玩','准备好自己的游戏文件，在 Manager 中导入游戏目录，按提示安装对应核心。请核对发行版和平台后再选择补丁。','补充其他版本的实测','未指定发行版','报告仅适用于列出的测试环境。'],
+  en: ['Editions','Test reports','No reports for this edition yet.','Get started','Import your own game folder in Manager and follow the prompts to install the core. Check your edition and platform before choosing a patch.','Report another edition','Edition unspecified','Results apply to the listed test environments.'],
+  ja: ['発売版','動作報告','この版の動作報告はまだありません。','プレイを始める','お持ちのゲームフォルダーを Manager に読み込み、案内に従ってコアをインストールします。パッチを選ぶ前に版と環境を確認してください。','別の版の動作を報告','版の指定なし','結果は記載された検証環境でのものです。'],
+}[locale];
+const work = displayTitle(id,site.titles.vn[id],locale);
+const owners = corePluginOwners(site.matrix), names = coreDisplayNames(site.matrix);
+const coreLink = (key:string) => {
+  const owner = owners.get(key);
+  return owner ? `${base}/cores/#${coreAnchor(owner.plugin_id)}` : undefined;
+};
+const coreKeys = new Set([...game.reports.map(r => r.emulator), ...game.patches.flatMap(p => p.emulators)]);
+const packages = [...coreKeys].flatMap(key => {
+  const owner = owners.get(key);
+  if (!owner) return [];
+  const releases = site.cores.filter(r => r.plugin_id === owner.plugin_id &&
+    (key === owner.plugin_id || r.implementations?.some(impl => impl.plugin_id === key)));
+  return [{ key, owner, releases }];
+});
+const packageNote = {
+  'zh-cn':'以下是核心的发布包。作品在各平台的运行情况请看实测记录。',
+  en:'These downloads are core packages. See the reports for game results on each platform.',
+  ja:'コアの配布パッケージです。各環境での動作は検証結果をご覧ください。',
+}[locale];
+const reportUrl = (rid?:string) => COMPAT_ISSUE_URL + '&vid=' + id + (rid ? '&rid=' + rid : '');
+const groups = [...game.editions].map(rid => {
+  const reports = game.reports.filter(r => r.release_id === rid);
+  const bindings = game.patches.flatMap(p => p.releases.filter(r => r.vn_id === id && r.release_id === rid));
+  const label = site.titles.release[rid] ? displayTitle(rid,site.titles.release[rid],locale).title :
+    bindings[0] ? localizedText(bindings[0].title,locale).text : rid;
+  return { rid, reports, label, versions:[...new Set(bindings.map(r => [r.edition,r.game_version].filter(Boolean).join(' · ')))] };
+});
+const stats = [[t[0],groups.length],[t[1],game.reports.length],[s.nav.patches,game.patches.length]];
+const description = work.title + ' · ShinkiEMU · ' + stats.map(([label,n]) => label + ' ' + n).join(' · ') + ' · ' +
+  [...new Set(game.reports.map(r => s.platform[r.platform]))].join(', ');
+---
+<ProductLayout {locale} title={work.title + ' · ' + s.nav.compatibility + ' · ShinkiEMU'} {description} current="compatibility"
+  jsonLd={{'@context':'https://schema.org','@type':'WebPage',name:work.title,description,about:{'@type':'VideoGame',name:work.title,sameAs:'https://vndb.org/'+id}}}>
+  <div class="container section game">
+    <div class="intro">
+      {work.cover && !work.cover.sensitive && <img src={work.cover.url} width={work.cover.width} height={work.cover.height} alt="" />}
+      <div>
+        <p class="eyebrow"><a href={base+'/compatibility/'}>← {s.nav.compatibility}</a>　/　<a href={'https://vndb.org/'+id}>VNDB · {id} ↗</a></p>
+        <h1>{work.title}</h1>
+        {work.alttitle && <p class="muted">{work.alttitle}</p>}
+        <div class="stats">{stats.map(([label,n]) => <span><strong>{n}</strong> {label}</span>)}</div>
+        <div class="actions">
+          <a class="button button-primary" href={base+'/#download'}>{s.nav.download} ShinkiEMU</a>
+          <a class="button button-secondary" href={reportUrl()}>{ui.links[0]} ↗</a>
+        </div>
+      </div>
+    </div>
+    <div class="columns">
+      <section>
+        <h2>{t[1]}</h2>
+        <p class="muted">{game.reports.length ? t[7] : ui.empty}</p>
+        {groups.length > 1 && <nav class="stats">{groups.map(g => <a href={'#'+g.rid}>{g.rid} ↓</a>)}</nav>}
+        {groups.map(g => <article class="card" id={g.rid}>
+          <p class="eyebrow"><a href={'https://vndb.org/'+g.rid}>{g.rid} ↗</a>　{g.versions.join(' / ')}</p>
+          <h3>{g.label}</h3>
+          {!g.reports.length && <p>{t[2]}</p>}
+          {g.reports.map(r => <div class="result">
+            <div class="line">
+              <strong>{s.platform[r.platform]} · {s.architecture[r.architecture]} · {s.variant[r.variant]}</strong>
+              <span class={'chip chip-status-'+r.status}><span class="status-dot"></span>{s.status[r.status]}</span>
+            </div>
+            <p><a href={coreLink(r.emulator)}>{names[r.emulator] ?? r.emulator}</a> {r.emulator_version} {r.manager_version && ' · Manager '+r.manager_version}</p>
+            {r.notes && <p class="notes">{r.notes}</p>}
+            <small class="muted">{formatUtc(r.updated_at_unix_ms,locale,false)}　{r.issue && <a href={METADATA_ISSUES_URL+'/'+r.issue}>#{r.issue} ↗</a>}</small>
+          </div>)}
+          <a class="submit" href={reportUrl(g.rid)}>{ui.links[0]} · {g.rid} ↗</a>
+        </article>)}
+        <a class="button button-secondary" href={reportUrl()}>{t[5]} ↗</a>
+      </section>
+      <aside>
+        <section class="card">
+          <h2>{t[3]}</h2><p>{t[4]}</p>
+          <a href={base+'/#quick-start'}>{s.nav.docs} →</a>
+        </section>
+        <section class="card">
+          <h2>{s.nav.patches} · {game.patches.length}</h2>
+          {game.patches.map(p => {
+            const editions = p.releases.filter(r => r.vn_id === id);
+            return <div class="result">
+              <strong><a href={base+'/patches/#patch-'+p.id}>{localizedText(p.title,locale).text} →</a></strong>
+              <p class="muted">{p.version} · {editions.length ? editions.map(r => <a href={'#'+r.release_id}>{r.release_id} </a>) : t[6]}</p>
+              <p>{localizedText(p.summary,locale).text}</p>
+              {p.emulators.map(key => <a class="chip" href={coreLink(key)}>{names[key] ?? key}</a>)}
+            </div>;
+          })}
+          <a class="submit" href={PATCH_ISSUE_URL}>{ui.links[3]} ↗</a>
+        </section>
+        {packages.length > 0 && <section class="card">
+          <h2>{s.nav.cores}</h2>
+          {packages.some(c => c.releases.length) && <p class="muted">{packageNote}</p>}
+          {packages.map(({ key, owner, releases }) => <div class="result">
+            <strong><a href={coreLink(key)}>{names[key]} →</a></strong>
+            <p class="muted">{owner.family} · {owner.license}</p>
+            {releases.length > 0 && <details>
+              <summary>{s.nav.download} · {releases.length}</summary>
+              {releases.map(r => <p><a href={r.url}>{r.platform} · {r.version} ↗</a></p>)}
+            </details>}
+          </div>)}
+        </section>}
+        <section class="card">
+          <h2>{ui.community}</h2><p>{ui.invite}</p>
+          <a href={ISSUES_URL+'/new?template=bug.yml'}>{ui.links[2]} ↗</a>
+        </section>
+      </aside>
+    </div>
+  </div>
+</ProductLayout>
+<style>
+  .game { overflow-wrap:anywhere; }
+  .intro,.line,.stats { display:flex;align-items:center;gap:1rem;flex-wrap:wrap }
+  .intro { gap:clamp(1rem,4vw,3rem); margin-bottom:3rem }
+  .intro div:first-of-type { min-width:0 }
+  .intro > div { flex:1 1 18rem }
+  img { width:clamp(7rem,18vw,13rem);height:auto;border-radius:1rem }
+  h1 { font-size:clamp(2rem,4.4vw,3.75rem);line-height:1.14;letter-spacing:-.035em;margin:.7rem 0 }
+  h2,h3 { margin:0;line-height:1.35 }
+  h2 { font-size:1.4rem }
+  h3 { font-size:1.2rem }
+  .stats { margin:1.25rem 0;gap:1.4rem }
+  .stats strong { font-size:1.4rem;font-variant-numeric:tabular-nums }
+  .columns { display:grid;grid-template-columns:minmax(0,1.9fr) minmax(17rem,1fr);gap:2rem }
+  .card { display:block;padding:clamp(1rem,2vw,1.6rem);margin-bottom:1rem;scroll-margin-top:7rem }
+  .card:target { outline:2px solid currentColor }
+  .result { margin-top:1rem;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);padding-top:1rem }
+  .line { justify-content:space-between;gap:.6rem }
+  .notes { white-space:pre-wrap }
+  p { line-height:1.65;margin:.5rem 0 1rem }
+  .submit { display:inline-block;margin-top:1rem;font-weight:600 }
+  @media(max-width:760px) { .columns { grid-template-columns:minmax(0,1fr) } }
+</style>

@@ -17,7 +17,9 @@ const { title, alttitle } = displayTitle(id, site.titles[kind][id], locale);
 ---
 
 <span class="vndb">
-  <span class="vndb-title">{title}</span>
+  {kind === 'vn' ? (
+    <a class="vndb-title" href={`/${locale}/shinkiemu/games/${id}/`}>{title}</a>
+  ) : <span class="vndb-title">{title}</span>}
   {alttitle && <span class="vndb-alt">{alttitle}</span>}
   <a class="vndb-id" href={`https://vndb.org/${id}`}>{id}</a>
 </span>

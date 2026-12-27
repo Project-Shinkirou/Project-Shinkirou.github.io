@@ -1,4 +1,5 @@
 ---
+import { groupGames } from '../lib/games.ts';
 import { displayTitle } from '../lib/work-titles.ts';
 // Interactive 3-second engine & playtested-title quick checker.
 // Server-rendered with every engine family from build/cores.toml and VNDB release
@@ -7,7 +8,7 @@ import { displayTitle } from '../lib/work-titles.ts';
 import { packageNote } from '../lib/integrations.ts';
 import PlatformStates from './PlatformStates.astro';
 import { LANG, STRINGS, type Locale } from '../lib/i18n.ts';
-import { coreAnchor, webScopeLabel } from '../lib/platforms.ts';
+import { coreAnchor, coreDisplayNames, webScopeLabel } from '../lib/platforms.ts';
 import { ISSUES_URL, buildFamilies, site } from '../lib/site.ts';
 import type { Status } from '../lib/site-data.ts';
 
@@ -74,29 +75,24 @@ const STATUS_RANK: Record<Status, number> = {
   unplayable: 4,
 };
 
-// Deduplicate playtested works to their best status for fast instant matching.
-const workMap = new Map<string, { vnId: string; title: string; alttitle: string | null; status: Status; environment: string; search: string }>();
-for (const entry of site.compatibility) {
-  const source = site.titles.vn[entry.vn_id];
-  if (!source) continue;
-  const vn = displayTitle(entry.vn_id, source, locale);
-  const existing = workMap.get(entry.vn_id);
-  const terms = [...vn.aliases, entry.vn_id, entry.emulator, entry.release_id].join(' ').toLowerCase();
-  if (existing) existing.search += ' ' + terms;
-  if (!existing || STATUS_RANK[entry.status] < STATUS_RANK[existing.status]) {
-    workMap.set(entry.vn_id, {
-      vnId: entry.vn_id,
-      title: vn.title,
-      alttitle: vn.alttitle,
-      status: entry.status,
-      environment: strings.platform[entry.platform] + " · " + entry.emulator,
-      search: existing?.search ?? terms,
-    });
-  }
-}
-const testedWorks = [...workMap.values()].sort(
-  (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || a.title.localeCompare(b.title, LANG[locale]),
-);
+const coreNames = coreDisplayNames(site.matrix);
+const testedWorks = [...groupGames(site)].map(([vnId, game]) => {
+  const vn = displayTitle(vnId, site.titles.vn[vnId], locale);
+  const best = [...game.reports].sort((a,b) => STATUS_RANK[a.status] - STATUS_RANK[b.status])[0];
+  const terms = [vnId, ...vn.aliases, ...[...game.editions].flatMap(id =>
+    [id, ...(site.titles.release[id] ? displayTitle(id, site.titles.release[id], locale).aliases : [])]),
+    ...game.reports.flatMap(r => [r.emulator, coreNames[r.emulator]]),
+    ...game.patches.flatMap(p => [p.id, ...Object.values(p.title), ...p.emulators])];
+  return {
+    vnId, title: vn.title, alttitle: vn.alttitle,
+    status: best ? best.status : 'patch' as const,
+    environment: best ? strings.platform[best.platform] + ' · ' + (coreNames[best.emulator] ?? best.emulator) : vnId,
+    search: terms.join(' ').toLowerCase(),
+  };
+}).sort((a,b) => {
+  const rank = (s: Status | 'patch') => s === 'patch' ? 5 : STATUS_RANK[s];
+  return rank(a.status) - rank(b.status) || a.title.localeCompare(b.title, LANG[locale]);
+});
 
 const quickChips = families.slice(0, 8);
 const runnableEngineKeys = new Set<string>();
@@ -128,7 +124,8 @@ const extraRecognized = site.recognized_engines
   data-recognized-badge={t.recognizedBadge}
   data-issues-url={ISSUES_URL}
   data-status-labels={JSON.stringify(strings.status)}
-  data-compat-base={`${base}/shinkiemu/compatibility/`}
+  data-games-base={`${base}/shinkiemu/games/`}
+  data-patch-label={strings.nav.patches}
 >
   <div class="checker-controls">
     <div class="checker-input-wrap">
@@ -276,7 +273,7 @@ const extraRecognized = site.recognized_engines
       const recognizedBadge = this.dataset.recognizedBadge ?? '';
       const issuesUrl = this.dataset.issuesUrl ?? '';
       const statusLabels: Record<string, string> = JSON.parse(this.dataset.statusLabels ?? '{}');
-      const compatBase = this.dataset.compatBase ?? '';
+      const gamesBase = this.dataset.gamesBase ?? '';
       const summaryTemplate = this.dataset.summary ?? '{shown}';
       const total = cards.length;
 
@@ -307,13 +304,13 @@ const extraRecognized = site.recognized_engines
             ...matchedWorks.map((w) => {
               const li = document.createElement('li');
               const link = document.createElement('a');
-              link.href = `${compatBase}?q=${encodeURIComponent(w.vnId)}`;
+              link.href = `${gamesBase}${w.vnId}/`;
               link.className = 'checker-work-pill';
               const name = document.createElement('span');
               name.textContent = w.alttitle ? `${w.title} (${w.alttitle})` : w.title;
               const badge = document.createElement('span');
               badge.className = `chip chip-status-${w.status}`;
-              badge.textContent = statusLabels[w.status] ?? w.status;
+              badge.textContent = w.status === 'patch' ? this.dataset.patchLabel! : statusLabels[w.status] ?? w.status;
               const environment = document.createElement('small');
               environment.textContent = w.environment;
               link.append(name, environment, badge);

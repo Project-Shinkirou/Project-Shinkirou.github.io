@@ -1,7 +1,7 @@
 ---
 import { player } from '../lib/player.ts';
 import type { Locale } from '../lib/i18n.ts';
-import { ISSUES_URL } from '../lib/site.ts';
+import { COMPAT_ISSUE_URL, ISSUES_URL } from '../lib/site.ts';
 interface Props {locale:Locale}
 const {locale}=Astro.props;
 const t=player[locale];
@@ -24,7 +24,9 @@ const t=player[locale];
     <p class="player-search-foot">
       <a href="#check-engine">{t.check}</a>
       <span aria-hidden="true">·</span>
-      <a href={ISSUES_URL + '/new?template=feature_request.yml'}>{t.wish}</a>
+      <a data-wish href={ISSUES_URL + '/new?template=feature_request.yml'}>{t.wish}</a>
+      <span aria-hidden="true">·</span>
+      <a href={COMPAT_ISSUE_URL}>{t.links[0]}</a>
     </p>
   </div>
 </form>
@@ -34,9 +36,14 @@ const t=player[locale];
   const results=form.querySelector('div')!;
   const checker=document.querySelector<HTMLElement>('engine-checker')!;
   const engine=checker.querySelector('input')!;
+  const wish=form.querySelector<HTMLAnchorElement>('[data-wish]')!;
+  const wishBase=wish.href;
   const sync=()=>{
     const value=input.value.trim();
     results.hidden=!value;
+    const url=new URL(wishBase);
+    if(value)url.searchParams.set('problem',value.slice(0,200));
+    wish.href=url.href;
     engine.value=value;
     engine.dispatchEvent(new Event('input'));
     const items=[...checker.querySelectorAll<HTMLLIElement>('[data-checker-works-list] li')];
@@ -47,7 +54,19 @@ const t=player[locale];
     input.value ||= new URLSearchParams(location.search).get('q') ?? '';
     if(input.value)sync();
     form.onsubmit=(e)=>{
-      if(input.value.trim() && !results.querySelector('li')){
+      const matches=results.querySelectorAll<HTMLAnchorElement>('li a');
+      if(matches.length===1){
+        e.preventDefault();
+        location.assign(matches[0].href);
+        return;
+      }
+      if(matches.length>1){
+        e.preventDefault();
+        results.hidden=false;
+        matches[0].focus();
+        return;
+      }
+      if(input.value.trim()){
         e.preventDefault();
         location.hash='check-engine';
         engine.focus();

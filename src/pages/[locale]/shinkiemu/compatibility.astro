@@ -6,7 +6,8 @@ import VndbTitle from '../../../components/VndbTitle.astro';
 import { formatCount, formatCoveragePercent, formatPercent, formatUtc, LOCALES, STRINGS, type Locale } from '../../../lib/i18n.ts';
 import { coreDisplayNames, corePluginOwners } from '../../../lib/platforms.ts';
 import { REPORT_ARCHITECTURES, REPORT_PLATFORMS, STATUSES, REPORT_VARIANTS } from '../../../lib/site-data.ts';
-import { COMPAT_ISSUE_URL, METADATA_ISSUES_URL, site } from '../../../lib/site.ts';
+import { player } from '../../../lib/player.ts';
+import { ISSUES_URL, COMPAT_ISSUE_URL, METADATA_ISSUES_URL, site } from '../../../lib/site.ts';
 
 type Status = (typeof STATUSES)[number];
 
@@ -553,6 +554,11 @@ const submitUrl = COMPAT_ISSUE_URL;
                               {formatUtc(entry.updated_at_unix_ms, locale, false)}
                             </time>
                           </span>
+                          <a class="report-issue"
+                            aria-label={player[locale].links[0] + ' · ' + work.title + ' · ' + entry.release_id}
+                            href={submitUrl + '&' + new URLSearchParams({ vid: entry.vn_id, rid: entry.release_id })}>
+                            {player[locale].links[0]} ↗
+                          </a>
                         </td>
                       </tr>
                     );
@@ -562,6 +568,10 @@ const submitUrl = COMPAT_ISSUE_URL;
             </div>
             <p class="no-match" role="status" data-no-match hidden>
               {t.noMatch}
+              <span class="actions">
+                <a class="button button-primary" data-wish href={ISSUES_URL + '/new?template=feature_request.yml'}>{player[locale].wish} ↗</a>
+                <a class="button button-secondary" href={submitUrl}>{player[locale].links[0]} ↗</a>
+              </span>
             </p>
           </>
         )
@@ -712,7 +722,16 @@ const submitUrl = COMPAT_ISSUE_URL;
         }
         visibleCount = shown;
         if (countOutput) countOutput.textContent = countTemplate.replace('{shown}', String(shown));
-        if (noMatch) noMatch.hidden = shown !== 0;
+        if (noMatch) {
+          noMatch.hidden = shown !== 0;
+          const wish = noMatch.querySelector<HTMLAnchorElement>('[data-wish]');
+          if (!shown && wish) {
+            const url = new URL(wish.href);
+            url.searchParams.delete('problem');
+            if (query) url.searchParams.set('problem', search.value.trim().slice(0, 200));
+            wish.href = url.href;
+          }
+        }
         if (updateUrl) syncUrl();
       };
 
