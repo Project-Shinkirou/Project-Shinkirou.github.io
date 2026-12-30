@@ -1418,13 +1418,14 @@ body.product [tabindex='-1']:focus {
 
 /* ---------- Manager screenshots ---------- */
 
-/* Two columns from tablet width so the four shots never leave an orphan row. */
+/* Two columns from tablet width so the screenshots never leave an orphan row. */
 @media (min-width: 48rem) {
   .shot-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .shot-card {
+  scroll-margin-top: 6rem;
   padding: 0.9rem;
 }
 .shot-card figure {

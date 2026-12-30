@@ -17,7 +17,7 @@ const t = STRINGS[locale].shinkiemu;
 <ul class="grid grid-2 shot-grid">
   {
     t.shots.map((shot) => (
-      <li class="card shot-card">
+      <li id={`shot-${shot.id}`} class="card shot-card">
         <figure>
           <div class="shot-pair">
             <div class="shot-desktop"><ManagerShot {locale} {shot} device="desktop" /></div>

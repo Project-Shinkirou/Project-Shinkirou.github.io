@@ -16,7 +16,7 @@ const base = `/${locale}/shinkiemu/`;
     <p class="eyebrow">{t.features}</p>
     <h2 id="enhancements-title">{t.intro}</h2>
   </div>
-  <div class="grid grid-3">
+  <div class="grid grid-2">
     <article id="upscaling" class="card fact-card">
       <h3>{t.image}</h3>
       <p>{t.detail}</p>
@@ -43,6 +43,18 @@ const base = `/${locale}/shinkiemu/`;
       <h3>{t.patch}</h3>
       <p>{t.patchBody}</p>
       <p class="fact-link"><a href={base + 'patches/'}>{STRINGS[locale].nav.patches}</a></p>
+    </article>
+    <article id="file-browser" class="card fact-card">
+      <h3>{t.browser}</h3>
+      <p>{t.browserBody}</p>
+      {full ? (
+        <>
+          <p>{t.browserGuide}</p>
+          <p class="fact-link"><a href="#shot-browser">{STRINGS[locale].shinkiemu.shotsTitle}</a></p>
+        </>
+      ) : (
+        <p class="fact-link"><a href={base + '#file-browser'}>{t.setup}</a></p>
+      )}
     </article>
   </div>
 </section>

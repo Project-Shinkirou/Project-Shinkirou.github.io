@@ -12,7 +12,7 @@ export interface FaqItem {
 
 /** One Manager screenshot on the ShinkiEMU page; `id` names the files under public/shots/<theme>/. */
 export interface ShotItem {
-  id: 'library' | 'cores' | 'patches' | 'settings';
+  id: 'library' | 'cores' | 'tools' | 'browser' | 'patches' | 'settings';
   title: string;
   caption: string;
   alt: string;
@@ -112,7 +112,7 @@ const zh = {
     downloadTitle: '下载',
     downloadLead: '选择你的操作系统，获取最新版 ShinkiEMU Manager。每张卡片均附带 SHA-256 校验值与构建状态。',
     shotsTitle: '界面一览',
-    shotsLead: '查看桌面和手机上的游戏库、核心管理、补丁与设置。截图会随网站主题切换。',
+    shotsLead: '查看桌面和手机上的游戏库、核心管理、工具、文件浏览、补丁与设置。截图会随网站主题切换。',
     desktopShot: '桌面',
     phoneShot: '手机',
     closePreview: '关闭预览',
@@ -129,6 +129,18 @@ const zh = {
         title: '核心管理',
         caption: '直观查看已安装、可安装与可更新核心，支持按状态和引擎筛选、一键在线更新或导入本地核心包。',
         alt: 'Manager 核心管理页面：顶栏概览卡片、状态与引擎筛选，以及按需更新、已安装与可安装核心列表',
+      },
+      {
+        id: 'tools',
+        title: '工具',
+        caption: '在这里打开文件浏览器，也可以管理补丁、实时翻译和滤镜。',
+        alt: '工具页中的文件浏览入口和其他常用工具',
+      },
+      {
+        id: 'browser',
+        title: '文件浏览',
+        caption: '在文件树中选择资源，直接预览内容。选中多个文件或整个目录，就能一次导出。',
+        alt: '文件浏览器展开了示例游戏的脚本目录，右侧显示选中文本的内容',
       },
       {
         id: 'patches',
@@ -165,6 +177,10 @@ const zh = {
     enhancements: {
       title: '实用体验增强',
       items: [
+        {
+          name: '文件浏览',
+          body: '支持 VFS 的核心可只读浏览游戏封包，按原格式导出资源，或将支持的内容转换为 PNG、WAV 和 UTF-8 文本。',
+        },
         {
           name: '安全补丁系统',
           body: '经审核的 Luau 补丁默认输出到独立目录，完整保留原版游戏；选择原位覆盖时自动备份并支持无损还原。',
@@ -732,7 +748,7 @@ const zh = {
         steps: [
           '把游戏文件夹和原有存档（如 savedata / userdata）从虚拟容器目录复制到普通本地文件夹。',
           '在 ShinkiEMU 中添加该目录，自动识别引擎并安装对应原生核心，开箱自带中日文字体，不用配任何区域设置。',
-          '如需打汉化补丁，在「补丁」页一键应用经过指纹校验的 Luau 配方；玩生肉可在设置里开启 AI 实时翻译。',
+          '如需打汉化补丁，在「工具 → 补丁」应用经过指纹校验的 Luau 配方；也可在「工具 → 实时翻译」开启 AI 翻译。',
         ],
         benefit: '原生核心 · 内置字体 · AI 翻译',
       },
@@ -882,7 +898,7 @@ const en: Strings = {
     downloadTitle: 'Download',
     downloadLead: 'Choose your platform to get the latest ShinkiEMU Manager. Each card includes SHA-256 checksums and build details.',
     shotsTitle: 'A look at the Manager',
-    shotsLead: 'Explore the library, cores, patches, and settings on desktop and phone. Screenshots follow the site theme.',
+    shotsLead: 'Explore the library, cores, tools, file browser, patches, and settings on desktop and phone. Screenshots follow the site theme.',
     desktopShot: 'Desktop',
     phoneShot: 'Phone',
     closePreview: 'Close preview',
@@ -899,6 +915,18 @@ const en: Strings = {
         title: 'Cores',
         caption: 'See installed, available, and updatable cores at a glance—filter by status or engine, update online, or import local packages.',
         alt: 'Manager core management page with summary hero card, status and engine filters, and core action rows',
+      },
+      {
+        id: 'tools',
+        title: 'Tools',
+        caption: 'Open the file browser or manage patches, live translation and filters in one place.',
+        alt: 'Tools page with the file browser and other utilities',
+      },
+      {
+        id: 'browser',
+        title: 'File browser',
+        caption: 'Select a resource in the tree to preview it. Export several files or an entire folder at once.',
+        alt: 'File browser with a sample game’s script folder expanded and a preview of the selected text',
       },
       {
         id: 'patches',
@@ -935,6 +963,10 @@ const en: Strings = {
     enhancements: {
       title: 'Quality-of-life features',
       items: [
+        {
+          name: 'File browsing',
+          body: 'Cores with VFS support open archives read-only. Export original files or convert supported resources to PNG, WAV or UTF-8 text.',
+        },
         {
           name: 'Safe patch system',
           body: 'Reviewed Luau patches write to a separate directory by default, keeping original files untouched. In-place mode creates automatic backups for one-click restore.',
@@ -1508,7 +1540,7 @@ const en: Strings = {
         steps: [
           'Copy your game directory and save folder (such as savedata or userdata) out of the virtual container to regular storage.',
           'Add that folder in ShinkiEMU and install the detected native core—bundled CJK fonts work immediately without locale setup.',
-          'Need a fan translation? Apply a fingerprint-verified Luau recipe in Patches, or enable real-time AI translation in Settings.',
+          'Need a fan translation? Apply a fingerprint-verified Luau recipe in Tools → Patches, or enable Tools → Live translation.',
         ],
         benefit: 'Native cores · Bundled fonts · AI translation',
       },
@@ -1660,7 +1692,7 @@ const ja: Strings = {
     downloadTitle: 'ダウンロード',
     downloadLead: 'プラットフォームを選んで最新の ShinkiEMU Manager をダウンロード。各カードに SHA-256 チェックサムとビルド状況を掲載しています。',
     shotsTitle: '画面の紹介',
-    shotsLead: 'デスクトップとスマートフォンのライブラリ、コア管理、パッチ、設定を紹介します。画像はサイトのテーマに連動します。',
+    shotsLead: 'デスクトップとスマートフォンのライブラリ、コア管理、ツール、ファイルブラウザー、パッチ、設定を紹介します。画像はサイトのテーマに連動します。',
     desktopShot: 'デスクトップ',
     phoneShot: 'スマートフォン',
     closePreview: 'プレビューを閉じる',
@@ -1677,6 +1709,18 @@ const ja: Strings = {
         title: 'コア管理',
         caption: '導入済み・導入可能・更新ありのコアをひと目で確認。状態やエンジンで絞り込み、オンライン更新やローカル ZIP 導入が行えます。',
         alt: 'Manager のコア管理画面：概要カード、状態・エンジンフィルター、更新・導入アクション付きのコア一覧',
+      },
+      {
+        id: 'tools',
+        title: 'ツール',
+        caption: 'ファイルブラウザーを開いたり、パッチやリアルタイム翻訳、フィルターを管理したりできます。',
+        alt: 'ファイルブラウザーなどをまとめたツール画面',
+      },
+      {
+        id: 'browser',
+        title: 'ファイルブラウザー',
+        caption: 'ツリーから素材を選んでプレビューできます。複数のファイルやフォルダーをまとめて書き出せます。',
+        alt: 'サンプル作品のスクリプトフォルダーを開き、選択したテキストを右側に表示した画面',
       },
       {
         id: 'patches',
@@ -1713,6 +1757,10 @@ const ja: Strings = {
     enhancements: {
       title: '快適なプレイを支える機能',
       items: [
+        {
+          name: 'ファイルブラウザー',
+          body: 'VFS 対応コアはアーカイブを読み取り専用で開きます。元の形式のほか、対応素材は PNG、WAV、UTF-8 テキストに変換して書き出せます。',
+        },
         {
           name: '安全なパッチ適用',
           body: '審査済みの Luau パッチは既定で新しいフォルダーに出力するため元のファイルはそのまま。上書きモードでも自動バックアップと復元に対応します。',
@@ -2281,7 +2329,7 @@ const ja: Strings = {
         steps: [
           '仮想コンテナ内にあるゲーム本体とセーブフォルダー（savedata / userdata など）を通常のフォルダーへコピーします。',
           'ShinkiEMU でフォルダーを追加して対応ネイティブコアを導入。同梱 CJK フォントですぐきれいに表示されます。',
-          '翻訳パッチは「パッチ」画面から指紋検証付き Luau レシピで安全に適用。未翻訳作品には AI リアルタイム翻訳も使えます。',
+          '翻訳パッチは「ツール → パッチ」画面から指紋検証付き Luau レシピで安全に適用。未翻訳作品には AI リアルタイム翻訳も使えます。',
         ],
         benefit: 'ネイティブコア・内蔵フォント・AI 翻訳',
       },
