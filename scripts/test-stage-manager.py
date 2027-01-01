@@ -8,7 +8,29 @@ from unittest.mock import patch
 import zipfile
 
 api = runpy.run_path(str(Path(__file__).with_name("stage-manager.py")))
-accepts = runpy.run_path(str(Path(__file__).with_name("stage-stable.py")))["accepts"]
+stable = runpy.run_path(str(Path(__file__).with_name("stage-stable.py")))
+accepts = stable["accepts"]
+web_archive = stable["web_archive"]
+digest = "a" * 64
+receipt = [2, 149, "sha256:" + "b" * 64]
+package = [1, 200, "sha256:" + digest]
+combined = {"tag": "0.8.4", "sha256": digest, "assets": {
+    "ShinkiEMU-Manager-0.8.4-web.zip": package, "manager-web.json": receipt}}
+separate = {"tag": "1.0.1", "native_tag": "1.0.0", "sha256": digest, "assets": {
+    "ShinkiEMU-Web-Manager-1.0.1.zip": package, "manager-web.json": receipt}}
+assert web_archive(combined, "0.8.4") == "ShinkiEMU-Manager-0.8.4-web.zip"
+assert web_archive(separate, "1.0.0") == "ShinkiEMU-Web-Manager-1.0.1.zip"
+for pin, native in [(separate, "1.0.1"), (combined, "1.0.0"),
+                    (dict(separate, tag="1.0.0"), "1.0.0"),
+                    (dict(separate, sha256="c" * 64), "1.0.0"),
+                    (dict(separate, assets=combined["assets"]), "1.0.0")]:
+    try:
+        web_archive(pin, native)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid release pairing accepted")
+
 profile = "browser-portable-v1"
 assert accepts({"tag": "0.6.3"}, "browser")
 assert not accepts({"tag": "0.6.3", "web_profile": profile}, profile)

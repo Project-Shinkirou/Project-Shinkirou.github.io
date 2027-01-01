@@ -128,18 +128,30 @@ fn manager_version(release: &GhRelease) -> Option<&str> {
     {
         return None;
     }
+    // A standalone Web release can be newer than every desktop/mobile build.
+    // Match the native package names consumed by classifyAsset in site-data.ts.
+    let prefix = format!("ShinkiEMU-Manager-{version}-");
     (legacy.is_some()
         || release.assets.iter().any(|asset| {
-            asset
-                .name
-                .strip_prefix("ShinkiEMU-Manager-")
-                .and_then(|suffix| suffix.strip_prefix(version))
-                .is_some_and(|suffix| suffix.starts_with('-'))
+            matches!(
+                asset.name.strip_prefix(&prefix),
+                Some(
+                    "windows-x86_64.zip"
+                        | "windows-aarch64.zip"
+                        | "linux-x86_64.zip"
+                        | "linux-aarch64.zip"
+                        | "linux-x86_64.AppImage"
+                        | "macos-universal.dmg"
+                        | "android-universal.apk"
+                        | "ios-aarch64-device-sideload.ipa"
+                        | "ohos-aarch64-debug-test-signed.hap"
+                )
+            )
         }))
     .then_some(version)
 }
 
-/// Newest published Manager release, including old prefixed tags.
+/// Newest published native Manager release, including old prefixed tags.
 pub fn latest_manager_release(
     client: &Client,
     token: Option<&str>,
@@ -657,6 +669,33 @@ mod tests {
                 "shinki-emu-manager-manager-0.1.0-beta.10-windows-x86_64.zip",
             )
         };
+        let web = || {
+            release(
+                "1.0.1",
+                "2027-01-01T10:00:00Z",
+                false,
+                "ShinkiEMU-Manager-1.0.1-web.zip",
+            )
+        };
+        assert!(select_manager_release(vec![web()]).unwrap().is_none());
+        let web_only = release(
+            "1.0.1",
+            "2027-01-01T10:00:00Z",
+            false,
+            "ShinkiEMU-Web-Manager-1.0.1.zip",
+        );
+        let native = release(
+            "1.0.0",
+            "2027-01-01T09:00:00Z",
+            false,
+            "ShinkiEMU-Manager-1.0.0-windows-x86_64.zip",
+        );
+        let selected = select_manager_release(vec![web_only, web(), native, legacy()])
+            .unwrap()
+            .unwrap();
+        assert_eq!(selected.tag, "1.0.0");
+        assert_eq!(selected.assets.len(), 1);
+        assert!(selected.assets[0].name.ends_with("-windows-x86_64.zip"));
         let version = select_manager_release(vec![legacy()]).unwrap().unwrap();
         assert_eq!(version.version, "0.1.0-beta.10");
         let result = select_manager_release(vec![

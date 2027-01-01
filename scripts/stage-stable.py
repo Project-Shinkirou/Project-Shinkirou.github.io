@@ -48,13 +48,27 @@ def check_mirror(mirror, row, proof):
                     "Web mirror differs from reviewed implementations")
 
 
+def web_archive(pin, native_tag):
+    tag = pin["tag"]
+    require(re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", tag), "invalid stable Web tag")
+    require(native_tag == pin.get("native_tag", tag), "review the current native Manager release")
+    if "native_tag" in pin:
+        require(re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", native_tag)
+                and native_tag != tag, "expected distinct Web and native tags")
+        archive = f"ShinkiEMU-Web-Manager-{tag}.zip"
+    else:
+        archive = f"ShinkiEMU-Manager-{tag}-web.zip"
+    require(set(pin["assets"]) == {archive, "manager-web.json"}, "wrong Web archive or receipt")
+    require(pin["assets"][archive][2] == "sha256:" + pin["sha256"], "wrong Web digest")
+    return archive
+
+
 def promote(pin, root):
     tag, commit = pin["tag"], pin["commit"]
-    archive = f"ShinkiEMU-Manager-{tag}-web.zip"
     receipt = "manager-web.json"
     release_url = f"{base}/releases/{pin['release_id']}"
     sources = json.loads((root / "data/shinkiemu/site-sources.json").read_bytes())
-    require(sources["manager_release_tag"] == tag, "review the current Manager release")
+    archive = web_archive(pin, sources["manager_release_tag"])
     # Catalog intake verifies producers and manifests. Recheck every published Web mirror.
     feed = root / "data/shinkiemu/v3"
     catalog = (feed / "cores.json").read_bytes()

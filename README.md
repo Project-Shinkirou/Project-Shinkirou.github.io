@@ -2,8 +2,13 @@
 
 All public play buttons open /shinkiemu/manager/stable/. The release ZIP
 ships without cores. Users manage installs from the verified v3 catalog.
-For each new Manager release, update build/stable-manager.json with the
-published release ID, source commit, and both Web asset IDs, sizes and digests.
+For each Web promotion, update `build/stable-manager.json` with the published
+Web release ID, tag, source commit, and both Web asset IDs, sizes and digests.
+When Web ships separately, set `native_tag` to the reviewed native release
+and pin `ShinkiEMU-Web-Manager-<tag>.zip` with `manager-web.json`. For example,
+native 1.0.0 and Web 1.0.1 use `native_tag: "1.0.0"` and `tag: "1.0.1"`.
+Combined releases omit `native_tag` and retain the original Web archive name.
+Desktop and mobile downloads follow the latest release with native packages.
 Check a fresh profile, manual install, launch, exit and removal before deploying.
 Pages checks the paired receipt and every Web mirror before publication.
 To roll back, restore a reviewed source and asset pair with its matching site inputs.
