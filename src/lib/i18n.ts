@@ -128,7 +128,7 @@ const zh = {
         id: 'cores',
         title: '核心管理',
         caption: '直观查看已安装、可安装与可更新核心，支持按状态和引擎筛选、一键在线更新或导入本地核心包。',
-        alt: 'Manager 核心页左侧可按状态和引擎筛选，右侧列出可更新的核心',
+        alt: 'Manager 核心页展示状态和引擎筛选、已安装的核心及其支持的引擎',
       },
       {
         id: 'tools',
@@ -914,7 +914,7 @@ const en: Strings = {
         id: 'cores',
         title: 'Cores',
         caption: 'See installed, available, and updatable cores at a glance—filter by status or engine, update online, or import local packages.',
-        alt: 'Manager core list with status and engine filters on the left and available updates on the right',
+        alt: 'Manager showing status and engine filters, installed cores and the engines they support',
       },
       {
         id: 'tools',
@@ -1708,7 +1708,7 @@ const ja: Strings = {
         id: 'cores',
         title: 'コア管理',
         caption: '導入済み・導入可能・更新ありのコアをひと目で確認。状態やエンジンで絞り込み、オンライン更新やローカル ZIP 導入が行えます。',
-        alt: 'Manager のコア画面。左側に状態とエンジンの絞り込み、右側に更新可能なコアを表示',
+        alt: 'Manager のコア画面。状態とエンジンの絞り込み、導入済みのコアと対応エンジンを表示',
       },
       {
         id: 'tools',

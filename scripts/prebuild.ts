@@ -25,6 +25,7 @@
 // Unset inputs fall back to fixtures/synthetic/ outside production.
 
 import { createHash } from 'node:crypto';
+import { addGameConfigs } from './game-configs.ts';
 import { applyWebReleases } from '../src/lib/web-releases.ts';
 import { parseCoreTitles } from '../src/lib/site-data.ts';
 import { mergeCatalogInventory } from '../src/lib/catalog-inventory.ts';
@@ -345,6 +346,7 @@ function writePublishedSnapshot(
     files.delete('cores-v2.json');
     files.delete('cores-v3.json');
     files.set('cores.json', data);
+    addGameConfigs(files, meta.files, new Set(catalog.flatMap(reportCoreIds)), (name) => readInside(dir, name));
     const names = meta.files.find(item => item.path === 'core-titles.json');
     if (names) {
       const bytes = readInside(dir, names.path);
